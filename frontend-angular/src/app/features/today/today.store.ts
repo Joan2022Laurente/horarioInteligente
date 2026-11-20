@@ -38,6 +38,7 @@ export class TodayStore {
  return cached?.data?.current_interval?.events || [];
  });
  readonly loading = this.scheduleService.loading;
+ readonly loadState = this.scheduleService.loadState;
 
  readonly eventsForToday = computed(() => {
  return getEventsForDay(this.events(), this.selectedDate());

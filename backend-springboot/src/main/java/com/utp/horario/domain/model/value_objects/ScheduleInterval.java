@@ -13,7 +13,7 @@ import java.util.List;
 
 @Getter
 @Setter
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -35,4 +35,31 @@ public class ScheduleInterval {
 
     @JsonAlias({"sessions", "classes"})
     private List<ClassSession> classes;
+
+    @JsonAlias({"enrichment_status", "enrichmentStatus"})
+    @Builder.Default
+    private EnrichmentStatus enrichmentStatus = EnrichmentStatus.PARTIAL;
+
+    private DataSource source;
+    private Freshness freshness;
+    private LocalDate snapshotDate;
+
+    public EnrichmentStatus getEnrichmentStatus() {
+        return enrichmentStatus != null ? enrichmentStatus : EnrichmentStatus.PARTIAL;
+    }
+
+    public ScheduleInterval withProvenance(DataSource source, Freshness freshness) {
+        return this.toBuilder()
+                .source(source)
+                .freshness(freshness)
+                .build();
+    }
+
+    public ScheduleInterval withProvenance(DataSource source, Freshness freshness, LocalDate snapshotDate) {
+        return this.toBuilder()
+                .source(source)
+                .freshness(freshness)
+                .snapshotDate(snapshotDate)
+                .build();
+    }
 }

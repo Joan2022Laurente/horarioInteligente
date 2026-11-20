@@ -1,6 +1,7 @@
 package com.utp.horario.infrastructure.adapters;
 
 import com.utp.horario.domain.model.repositories.IScheduleRepository;
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
 import com.utp.horario.domain.model.value_objects.ScheduleInterval;
 import com.utp.horario.infrastructure.entities.ScheduleSessionEntity;
 import com.utp.horario.infrastructure.entities.StudentScheduleEntity;
@@ -36,8 +37,6 @@ import java.util.stream.Collectors;
 @Repository
 public class ScheduleRepositoryAdapter implements IScheduleRepository {
 
-    private static final String DEFAULT_PERIOD = "2026 - Ciclo 2 Agosto";
-
     private final JPAScheduleRepository jpa;
     private final ScheduleSessionJpaRepository sessionJpa;
     private final ScheduleMapper mapper;
@@ -56,9 +55,17 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
 
     @Override
     public ScheduleInterval save(String studentId, ScheduleInterval schedule) {
-        String periodName = schedule.getPeriodName() != null ? schedule.getPeriodName() : DEFAULT_PERIOD;
+        if (schedule == null) return null;
+        String periodName = schedule.getPeriodName() != null ? schedule.getPeriodName().trim() : "";
+        if (periodName.isBlank()) {
+            throw new IllegalArgumentException("No se puede guardar un horario sin periodo académico válido para el alumno [" + studentId + "]");
+        }
         String key = studentId + ":" + periodName;
-        l1Cache.put(key, schedule);
+        if (schedule.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
+            l1Cache.put(key, schedule);
+        } else {
+            l1Cache.remove(key);
+        }
 
         try {
             StudentScheduleEntity fresh = mapper.toEntity(studentId, schedule);
@@ -72,8 +79,19 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
                 snapshotTx.insertSnapshot(fresh, orphanRows);
             }
             log.info("Horario persistido en base de datos para alumno [{}] periodo [{}]", studentId, periodName);
+
+            Optional<StudentScheduleEntity> reloaded = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+            if (reloaded.isPresent()) {
+                ScheduleInterval savedDomain = mapper.toDomain(reloaded.get(), sessionJpa.findAllByScheduleId(reloaded.get().getId()));
+                if (savedDomain != null) {
+                    if (savedDomain.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
+                        l1Cache.put(key, savedDomain);
+                    }
+                    return savedDomain;
+                }
+            }
         } catch (Exception e) {
-            log.warn("No se pudo persistir en base de datos el horario de [{}]: {}", studentId, e.getMessage());
+            log.error("No se pudo persistir en base de datos el horario de [{}]: {}", studentId, e.getMessage(), e);
         }
 
         return schedule;
@@ -92,7 +110,11 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
      */
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriodSyncedSince(String studentId, String period, LocalDate minSyncDate) {
-        String periodName = period != null ? period : DEFAULT_PERIOD;
+        if (period == null || period.isBlank()) {
+            log.warn("Consulta de horario sin periodo académico para [{}]", studentId);
+            return Optional.empty();
+        }
+        String periodName = period.trim();
         try {
             Optional<ScheduleInterval> fresh = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName)
                     .filter(root -> root.getLastSyncedDate() != null
@@ -108,7 +130,11 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
 
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriod(String studentId, String period) {
-        String periodName = period != null ? period : DEFAULT_PERIOD;
+        if (period == null || period.isBlank()) {
+            log.warn("Consulta de horario sin periodo académico para [{}]", studentId);
+            return Optional.empty();
+        }
+        String periodName = period.trim();
         String key = studentId + ":" + periodName;
 
         ScheduleInterval cached = l1Cache.get(key);
@@ -123,7 +149,9 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
                 StudentScheduleEntity root = entityOpt.get();
                 ScheduleInterval interval = mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId()));
                 if (interval != null) {
-                    l1Cache.put(key, interval);
+                    if (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
+                        l1Cache.put(key, interval);
+                    }
                     return Optional.of(interval);
                 }
             }

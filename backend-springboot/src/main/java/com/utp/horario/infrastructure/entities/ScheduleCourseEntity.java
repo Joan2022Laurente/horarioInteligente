@@ -24,11 +24,6 @@ import java.util.Set;
  * del horario de un estudiante. Sustituye la lista {@code courses[]} del blob JSON
  * por filas atómicas consultables (1NF): ocupación de aulas, cargas horarias y
  * cruce entre docentes y módulos pasan a ser consultas SQL directas.
- *
- * <p>Colección en {@link LinkedHashSet} (en lugar de {@code List}): permite un solo
- * {@code JOIN FETCH} anidado hacia {@link ScheduleSessionEntity} sin la excepción
- * de Hibernate {@code MultipleBagFetchException}, conservando el orden de inserción
- * del dominio.</p>
  */
 @Entity
 @Table(name = "schedule_courses", indexes = {
@@ -60,6 +55,12 @@ public class ScheduleCourseEntity {
     @Column(name = "section", length = 64)
     private String section;
 
+    @Column(name = "section_id", length = 128)
+    private String sectionId;
+
+    @Column(name = "class_number", length = 64)
+    private String classNumber;
+
     @Column(name = "credits")
     private Integer credits;
 
@@ -71,6 +72,14 @@ public class ScheduleCourseEntity {
 
     @Column(name = "weekly_hours")
     private Integer weeklyHours;
+
+    public String getSectionId() {
+        return (sectionId != null && !sectionId.isBlank()) ? sectionId : section;
+    }
+
+    public String getClassNumber() {
+        return (classNumber != null && !classNumber.isBlank()) ? classNumber : section;
+    }
 
     /**
      * Bloques de clase del curso. La FK redundante {@code schedule_id} en el hijo

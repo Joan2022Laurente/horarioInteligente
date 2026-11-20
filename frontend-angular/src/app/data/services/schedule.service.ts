@@ -1,24 +1,36 @@
 import { Injectable, computed, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, from, catchError, map, firstValueFrom } from 'rxjs';
-import { ScheduleInterval, ApiResponse, UTPCurrentInterval, ProcessedCourse, UTPEvent } from '@domain/models/utp.model';
+import { ScheduleInterval, ApiResponse, UTPCurrentInterval, ProcessedCourse, UTPEvent, EnrichmentStatus, Freshness, canSeal } from '@domain/models/utp.model';
 import { getProcessedCourses } from '@data/schedule-parser';
 import { getCachedCalendarData, saveCachedCalendarData, getCachedStudentProfile, purgeContaminatedCalendarCaches } from '@data/syllabus/client-storage';
 import { AppDiagnosticLogger } from '@data/diagnostic-logger';
 import { environment } from '@env/environment';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
+import { ScheduleSyncGate } from './schedule-sync-gate';
 
-const DAILY_SYNC_KEY = 'utp_schedule_last_sync_date';
+export type ScheduleSyncStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error';
+
+export type ScheduleLoadState =
+  | { status: 'idle'; error?: undefined; lastSync?: undefined; source?: undefined; enrichment?: undefined; freshness?: undefined; snapshotDate?: undefined; retryAfter?: undefined }
+  | { status: 'loading'; error?: undefined; lastSync?: undefined; source?: undefined; enrichment?: undefined; freshness?: undefined; snapshotDate?: undefined; retryAfter?: undefined }
+  | { status: 'success'; source: 'LOCAL_CACHE' | 'NETWORK'; lastSync?: string; enrichment: EnrichmentStatus; freshness: Freshness; snapshotDate?: string; error?: undefined; retryAfter?: undefined }
+  | { status: 'empty'; source: 'NETWORK'; lastSync?: string; enrichment: EnrichmentStatus; freshness: Freshness; snapshotDate?: string; error?: undefined; retryAfter?: undefined }
+  | { status: 'error'; error: string; lastSync?: undefined; source?: undefined; enrichment?: undefined; freshness?: undefined; snapshotDate?: undefined; retryAfter?: number };
 
 @Injectable({
   providedIn: 'root',
 })
 export class ScheduleService {
   private readonly feedback = inject(UiFeedbackService);
+  private readonly syncGate = inject(ScheduleSyncGate);
   private activeStudentCode: string = '';
 
   private readonly loadingSignal = signal<boolean>(false);
   readonly loading = this.loadingSignal.asReadonly();
+
+  private readonly loadStateSignal = signal<ScheduleLoadState>({ status: 'idle' });
+  readonly loadState = this.loadStateSignal.asReadonly();
 
   private scheduleSignal = signal<ScheduleInterval | null>(null);
   readonly currentSchedule = this.scheduleSignal.asReadonly();
@@ -54,8 +66,8 @@ export class ScheduleService {
     }
 
     return {
-      id: interval.period_name || 'period-2026',
-      periodName: interval.period_name || '2026 - Ciclo 2 Agosto',
+      id: interval.period_name || 'period-active',
+      periodName: interval.period_name || '',
       weekNumber: computedWeek || 1,
       totalWeeks: interval.total_weeks || 18,
       startDate: interval.start_of_interval || new Date().toISOString(),
@@ -106,6 +118,13 @@ export class ScheduleService {
 
       this.intervalSignal.set(cached.data.current_interval);
       this.scheduleSignal.set(this.mapToScheduleInterval(cached.data.current_interval));
+      this.loadStateSignal.set({
+        status: 'success',
+        source: 'LOCAL_CACHE',
+        lastSync: localStorage.getItem(`utp_schedule_last_sync_${this.activeStudentCode}`) || undefined,
+        enrichment: 'PARTIAL',
+        freshness: 'STALE',
+      });
     }
 
     // 2. Comprobación de primera entrada del día en segundo plano
@@ -130,14 +149,15 @@ export class ScheduleService {
    */
   private checkAndSyncDaily(): void {
     const today = this.getTodayDateString();
-    const lastSync = localStorage.getItem(DAILY_SYNC_KEY);
+    const profile = getCachedStudentProfile();
+    const studentCode = (profile?.username || profile?.userId || localStorage.getItem('utp_current_student_code') || '').toUpperCase();
 
-    if (lastSync === today && this.intervalSignal()) {
-      console.log(`[ScheduleService] 🛡️ Horario ya sincronizado hoy (${today}). 0 peticiones de red.`);
+    if (!this.syncGate.shouldAttempt(studentCode, today) && this.intervalSignal()) {
+      console.log(`[ScheduleService] 🛡️ Gate activo: horario ya sellado hoy o en backoff para (${studentCode}). 0 peticiones de red.`);
       return;
     }
 
-    console.log(`[ScheduleService] 🌅 Verificando horario del día (${today}) en segundo plano...`);
+    console.log(`[ScheduleService] 🌅 Verificando horario del día (${today}) en segundo plano para ${studentCode}...`);
     this.syncDailyInBackground(today);
   }
 
@@ -145,8 +165,11 @@ export class ScheduleService {
    * Ejecuta la sincronización en segundo plano con Daily Gate en LocalStorage y backend.
    * Aplica Daily Gate: Si ya se sincronizó hoy, lee desde la caché local (<5ms, 0 llamadas a UTP).
    */
-  private async syncDailyInBackground(todayDateStr: string, tokenOverride?: string): Promise<ScheduleInterval | null> {
+  private async syncDailyInBackground(todayDateStr: string, tokenOverride?: string, forceRefresh = false): Promise<ScheduleInterval | null> {
     this.loadingSignal.set(true);
+    if (this.loadStateSignal().status !== 'success') {
+      this.loadStateSignal.set({ status: 'loading' });
+    }
     try {
       const profile = getCachedStudentProfile();
       const token = tokenOverride || profile?.token;
@@ -162,22 +185,27 @@ export class ScheduleService {
       //    y no podrían aprovechar la caché de la pasarela. Se invalida y se resincroniza.
       purgeContaminatedCalendarCaches();
 
-      // 1. GATEWAY LOCAL: Verificar si ya existe horario del día en LocalStorage particionado
-      const localSyncKey = studentCode ? `utp_schedule_last_sync_${studentCode}` : DAILY_SYNC_KEY;
-      const localLastSync = localStorage.getItem(localSyncKey);
+      // 1. GATEWAY LOCAL: Si no es refresco forzado, verificar si ya existe horario del día en LocalStorage particionado
       const cachedCalendar = getCachedCalendarData(studentCode);
 
-      if (localLastSync === todayDateStr && cachedCalendar?.data?.current_interval?.events?.length) {
+      if (!forceRefresh && !this.syncGate.shouldAttempt(studentCode, todayDateStr) && cachedCalendar?.data?.current_interval?.events?.length) {
         const interval = cachedCalendar.data.current_interval;
         const scheduleData = this.mapToScheduleInterval(interval);
         this.activeStudentCode = studentCode;
         this.intervalSignal.set(interval);
         this.scheduleSignal.set(scheduleData);
+        this.loadStateSignal.set({
+          status: 'success',
+          source: 'LOCAL_CACHE',
+          lastSync: todayDateStr,
+          enrichment: 'COMPLETE',
+          freshness: 'FRESH',
+        });
         console.log(`[ScheduleService] 🛡️ Daily Gate LocalStorage: Horario del día recuperado (<5ms, 0 llamadas a API externa) para ${studentCode}.`);
         return scheduleData;
       }
 
-      // 2. Si no estaba en caché del día, consultar API backend con Bearer token
+      // 2. Si no estaba en caché del día o es refresco forzado, consultar API backend con Bearer token
       try {
         const headers: Record<string, string> = {};
         if (token) {
@@ -235,9 +263,29 @@ export class ScheduleService {
           this.activeStudentCode = studentCode;
           this.intervalSignal.set(interval);
           this.scheduleSignal.set(scheduleData);
-          localStorage.setItem(`utp_schedule_last_sync_${studentCode}`, todayDateStr);
-          localStorage.setItem(DAILY_SYNC_KEY, todayDateStr);
-          console.log(`[ScheduleService] ✅ Horario (${scheduleData.periodName}) sincronizado vía Academic API (${events.length} sesiones).`);
+
+          const isComplete = scheduleData.enrichmentStatus === 'COMPLETE';
+          const isFresh = scheduleData.freshness === 'FRESH';
+          const enrichment: EnrichmentStatus = isComplete ? 'COMPLETE' : 'PARTIAL';
+          const freshness: Freshness = isFresh ? 'FRESH' : 'STALE';
+
+          this.loadStateSignal.set({
+            status: 'success',
+            source: 'NETWORK',
+            lastSync: todayDateStr,
+            enrichment,
+            freshness,
+            snapshotDate: scheduleData.snapshotDate,
+          });
+
+          if (canSeal(scheduleData)) {
+            this.syncGate.recordSealed(studentCode, todayDateStr);
+            console.log(`[ScheduleService] ✅ Horario (${scheduleData.periodName}) sincronizado vía Academic API (${events.length} sesiones, COMPLETE + FRESH). Gate sellado.`);
+          } else {
+            // Fail-closed: NO se marca el Daily Gate si el enriquecimiento fue PARCIAL o no certificado
+            this.syncGate.recordUnsealed(studentCode);
+            console.warn(`[ScheduleService] ⚠️ Horario sincronizado con estado PARTIAL o STALE (${events.length} sesiones). Gate retenido con backoff.`);
+          }
 
           const courses = getProcessedCourses(events);
           AppDiagnosticLogger.logScheduleSource({
@@ -248,12 +296,32 @@ export class ScheduleService {
             sessionsCount: events.length,
             coursesCount: courses.length,
             courseList: courses.map(c => c.name),
-            isFreshToday: true
+            isFreshToday: canSeal(scheduleData)
           });
 
+        } else if (res?.success) {
+          if (!this.scheduleSignal()) {
+            this.loadStateSignal.set({
+              status: 'empty',
+              source: 'NETWORK',
+              lastSync: todayDateStr,
+              enrichment: 'PARTIAL',
+              freshness: 'STALE',
+            });
+          }
         }
       } catch (e: any) {
-        console.warn('[ScheduleService] ℹ️ Academic Gateway offline o no disponible; sirviendo desde caché local:', e.message);
+        const errorMsg = e?.error?.message || e?.error?.detail || e?.message || 'Academic Gateway no disponible';
+        console.warn('[ScheduleService] ℹ️ Error sincronizando con Academic Gateway:', errorMsg);
+        this.syncGate.recordUnsealed(studentCode);
+
+        if (!this.scheduleSignal() && (!cachedCalendar?.data?.current_interval?.events?.length)) {
+          this.loadStateSignal.set({
+            status: 'error',
+            error: errorMsg,
+            retryAfter: this.syncGate.nextRetryAt(studentCode) ?? undefined,
+          });
+        }
       }
 
       return this.scheduleSignal();
@@ -265,14 +333,12 @@ export class ScheduleService {
   /**
    * Consulta el horario del estudiante con carga instantánea y verificación diaria.
    */
-  getSchedule(studentId = 'current-student', period = '2026 - Ciclo 2 Agosto', token?: string): Observable<ApiResponse<ScheduleInterval | null>> {
+  getSchedule(studentId = 'current-student', period?: string, token?: string): Observable<ApiResponse<ScheduleInterval | null>> {
     const profile = getCachedStudentProfile();
     const currentStudentCode = (profile?.username || profile?.userId || localStorage.getItem('utp_current_student_code') || '').toUpperCase();
     const today = this.getTodayDateString();
-    const studentSyncKey = `utp_schedule_last_sync_${currentStudentCode}`;
-    const lastSync = localStorage.getItem(studentSyncKey) || localStorage.getItem(DAILY_SYNC_KEY);
 
-    if (this.intervalSignal() && (!currentStudentCode || this.activeStudentCode === currentStudentCode) && lastSync === today) {
+    if (this.intervalSignal() && (!currentStudentCode || this.activeStudentCode === currentStudentCode) && !this.syncGate.shouldAttempt(currentStudentCode, today)) {
       return of({
         success: true,
         message: 'Horario servido desde caché local fresca',
@@ -281,13 +347,30 @@ export class ScheduleService {
     }
 
     return from(this.syncDailyInBackground(today, token)).pipe(
-      map((schedule) => ({
-        success: true,
-        message: 'Horario verificado del día',
-        data: schedule,
-      })),
+      map((schedule) => {
+        const state = this.loadStateSignal();
+        if (!schedule && state.status === 'error') {
+          return {
+            success: false,
+            message: state.error || 'No se pudo obtener el horario institucional',
+            error: state.error,
+            data: null,
+          };
+        }
+        return {
+          success: true,
+          message: 'Horario verificado del día',
+          data: schedule,
+        };
+      }),
       catchError((err) => {
         const detail = err?.error?.message || err?.message || 'Error de red al obtener el horario';
+        this.syncGate.recordUnsealed(currentStudentCode);
+        this.loadStateSignal.set({
+          status: 'error',
+          error: detail,
+          retryAfter: this.syncGate.nextRetryAt(currentStudentCode) ?? undefined,
+        });
         this.feedback.show(`No se pudo actualizar el horario: ${detail}`, 'error');
         return of({
           success: false,
@@ -302,14 +385,25 @@ export class ScheduleService {
   /**
    * Sincronización explícita (para ajustes o reconexión de credenciales).
    */
-  syncSchedule(token = '', period = '2026 - Ciclo 2 Agosto'): Observable<ApiResponse<ScheduleInterval | null>> {
+  syncSchedule(token = '', period?: string): Observable<ApiResponse<ScheduleInterval | null>> {
     const today = this.getTodayDateString();
-    return from(this.syncDailyInBackground(today, token || undefined)).pipe(
-      map((schedule) => ({
-        success: true,
-        message: 'Horario sincronizado manualmente',
-        data: schedule,
-      })),
+    return from(this.syncDailyInBackground(today, token || undefined, true)).pipe(
+      map((schedule) => {
+        const state = this.loadStateSignal();
+        if (!schedule && state.status === 'error') {
+          return {
+            success: false,
+            message: state.error || 'Error al sincronizar horario',
+            error: state.error,
+            data: null,
+          };
+        }
+        return {
+          success: true,
+          message: 'Horario sincronizado manualmente',
+          data: schedule,
+        };
+      }),
       catchError(() => {
         this.feedback.show('Modo sin conexión: mostrando horario guardado localmente.', 'info');
         return of({

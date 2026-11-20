@@ -8,7 +8,9 @@ import {
   TaskWithSyllabusContext, 
   AssignmentRubric, 
   CourseEvaluation,
-  ChatMessage
+  ChatMessage,
+  ScheduleInterval,
+  ClassSession
 } from '@domain/models/utp.model';
 import { TaskSyncItem } from '@domain/models/task.model';
 import { 
@@ -124,6 +126,47 @@ export type TodayTabSection = 'todayClasses' | 'tasks' | 'evaluations';
   `],
   template: `
     <div class="today-layout text-white font-sans text-left">
+      <!-- Banner de Error Explícito con botón de Reintento (Fail-Fast honesto) -->
+      @if (scheduleService.loadState().status === 'error' && (!todayStore.events() || todayStore.events().length === 0)) {
+        <div class="r-card bg-rose-950/40 border border-rose-500/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full lg:col-span-2">
+          <div class="flex items-start gap-3">
+            <lucide-icon name="alert-circle" class="h-5 w-5 text-rose-400 shrink-0 mt-0.5"></lucide-icon>
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-white">No se pudo sincronizar el horario institucional</h3>
+              <p class="text-xs text-rose-200/80">{{ scheduleService.loadState().error || 'La pasarela institucional no devolvió el horario.' }}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="retrySchedule()"
+            [disabled]="scheduleService.loading() || isLoading"
+            class="px-4 py-2 r-control-md text-xs font-bold bg-white text-black hover:bg-neutral-200 transition active:scale-95 shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            {{ (scheduleService.loading() || isLoading) ? 'Reintentando...' : 'Reintentar sincronización' }}
+          </button>
+        </div>
+      }
+
+      <!-- Banner Informativo de Modo sin conexión (STALE) -->
+      @if (scheduleService.loadState().status === 'success' && scheduleService.loadState().freshness === 'STALE' && todayStore.events().length > 0) {
+        <div class="r-card bg-amber-950/30 border border-amber-500/30 p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full lg:col-span-2">
+          <div class="flex items-center gap-2.5">
+            <lucide-icon name="cloud-off" class="h-4 w-4 text-amber-400 shrink-0"></lucide-icon>
+            <p class="text-xs text-amber-200/90">
+              Modo sin conexión: mostrando horario persistido ({{ scheduleService.loadState().snapshotDate || 'sincronización previa' }}). La pasarela institucional no respondió.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="retrySchedule()"
+            [disabled]="scheduleService.loading() || isLoading"
+            class="px-3 py-1.5 r-control-sm text-xs font-semibold bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 border border-amber-500/40 transition shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            Actualizar ahora
+          </button>
+        </div>
+      }
+
       <!-- Columna Izquierda: Header + Sticky Hero Card -->
       <aside class="today-sidebar">
         <!-- Header Editorial -->
@@ -281,8 +324,13 @@ export type TodayTabSection = 'todayClasses' | 'tasks' | 'evaluations';
                   <path d="M2 36h68"/>
                 </svg>
                 <div>
-                  <h2>Sin más clases hoy</h2>
-                  <p>Completaste las sesiones del día. ¡Aprovecha para repasar tus tareas y proyectos!</p>
+                  @if (scheduleService.loadState().status === 'error' && (!todayStore.events() || todayStore.events().length === 0)) {
+                    <h2>Horario no disponible</h2>
+                    <p>Ocurrió un error al consultar las clases institucionales. Reintenta la sincronización con el botón superior.</p>
+                  } @else {
+                    <h2>Sin más clases hoy</h2>
+                    <p>Completaste las sesiones del día. ¡Aprovecha para repasar tus tareas y proyectos!</p>
+                  }
                 </div>
               </div>
             </article>
@@ -341,15 +389,28 @@ export type TodayTabSection = 'todayClasses' | 'tasks' | 'evaluations';
         @if (activeSection === 'todayClasses') {
           @if (todayEvents.length === 0) {
             <div class="card p-8 text-center text-sm text-[var(--text-muted)] space-y-2">
-              <p class="font-bold text-[var(--utopik-platinum)]">No tienes sesiones programadas para hoy</p>
-              <p class="text-xs">Revisa tu horario semanal para ver los próximos días.</p>
-              <button
-                (click)="navigateToWeekly.emit()"
-                class="inline-flex items-center gap-1.5 text-xs text-[var(--accent-lime)] hover:underline font-semibold mt-2 cursor-pointer"
-              >
-                <span>Ver horario semanal completo</span>
-                <lucide-icon name="arrow-right" class="i"></lucide-icon>
-              </button>
+              @if (scheduleService.loadState().status === 'error' && (!todayStore.events() || todayStore.events().length === 0)) {
+                <p class="font-bold text-rose-300">Error al sincronizar clases institucionales</p>
+                <p class="text-xs text-rose-200/70">{{ scheduleService.loadState().error || 'La pasarela externa no devolvió el horario.' }}</p>
+                <button
+                  (click)="retrySchedule()"
+                  [disabled]="scheduleService.loading() || isLoading"
+                  class="inline-flex items-center gap-1.5 text-xs text-white bg-rose-900/40 hover:bg-rose-900/60 border border-rose-500/40 px-3 py-1.5 rounded font-semibold mt-2 cursor-pointer transition disabled:opacity-50"
+                >
+                  <lucide-icon name="rotate-cw" class="i"></lucide-icon>
+                  <span>{{ (scheduleService.loading() || isLoading) ? 'Reintentando...' : 'Reintentar sincronización' }}</span>
+                </button>
+              } @else {
+                <p class="font-bold text-[var(--utopik-platinum)]">No tienes sesiones programadas para hoy</p>
+                <p class="text-xs">Revisa tu horario semanal para ver los próximos días.</p>
+                <button
+                  (click)="navigateToWeekly.emit()"
+                  class="inline-flex items-center gap-1.5 text-xs text-[var(--accent-lime)] hover:underline font-semibold mt-2 cursor-pointer"
+                >
+                  <span>Ver horario semanal completo</span>
+                  <lucide-icon name="arrow-right" class="i"></lucide-icon>
+                </button>
+              }
             </div>
           } @else {
             <ol class="tl">
@@ -960,6 +1021,67 @@ export class TodayViewComponent implements OnInit, OnDestroy {
     });
   }
 
+  private syncFromScheduleData(data: ScheduleInterval): void {
+    this.currentWeek = data.weekNumber || 1;
+    this.totalWeeks = data.totalWeeks || 18;
+    if (data.periodName) {
+      this.periodName = data.periodName;
+    }
+    if (data.classes && data.classes.length > 0) {
+      const todayMs = Date.now();
+      const today = new Date(todayMs);
+      const dayOfWeek = today.getDay();
+      const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const weekStart = new Date(today);
+      weekStart.setDate(today.getDate() + daysToMonday);
+      weekStart.setHours(0, 0, 0, 0);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 7);
+
+      this.currentInterval = {
+        period_name: this.periodName,
+        week_number: this.currentWeek,
+        total_weeks: this.totalWeeks,
+        current_date: new Date().toISOString(),
+        start_of_interval: weekStart.toISOString(),
+        end_of_interval: weekEnd.toISOString(),
+        start_of_period: data.startDate ? data.startDate.toString() : new Date().toISOString(),
+        end_of_period: data.endDate ? data.endDate.toString() : new Date().toISOString(),
+        events: data.classes.map((c: ClassSession) => ({
+          id: c.id,
+          title: `${c.courseName.toUpperCase()}${c.section && c.section !== 'Sección Única' ? ' (' + c.section + ')' : ''} (Semana ${this.currentWeek}) - Sesión`,
+          modality: c.modality ?? '',
+          type: 'SESSION',
+          startAt: typeof c.startAt === 'string' ? c.startAt : (c.startAt ? String(c.startAt) : ''),
+          finishAt: typeof c.finishAt === 'string' ? c.finishAt : (c.finishAt ? String(c.finishAt) : ''),
+          metadata: {
+            courseId: c.courseCode,
+            courseName: c.courseName,
+            sectionCode: c.section,
+            sectionId: c.sectionId || (c.classLink ? c.classLink.match(/\/section\/([a-f0-9\-]+)/i)?.[1] : undefined),
+            classroom: c.classroom,
+            building: c.building,
+            floor: c.floor,
+            environmentType: c.environmentType,
+            teacher: c.teacher,
+            zoomLink: c.zoomLink,
+            classLink: c.classLink,
+            syllabusUrl: c.syllabusUrl
+          }
+        }))
+      };
+      saveCachedCalendarData({
+        success: true,
+        code: 200,
+        message: 'Calendario sincronizado',
+        idTransaction: 'sync-' + Date.now(),
+        data: { current_interval: this.currentInterval }
+      });
+      this.updateStudentEvaluationsAndTasks();
+      this.calculateCurrentBanner();
+    }
+  }
+
   loadScheduleFromBackend(): void {
     this.scheduleService.getSchedule().subscribe({
       next: (res) => {
@@ -969,67 +1091,29 @@ export class TodayViewComponent implements OnInit, OnDestroy {
         console.log(`[TODAY-VIEW] 📥 Horario recibido en ${skeletonHeldMs}ms${stillWaiting.length ? `. Aún esperando: [${stillWaiting.join(', ')}]` : ''}`);
         console.log(`[TODAY-VIEW] ✨ Skeletons apagados tras ${skeletonHeldMs}ms totales.`);
         if (res.success && res.data) {
-          this.currentWeek = res.data.weekNumber || 1;
-          this.totalWeeks = res.data.totalWeeks || 18;
-          this.periodName = res.data.periodName || '2026 - Ciclo 2 Agosto';
-          if (res.data.classes && res.data.classes.length > 0) {
-            const todayMs = Date.now();
-            const today = new Date(todayMs);
-            const dayOfWeek = today.getDay();
-            const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-            const weekStart = new Date(today);
-            weekStart.setDate(today.getDate() + daysToMonday);
-            weekStart.setHours(0, 0, 0, 0);
-            const weekEnd = new Date(weekStart);
-            weekEnd.setDate(weekStart.getDate() + 7);
-
-            this.currentInterval = {
-              period_name: this.periodName,
-              week_number: this.currentWeek,
-              total_weeks: this.totalWeeks,
-              current_date: new Date().toISOString(),
-              start_of_interval: weekStart.toISOString(),
-              end_of_interval: weekEnd.toISOString(),
-              start_of_period: res.data.startDate ? res.data.startDate.toString() : new Date().toISOString(),
-              end_of_period: res.data.endDate ? res.data.endDate.toString() : new Date().toISOString(),
-              events: res.data.classes.map(c => ({
-                id: c.id,
-                title: `${c.courseName.toUpperCase()}${c.section && c.section !== 'Sección Única' ? ' (' + c.section + ')' : ''} (Semana ${this.currentWeek}) - Sesión`,
-                modality: c.modality ?? '',
-                type: 'SESSION',
-                startAt: typeof c.startAt === 'string' ? c.startAt : (c.startAt ? String(c.startAt) : ''),
-                finishAt: typeof c.finishAt === 'string' ? c.finishAt : (c.finishAt ? String(c.finishAt) : ''),
-                metadata: {
-                  courseId: c.courseCode,
-                  courseName: c.courseName,
-                  sectionCode: c.section,
-                  sectionId: c.sectionId || (c.classLink ? c.classLink.match(/\/section\/([a-f0-9\-]+)/i)?.[1] : undefined),
-                  classroom: c.classroom,
-                  building: c.building,
-                  floor: c.floor,
-                  environmentType: c.environmentType,
-                  teacher: c.teacher,
-                  zoomLink: c.zoomLink,
-                  classLink: c.classLink,
-                  syllabusUrl: c.syllabusUrl
-                }
-              }))
-            };
-            saveCachedCalendarData({
-              success: true,
-              code: 200,
-              message: 'Calendario sincronizado',
-              idTransaction: 'sync-' + Date.now(),
-              data: { current_interval: this.currentInterval }
-            });
-            this.updateStudentEvaluationsAndTasks();
-            this.calculateCurrentBanner();
-          }
+          this.syncFromScheduleData(res.data);
         }
       },
       error: (err) => {
         this.isLoading = false;
         console.warn(`[TODAY-VIEW] ⚠️ Horario falló tras ${Math.round(performance.now() - this.scheduleSkeletonStart)}ms: skeletons apagados sin datos`, err);
+      }
+    });
+  }
+
+  retrySchedule(): void {
+    this.isLoading = true;
+    this.scheduleSkeletonStart = performance.now();
+    this.scheduleService.syncSchedule().subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        if (res.success && res.data) {
+          this.syncFromScheduleData(res.data);
+        }
+      },
+      error: (err) => {
+        this.isLoading = false;
+        console.warn('[TODAY-VIEW] ⚠️ Error en reintento de sincronización:', err);
       }
     });
   }

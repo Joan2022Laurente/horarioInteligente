@@ -1,8 +1,11 @@
 package com.utp.horario.infrastructure.entities;
 
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
@@ -66,7 +69,12 @@ public class StudentScheduleEntity {
     @Column(name = "schedule_data", columnDefinition = "LONGTEXT")
     private String scheduleData;
 
-    @Column(name = "last_synced_date", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "enrichment_status", nullable = false, length = 10)
+    @Builder.Default
+    private EnrichmentStatus enrichmentStatus = EnrichmentStatus.PARTIAL;
+
+    @Column(name = "last_synced_date")
     private LocalDate lastSyncedDate;
 
     @Column(name = "created_at")
@@ -82,7 +90,10 @@ public class StudentScheduleEntity {
         }
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
-        if (lastSyncedDate == null) lastSyncedDate = LocalDate.now();
+        if (enrichmentStatus == null) enrichmentStatus = EnrichmentStatus.PARTIAL;
+        if (lastSyncedDate == null && enrichmentStatus == EnrichmentStatus.COMPLETE) {
+            lastSyncedDate = LocalDate.now();
+        }
     }
 
     /**
@@ -99,4 +110,3 @@ public class StudentScheduleEntity {
         updatedAt = LocalDateTime.now();
     }
 }
-

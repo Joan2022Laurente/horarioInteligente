@@ -1,5 +1,6 @@
 package com.utp.horario.infrastructure.adapters;
 
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
 import com.utp.horario.infrastructure.entities.ScheduleSessionEntity;
 import com.utp.horario.infrastructure.entities.StudentScheduleEntity;
 import com.utp.horario.infrastructure.mappers.ScheduleMapper;
@@ -17,15 +18,7 @@ import java.util.List;
  *
  * <p>Agrupa en UNA transacción el borrado masivo del calendario y la persistencia
  * en cascada del grafo nuevo. Así se elimina la ventana de estado parcial que
- * existía cuando cada llamada al repositorio cometía su propia transacción:
- * sesiones borradas con catálogo viejo intacto, catálogo nuevo sin sesiones o
- * raíz eliminada en {@code delete} con calendario residual.</p>
- *
- * <p><b>Semántica de degradación elegante intacta:</b> la transacción vive y muere
- * dentro de esta frontera. Si algo falla, la excepción atraviesa SOLO el proxy de
- * este bean (rollback completo aquí), jamás una transacción exterior a la que
- * contaminar con {@code rollback-only}; el adaptador la captura y el caso de uso
- * continúa con el plan B sin {@code UnexpectedRollbackException}.</p>
+ * existía cuando cada llamada al repositorio cometía su propia transacción.</p>
  */
 @Component
 @RequiredArgsConstructor
@@ -45,6 +38,15 @@ public class ScheduleSnapshotTransaction {
     public void replaceSnapshot(StudentScheduleEntity stale,
                                 StudentScheduleEntity fresh,
                                 List<ScheduleSessionEntity> orphanRows) {
+        // Capturar el estado previo ANTES de tocar las colecciones de stale
+        EnrichmentStatus staleStatus = stale.getEnrichmentStatus();
+        LocalDate staleDate = stale.getLastSyncedDate();
+
+        CatalogCodeMerger.Result merged = CatalogCodeMerger.merge(stale, fresh, orphanRows);
+        CatalogCodeMerger.SyncState state = CatalogCodeMerger.resolveSyncState(
+                fresh.getEnrichmentStatus(), fresh.getLastSyncedDate(),
+                staleStatus, staleDate, merged.allMatched());
+
         // 1) Calendario del snapshot anterior fuera (sesiones matched + huérfanas).
         sessionJpa.deleteByScheduleId(stale.getId());
 
@@ -54,7 +56,9 @@ public class ScheduleSnapshotTransaction {
         stale.setTotalWeeks(fresh.getTotalWeeks());
         stale.setStartDate(fresh.getStartDate());
         stale.setEndDate(fresh.getEndDate());
-        stale.setLastSyncedDate(LocalDate.now());
+        stale.setEnrichmentStatus(state.status());
+        stale.setLastSyncedDate(state.date());
+
         // El contenido antiguo vive ya en tablas relacionales; escrituras limpian el blob.
         stale.setScheduleData(null);
         stale.getCourses().clear();
@@ -65,7 +69,7 @@ public class ScheduleSnapshotTransaction {
         jpa.save(stale);
 
         // 4) Sesiones huérfanas del snapshot nuevo (course_id NULL, salvadas por schedule_id).
-        if (!orphanRows.isEmpty()) sessionJpa.saveAll(orphanRows);
+        if (orphanRows != null && !orphanRows.isEmpty()) sessionJpa.saveAll(orphanRows);
     }
 
     /**
@@ -74,7 +78,7 @@ public class ScheduleSnapshotTransaction {
     @Transactional(readOnly = false)
     public void insertSnapshot(StudentScheduleEntity fresh, List<ScheduleSessionEntity> orphanRows) {
         jpa.save(fresh);
-        if (!orphanRows.isEmpty()) sessionJpa.saveAll(orphanRows);
+        if (orphanRows != null && !orphanRows.isEmpty()) sessionJpa.saveAll(orphanRows);
     }
 
     /**

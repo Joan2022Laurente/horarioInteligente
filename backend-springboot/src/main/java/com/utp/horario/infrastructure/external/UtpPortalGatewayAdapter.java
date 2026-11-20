@@ -127,8 +127,11 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
 
     @Override
     public ScheduleInterval fetchSchedule(String token, String period) {
-        log.info("[UtpPortalGatewayAdapter] Consultando horario a la API Externa (period='{}')", period);
-        String encodedPeriod = URLEncoder.encode(period != null ? period : "2026 - Ciclo 2 Agosto", StandardCharsets.UTF_8);
+        if (period == null || period.isBlank()) {
+            throw new IllegalArgumentException("El periodo académico es requerido para consultar el horario institucional.");
+        }
+        log.info("[UtpPortalGatewayAdapter] Consultando horario a la API Externa (period='{}')", period.trim());
+        String encodedPeriod = URLEncoder.encode(period.trim(), StandardCharsets.UTF_8);
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(gatewayBaseUrl + "/schedule?period=" + encodedPeriod))
                 .timeout(Duration.ofSeconds(15))

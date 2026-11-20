@@ -44,6 +44,47 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
         (modalityChange)="selectedModality = $event"
       />
 
+      <!-- Banner de Error Explícito con botón de Reintento (Fail-Fast honesto) -->
+      @if (scheduleService.loadState().status === 'error' && events.length === 0) {
+        <div class="r-card bg-rose-950/40 border border-rose-500/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <lucide-icon name="alert-circle" class="h-5 w-5 text-rose-400 shrink-0 mt-0.5"></lucide-icon>
+            <div class="space-y-1">
+              <h3 class="text-sm font-bold text-white">No se pudo sincronizar el horario institucional</h3>
+              <p class="text-xs text-rose-200/80">{{ scheduleService.loadState().error || 'La pasarela institucional no devolvió el horario.' }}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="retrySchedule()"
+            [disabled]="scheduleService.loading()"
+            class="px-4 py-2 r-control-md text-xs font-bold bg-white text-black hover:bg-neutral-200 transition active:scale-95 shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            {{ scheduleService.loading() ? 'Reintentando...' : 'Reintentar sincronización' }}
+          </button>
+        </div>
+      }
+
+      <!-- Banner Informativo de Modo sin conexión (STALE) -->
+      @if (scheduleService.loadState().status === 'success' && scheduleService.loadState().freshness === 'STALE' && events.length > 0) {
+        <div class="r-card bg-amber-950/30 border border-amber-500/30 p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <lucide-icon name="cloud-off" class="h-4 w-4 text-amber-400 shrink-0"></lucide-icon>
+            <p class="text-xs text-amber-200/90">
+              Modo sin conexión: mostrando horario persistido ({{ scheduleService.loadState().snapshotDate || 'sincronización previa' }}). La pasarela institucional no respondió.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="retrySchedule()"
+            [disabled]="scheduleService.loading()"
+            class="px-3 py-1.5 r-control-sm text-xs font-semibold bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 border border-amber-500/40 transition shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            Actualizar ahora
+          </button>
+        </div>
+      }
+
       <!-- 2. Grid Semanal de 7 Días (Lunes a Domingo) con separación de filas generosa -->
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-3.5 sm:gap-4.5">
         @for (dayNum of daysToDisplay; track dayNum) {
@@ -189,6 +230,23 @@ export class WeeklyScheduleComponent implements OnInit {
       },
       error: () => {
         this.hydrateFromCacheOrInterval();
+        this.computeVirtualCourses();
+      }
+    });
+  }
+
+  retrySchedule(): void {
+    this.scheduleService.syncSchedule().subscribe({
+      next: (res) => {
+        if (res.success && res.data) {
+          this.enrolledCourses = Array.isArray(res.data.courses) ? res.data.courses : [];
+          const interval = this.scheduleService.currentInterval();
+          if (interval && interval.events && interval.events.length > 0) {
+            this.applyIntervalData(interval);
+          } else if (res.data.classes && res.data.classes.length > 0) {
+            this.applyScheduleData(res.data);
+          }
+        }
         this.computeVirtualCourses();
       }
     });

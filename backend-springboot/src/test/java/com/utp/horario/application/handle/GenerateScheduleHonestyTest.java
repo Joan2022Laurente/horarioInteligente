@@ -1,9 +1,13 @@
 package com.utp.horario.application.handle;
 
 import com.utp.horario.domain.model.exceptions.ScheduleUnavailableException;
+import com.utp.horario.domain.model.exceptions.UpstreamServiceException;
 import com.utp.horario.domain.model.repositories.IScheduleRepository;
 import com.utp.horario.domain.model.repositories.IUtpPortalGateway;
 import com.utp.horario.domain.model.value_objects.Course;
+import com.utp.horario.domain.model.value_objects.DataSource;
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
+import com.utp.horario.domain.model.value_objects.Freshness;
 import com.utp.horario.domain.model.value_objects.ScheduleInterval;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -227,5 +231,90 @@ class GenerateScheduleHonestyTest {
 
         verify(gateway, never()).fetchSchedule(anyString(), anyString());
         verify(repository, never()).save(anyString(), any(ScheduleInterval.class));
+    }
+
+    // ─── Resiliencia y Fallback Honesto (Iteración 5) ──────────────────────────
+
+    @Test
+    @DisplayName("Pasarela 502 + snapshot completo previo: devuelve snapshot con estado COMPLETE, source LOCAL_SNAPSHOT y freshness STALE")
+    void pasarela502_conSnapshotCompleto_devuelveCompleteStaleLocal() {
+        when(repository.findByStudentIdAndPeriodSyncedSince(eq(STUDENT), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(Optional.empty());
+        when(gateway.fetchSchedule(TOKEN, PERIOD))
+                .thenThrow(new UpstreamServiceException("La pasarela institucional no está disponible (HTTP 502)."));
+        ScheduleInterval completeSnapshot = realInterval().toBuilder()
+                .enrichmentStatus(EnrichmentStatus.COMPLETE)
+                .build();
+        when(repository.findByStudentIdAndPeriod(STUDENT, PERIOD))
+                .thenReturn(Optional.of(completeSnapshot));
+
+        ScheduleInterval result = handler.getStudentSchedule(STUDENT, PERIOD, TOKEN);
+        assertEquals(EnrichmentStatus.COMPLETE, result.getEnrichmentStatus());
+        assertEquals(DataSource.LOCAL_SNAPSHOT, result.getSource());
+        assertEquals(Freshness.STALE, result.getFreshness());
+    }
+
+    @Test
+    @DisplayName("Pasarela 502 + snapshot parcial previo: conserva enrichmentStatus PARTIAL")
+    void pasarela502_conSnapshotParcial_conservaPartial() {
+        when(repository.findByStudentIdAndPeriodSyncedSince(eq(STUDENT), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(Optional.empty());
+        when(gateway.fetchSchedule(TOKEN, PERIOD))
+                .thenThrow(new UpstreamServiceException("La pasarela institucional no está disponible (HTTP 502)."));
+        ScheduleInterval partialSnapshot = realInterval().toBuilder()
+                .enrichmentStatus(EnrichmentStatus.PARTIAL)
+                .build();
+        when(repository.findByStudentIdAndPeriod(STUDENT, PERIOD))
+                .thenReturn(Optional.of(partialSnapshot));
+
+        ScheduleInterval result = handler.getStudentSchedule(STUDENT, PERIOD, TOKEN);
+        assertEquals(EnrichmentStatus.PARTIAL, result.getEnrichmentStatus());
+        assertEquals(DataSource.LOCAL_SNAPSHOT, result.getSource());
+        assertEquals(Freshness.STALE, result.getFreshness());
+    }
+
+    @Test
+    @DisplayName("Pasarela 502 + cold start sin snapshot: propaga el error (Fail-Fast) y no devuelve horario vacío")
+    void pasarela502_coldStart_propagaElErrorYNoDevuelveVacio() {
+        when(repository.findByStudentIdAndPeriodSyncedSince(eq(STUDENT), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(Optional.empty());
+        when(gateway.fetchSchedule(TOKEN, PERIOD))
+                .thenThrow(new UpstreamServiceException("La pasarela institucional no está disponible (HTTP 502)."));
+        when(repository.findByStudentIdAndPeriod(STUDENT, PERIOD))
+                .thenReturn(Optional.empty());
+
+        assertThrows(UpstreamServiceException.class,
+                () -> handler.getStudentSchedule(STUDENT, PERIOD, TOKEN));
+    }
+
+    @Test
+    @DisplayName("Pasarela parcial en vivo: guarda y devuelve con freshness STALE")
+    void pasarelaParcial_nuncaDevuelveFresh() {
+        when(repository.findByStudentIdAndPeriodSyncedSince(eq(STUDENT), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(Optional.empty());
+        ScheduleInterval partial = realInterval().toBuilder()
+                .enrichmentStatus(EnrichmentStatus.PARTIAL)
+                .build();
+        when(gateway.fetchSchedule(TOKEN, PERIOD)).thenReturn(partial);
+        when(repository.save(STUDENT, partial)).thenReturn(partial);
+
+        ScheduleInterval result = handler.getStudentSchedule(STUDENT, PERIOD, TOKEN);
+        assertEquals(Freshness.STALE, result.getFreshness());
+        assertEquals(DataSource.GATEWAY, result.getSource());
+    }
+
+    @Test
+    @DisplayName("Lectura local-first: snapshot vigente en BD devuelve FRESH sin llamar a la pasarela")
+    void localFirst_sinTocarLaPasarela() {
+        ScheduleInterval freshToday = realInterval().toBuilder()
+                .enrichmentStatus(EnrichmentStatus.COMPLETE)
+                .build();
+        when(repository.findByStudentIdAndPeriodSyncedSince(eq(STUDENT), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(Optional.of(freshToday));
+
+        ScheduleInterval result = handler.getStudentSchedule(STUDENT, PERIOD, TOKEN);
+        assertEquals(Freshness.FRESH, result.getFreshness());
+        assertEquals(DataSource.LOCAL_SNAPSHOT, result.getSource());
+        verify(gateway, never()).fetchSchedule(anyString(), anyString());
     }
 }

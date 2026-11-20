@@ -1775,6 +1775,10 @@ video {
   word-break: break-all;
 }
 
+.rounded{
+  border-radius: var(--r-md);
+}
+
 .rounded-2xl{
   border-radius: var(--r-2xl);
 }
@@ -1951,6 +1955,10 @@ video {
   border-color: rgb(245 158 11 / 0.3);
 }
 
+.border-amber-500\/40{
+  border-color: rgb(245 158 11 / 0.4);
+}
+
 .border-black{
   --tw-border-opacity: 1;
   border-color: rgb(0 0 0 / var(--tw-border-opacity, 1));
@@ -2000,6 +2008,10 @@ video {
 
 .border-rose-500\/30{
   border-color: rgb(244 63 94 / 0.3);
+}
+
+.border-rose-500\/40{
+  border-color: rgb(244 63 94 / 0.4);
 }
 
 .border-transparent{
@@ -2249,6 +2261,10 @@ video {
   background-color: rgb(245 158 11 / 0.2);
 }
 
+.bg-amber-950\/30{
+  background-color: rgb(69 26 3 / 0.3);
+}
+
 .bg-amber-950\/90{
   background-color: rgb(69 26 3 / 0.9);
 }
@@ -2350,6 +2366,14 @@ video {
 
 .bg-rose-500\/10{
   background-color: rgb(244 63 94 / 0.1);
+}
+
+.bg-rose-900\/40{
+  background-color: rgb(136 19 55 / 0.4);
+}
+
+.bg-rose-950\/40{
+  background-color: rgb(76 5 25 / 0.4);
 }
 
 .bg-rose-950\/90{
@@ -3074,6 +3098,10 @@ video {
   color: rgb(253 230 138 / var(--tw-text-opacity, 1));
 }
 
+.text-amber-200\/90{
+  color: rgb(253 230 138 / 0.9);
+}
+
 .text-amber-300{
   --tw-text-opacity: 1;
   color: rgb(252 211 77 / var(--tw-text-opacity, 1));
@@ -3192,6 +3220,14 @@ video {
 .text-rose-200{
   --tw-text-opacity: 1;
   color: rgb(254 205 211 / var(--tw-text-opacity, 1));
+}
+
+.text-rose-200\/70{
+  color: rgb(254 205 211 / 0.7);
+}
+
+.text-rose-200\/80{
+  color: rgb(254 205 211 / 0.8);
 }
 
 .text-rose-300{
@@ -4237,6 +4273,10 @@ h1, h2, h3, h4, h5, h6 {
   background-color: rgb(251 191 36 / var(--tw-bg-opacity, 1));
 }
 
+.hover\:bg-amber-500\/30:hover{
+  background-color: rgb(245 158 11 / 0.3);
+}
+
 .hover\:bg-black:hover{
   --tw-bg-opacity: 1;
   background-color: rgb(0 0 0 / var(--tw-bg-opacity, 1));
@@ -4270,6 +4310,10 @@ h1, h2, h3, h4, h5, h6 {
 
 .hover\:bg-rose-500\/20:hover{
   background-color: rgb(244 63 94 / 0.2);
+}
+
+.hover\:bg-rose-900\/60:hover{
+  background-color: rgb(136 19 55 / 0.6);
 }
 
 .hover\:bg-white:hover{
@@ -4874,6 +4918,10 @@ h1, h2, h3, h4, h5, h6 {
 
   .lg\:col-span-1{
     grid-column: span 1 / span 1;
+  }
+
+  .lg\:col-span-2{
+    grid-column: span 2 / span 2;
   }
 
   .lg\:flex{

@@ -283,6 +283,10 @@ export interface Course {
   sessions?: ClassSession[];
 }
 
+export type EnrichmentStatus = 'COMPLETE' | 'PARTIAL';
+export type DataSource = 'GATEWAY' | 'LOCAL_SNAPSHOT';
+export type Freshness = 'FRESH' | 'STALE';
+
 export interface ScheduleInterval {
   id: string;
   periodName: string;
@@ -292,7 +296,15 @@ export interface ScheduleInterval {
   endDate: string;
   courses: Course[];
   classes: ClassSession[];
+  enrichmentStatus?: EnrichmentStatus;
+  source?: DataSource;
+  freshness?: Freshness;
+  snapshotDate?: string;
 }
+
+/** Regla única de sellado. Fail-closed: lo ausente o no certificado no sella. */
+export const canSeal = (s?: Pick<ScheduleInterval, 'enrichmentStatus' | 'freshness'> | null): boolean =>
+  s?.enrichmentStatus === 'COMPLETE' && s?.freshness === 'FRESH';
 
 export interface ApiResponse<T> {
   success: boolean;

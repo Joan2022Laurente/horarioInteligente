@@ -3,6 +3,7 @@ package com.utp.horario.infrastructure.mappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.utp.horario.domain.model.value_objects.ClassSession;
 import com.utp.horario.domain.model.value_objects.Course;
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
 import com.utp.horario.domain.model.value_objects.ScheduleInterval;
 import com.utp.horario.infrastructure.entities.ScheduleCourseEntity;
 import com.utp.horario.infrastructure.entities.ScheduleSessionEntity;
@@ -55,7 +56,21 @@ public class ScheduleMapper {
      */
     public StudentScheduleEntity toEntity(String studentId, ScheduleInterval schedule) {
         if (schedule == null) return null;
-        String periodName = schedule.getPeriodName() != null ? schedule.getPeriodName() : "2026 - Ciclo 2 Agosto";
+        String periodName = (schedule.getPeriodName() != null && !schedule.getPeriodName().isBlank())
+                ? schedule.getPeriodName().trim()
+                : null;
+
+        if (periodName == null) {
+            throw new IllegalArgumentException(
+                    "No se puede persistir el horario del alumno [" + studentId +
+                    "]: el periodo académico institucional (periodName) es obligatorio y no fue provisto.");
+        }
+
+        EnrichmentStatus enrichmentStatus = schedule.getEnrichmentStatus() != null
+                ? schedule.getEnrichmentStatus()
+                : EnrichmentStatus.PARTIAL;
+        boolean complete = enrichmentStatus == EnrichmentStatus.COMPLETE;
+        LocalDate syncDate = complete ? LocalDate.now() : null;
 
         StudentScheduleEntity root = StudentScheduleEntity.builder()
                 .studentCode(studentId)
@@ -64,7 +79,8 @@ public class ScheduleMapper {
                 .totalWeeks(schedule.getTotalWeeks())
                 .startDate(schedule.getStartDate())
                 .endDate(schedule.getEndDate())
-                .lastSyncedDate(LocalDate.now())
+                .enrichmentStatus(enrichmentStatus)
+                .lastSyncedDate(syncDate)
                 .scheduleData(null)
                 .courses(new java.util.LinkedHashSet<>())
                 .build();
@@ -181,6 +197,10 @@ public class ScheduleMapper {
             }
         }
 
+        EnrichmentStatus enrichmentStatus = entity.getEnrichmentStatus() != null
+                ? entity.getEnrichmentStatus()
+                : (entity.getLastSyncedDate() != null ? EnrichmentStatus.COMPLETE : EnrichmentStatus.PARTIAL);
+
         return ScheduleInterval.builder()
                 .id(entity.getId())
                 .periodName(entity.getPeriodName())
@@ -190,6 +210,8 @@ public class ScheduleMapper {
                 .endDate(entity.getEndDate())
                 .courses(courses)
                 .classes(classes)
+                .enrichmentStatus(enrichmentStatus)
+                .snapshotDate(entity.getLastSyncedDate())
                 .build();
     }
 
@@ -197,9 +219,10 @@ public class ScheduleMapper {
 
     /**
      * Patrón canónico del código de catálogo de la UTP:
-     * Exactamente 6 dígitos seguidos de 4 caracteres alfanuméricos (ej. "100000ST61", "100000SI82").
+     * - Regular: exactamente 6 dígitos seguidos de 4 caracteres alfanuméricos (ej. "100000ST61", "100000SI82").
+     * - Taller: 5 dígitos ("10000") seguidos de "TE" y 3 dígitos (ej. "10000TE103").
      */
-    private static final Pattern UTP_CATALOG_CODE_PATTERN = Pattern.compile("(?i)^\\d{6}[A-Z0-9]{4}$");
+    private static final Pattern UTP_CATALOG_CODE_PATTERN = Pattern.compile("(?i)^(?:\\d{6}[A-Z0-9]{4}|10000TE\\d{3})$");
 
     private static boolean isOfficialCatalogCode(String code) {
         return code != null && UTP_CATALOG_CODE_PATTERN.matcher(code.trim()).matches();
@@ -265,6 +288,8 @@ public class ScheduleMapper {
                 .courseCode(truncateSafely(sanitizedCode, 128))
                 .courseName(truncateSafely(name, 255))
                 .section(truncateSafely(course.getSection(), 64))
+                .sectionId(truncateSafely(course.getSection(), 128))
+                .classNumber(truncateSafely(course.getSection(), 64))
                 .credits(course.getCredits())
                 .teacher(truncateSafely(course.getTeacher(), 255))
                 .modality(truncateSafely(course.getModality(), 32))

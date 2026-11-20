@@ -1,9 +1,14 @@
 package com.utp.horario.application.handle;
 
 import com.utp.horario.application.command.GenerateScheduleCommand;
+import com.utp.horario.domain.model.exceptions.AuthenticationException;
 import com.utp.horario.domain.model.exceptions.ScheduleUnavailableException;
+import com.utp.horario.domain.model.exceptions.UpstreamServiceException;
 import com.utp.horario.domain.model.repositories.IScheduleRepository;
 import com.utp.horario.domain.model.repositories.IUtpPortalGateway;
+import com.utp.horario.domain.model.value_objects.DataSource;
+import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
+import com.utp.horario.domain.model.value_objects.Freshness;
 import com.utp.horario.domain.model.value_objects.ScheduleInterval;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,44 +32,65 @@ public class GenerateScheduleCommandHandler {
 
     /**
      * Consulta del horario del alumno con regla de honestidad de datos:
-     * se intenta la sincronización con la pasarela oficial solo si hay sesión, y se
-     * adopta únicamente lo que la pasarela entregue ({@code null} = MISS). Ante
-     * fallo se degrada al Read Model local y, como último recurso, a un intervalo
-     * honestamente vacío (sin fechas ni semanas inventadas). Nada fabricado se
-     * persiste ni se presenta como horario oficial.
+     * 1. Local-first: si ya existe snapshot sincronizado hoy, se sirve inmediatamente (FRESH).
+     * 2. Si no, se contacta a la pasarela institucional.
+     * 3. Ante fallo upstream (5xx/red/timeout), se degrada honestamente al snapshot local previo
+     *    conservando su enrichmentStatus real pero marcando provenance como (LOCAL_SNAPSHOT, STALE).
+     * 4. En cold start sin snapshot previo ante fallo de pasarela, se propaga el error (Fail-Fast).
      */
     public ScheduleInterval getStudentSchedule(String studentId, String period, String token) {
         if (studentId == null || studentId.isBlank() || "current-student".equalsIgnoreCase(studentId)) {
             throw new IllegalArgumentException("Identidad de estudiante inválida para consultar horario");
         }
 
-        // Lectura local-first (vista HOY): el snapshot sincronizado hoy ya está en
-        // MySQL (el bootstrap del login lo garantiza) y se sirve en milisegundos.
-        // Sin snapshot vigente se mantiene la regla previa: pasarela con sesión y,
-        // ante fallo, degradación al Read Model local o intervalo honesto de ausencia.
-        Optional<ScheduleInterval> fresh =
+        // 1. Local-first: snapshot sincronizado hoy
+        Optional<ScheduleInterval> today =
                 repository.findByStudentIdAndPeriodSyncedSince(studentId, period, LocalDate.now());
-        if (fresh.isPresent() && isNonEmpty(fresh.get())) {
+        if (today.isPresent() && isNonEmpty(today.get())) {
             log.info("[GenerateSchedule] ⚡ Local-first Read Model: horario vigente en BD para [{}/{}] (sincronizado hoy), sin llamada a la pasarela",
                     studentId, period);
-            return fresh.get();
+            return today.get().withProvenance(DataSource.LOCAL_SNAPSHOT, Freshness.FRESH);
         }
 
+        // 2. Pasarela. Solo se captura la indisponibilidad (5xx/timeout/red); los errores de
+        //    autenticación y de validación DEBEN seguir propagándose de forma fail-fast.
+        RuntimeException gatewayFailure = null;
         if (token != null && !token.isBlank()) {
-            ScheduleInterval interval = utpPortalGateway.fetchSchedule(token, period);
-            if (interval != null && isNonEmpty(interval)) {
-                return repository.save(studentId, interval);
+            try {
+                ScheduleInterval interval = utpPortalGateway.fetchSchedule(token, period);
+                if (interval != null && isNonEmpty(interval)) {
+                    ScheduleInterval saved = repository.save(studentId, interval);
+                    ScheduleInterval out = (saved != null) ? saved : interval;
+                    Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
+                            ? Freshness.FRESH : Freshness.STALE;
+                    return out.withProvenance(DataSource.GATEWAY, f);
+                }
+                log.warn("[GenerateSchedule] La pasarela no entregó horario para [{}/{}]", studentId, period);
+            } catch (UpstreamServiceException e) {
+                gatewayFailure = e;
+                log.warn("[GenerateSchedule] Pasarela no disponible para [{}/{}]: {}", studentId, period, e.getMessage());
+            } catch (AuthenticationException | IllegalArgumentException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                gatewayFailure = e;
+                log.warn("[GenerateSchedule] Error inesperado contactando la pasarela para [{}/{}]: {}", studentId, period, e.getMessage());
             }
-            log.warn("[GenerateSchedule] ⚠️ La pasarela no entregó horario para [{}/{}]: se degrada al Read Model local",
-                    studentId, period);
         }
 
-        Optional<ScheduleInterval> stale = repository.findByStudentIdAndPeriod(studentId, period);
-        if (stale.isPresent() && isNonEmpty(stale.get())) {
-            return stale.get();
+        // 3. Snapshot previo: conserva el enrichmentStatus REAL; solo cambia origen y frescura
+        Optional<ScheduleInterval> snapshot = repository.findByStudentIdAndPeriod(studentId, period);
+        if (snapshot.isPresent() && isNonEmpty(snapshot.get())) {
+            log.info("[GenerateSchedule] Sirviendo snapshot STALE para [{}/{}] (estado={})",
+                    studentId, period, snapshot.get().getEnrichmentStatus());
+            return snapshot.get().withProvenance(DataSource.LOCAL_SNAPSHOT, Freshness.STALE);
         }
 
-        log.warn("[GenerateSchedule] 🚫 Sin horario oficial ni copia local para [{}/{}] — se declara ausencia (lectura)",
+        // 4. Cold start con pasarela caída => error, NO horario vacío inventado
+        if (gatewayFailure != null) {
+            throw gatewayFailure;
+        }
+
+        log.warn("[GenerateSchedule] Sin horario oficial ni copia local para [{}/{}] — se declara ausencia (lectura)",
                 studentId, period);
         return buildHonestEmptyInterval(studentId, period);
     }
@@ -83,7 +109,11 @@ public class GenerateScheduleCommandHandler {
             throw new ScheduleUnavailableException(
                     "Horario no disponible para '" + period + "': la pasarela oficial no respondió. Reintenta en unos segundos.");
         }
-        return repository.save(studentId, interval);
+        ScheduleInterval saved = repository.save(studentId, interval);
+        ScheduleInterval out = (saved != null) ? saved : interval;
+        Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
+                ? Freshness.FRESH : Freshness.STALE;
+        return out.withProvenance(DataSource.GATEWAY, f);
     }
 
     /**
@@ -106,18 +136,6 @@ public class GenerateScheduleCommandHandler {
 
     /**
      * Bootstrap de sesión (Fase 0.7): estrategia LOCAL-FIRST con ventana de frescura.
-     *
-     * <p>Si MySQL ya contiene un snapshot oficial sincronizado en {@code minSyncDate}
-     * o después, se sirve de base de datos en milisegundos y la pasarela NO se
-     * consulta: el re-login no repite la latencia remota. Solo cuando el snapshot
-     * falta o está vencido se consulta la pasarela oficial. Si esta no responde
-     * pero existe copia local previa (aunque vencida), se sirve para no congelar el
-     * login — son los datos oficiales sincronizados antes, nunca inventados —; la
-     * expiración declarada ({@link ScheduleUnavailableException}) queda reservada
-     * para el caso sin datos remotos NI locales.</p>
-     *
-     * <p>La política de vigencia la fija la capa de aplicación (p. ej. el día en
-     * curso); este método solo ejecuta la regla de adopción de datos.</p>
      */
     public ScheduleInterval ensureFreshSchedule(String studentId, String token, String period, LocalDate minSyncDate) {
         if (studentId == null || studentId.isBlank() || "current-student".equalsIgnoreCase(studentId)) {
@@ -129,25 +147,43 @@ public class GenerateScheduleCommandHandler {
         if (fresh.isPresent() && isNonEmpty(fresh.get())) {
             log.info("[GenerateSchedule] ⚡ Bootstrap local-first: horario vigente en BD para [{}/{}] (sincronizado ≥ {}), sin llamada a la pasarela",
                     studentId, period, minSyncDate);
-            return fresh.get();
+            return fresh.get().withProvenance(DataSource.LOCAL_SNAPSHOT, Freshness.FRESH);
         }
 
         ScheduleInterval interval = null;
+        RuntimeException gatewayFailure = null;
         if (token != null && !token.isBlank()) {
-            interval = utpPortalGateway.fetchSchedule(token, period);
+            try {
+                interval = utpPortalGateway.fetchSchedule(token, period);
+            } catch (UpstreamServiceException e) {
+                gatewayFailure = e;
+                log.warn("[GenerateSchedule] Pasarela no disponible en bootstrap para [{}/{}]: {}", studentId, period, e.getMessage());
+            } catch (AuthenticationException | IllegalArgumentException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                gatewayFailure = e;
+                log.warn("[GenerateSchedule] Error inesperado en bootstrap para [{}/{}]: {}", studentId, period, e.getMessage());
+            }
         }
         if (interval != null && isNonEmpty(interval)) {
-            return repository.save(studentId, interval);
+            ScheduleInterval saved = repository.save(studentId, interval);
+            ScheduleInterval out = (saved != null) ? saved : interval;
+            Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
+                    ? Freshness.FRESH : Freshness.STALE;
+            return out.withProvenance(DataSource.GATEWAY, f);
         }
 
-        // La pasarela no respondió: se sirve el snapshot oficial previo (vencido)
-        // para continuar el login; el refresco remoto es reintentable después.
         Optional<ScheduleInterval> stale = repository.findByStudentIdAndPeriod(studentId, period);
         if (stale.isPresent() && isNonEmpty(stale.get())) {
-            log.warn("[GenerateSchedule] ⚠️ Pasarela sin respuesta en bootstrap [{}/{}]: se sirve el snapshot previo persistido",
+            log.warn("[GenerateSchedule] ⚠️ Pasarela sin respuesta en bootstrap [{}/{}]: se sirve el snapshot previo persistido (STALE)",
                     studentId, period);
-            return stale.get();
+            return stale.get().withProvenance(DataSource.LOCAL_SNAPSHOT, Freshness.STALE);
         }
+
+        if (gatewayFailure != null) {
+            throw gatewayFailure;
+        }
+
         throw new ScheduleUnavailableException(
                 "Horario no disponible para '" + period + "': la pasarela oficial no respondió. Reintenta en unos segundos.");
     }
@@ -170,6 +206,9 @@ public class GenerateScheduleCommandHandler {
                 .periodName(period)
                 .classes(List.of())
                 .courses(List.of())
+                .enrichmentStatus(EnrichmentStatus.PARTIAL)
+                .source(DataSource.LOCAL_SNAPSHOT)
+                .freshness(Freshness.STALE)
                 .build();
     }
 }
