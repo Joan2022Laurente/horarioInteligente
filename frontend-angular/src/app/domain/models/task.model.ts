@@ -23,6 +23,14 @@ export interface TaskRubricCriterion {
   levels: TaskRubricLevel[];
 }
 
+export interface TaskAttachment {
+  id: string;
+  name: string;
+  type?: string;
+  size?: number;
+  url: string;
+}
+
 export interface TaskDetail {
   id: string;
   title: string;
@@ -37,6 +45,8 @@ export interface TaskDetail {
   evaluationSystem?: string;
   syllabusCorrelation?: SyllabusCorrelation;
   gradingRubric?: TaskRubricCriterion[];
+  rubricAvailable?: boolean;
+  attachments?: TaskAttachment[];
 }
 
 export interface TaskSyncItem {

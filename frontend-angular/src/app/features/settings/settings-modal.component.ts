@@ -36,7 +36,7 @@ import { ApiResponse } from '@domain/models/utp.model';
             <div class="p-4 r-card bg-white/[0.03] border border-white/[0.05] space-y-2.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="text-neutral-400">Nombre:</span>
-                <strong class="text-white">{{ authService.currentStudent()?.fullName || authService.currentStudent()?.name || 'Estudiante UTP' }}</strong>
+                <strong class="text-white">{{ authService.currentStudent()?.fullName || authService.currentStudent()?.name || '—' }}</strong>
               </div>
               <div class="flex items-center justify-between text-xs">
                 <span class="text-neutral-400">Código:</span>
@@ -44,15 +44,15 @@ import { ApiResponse } from '@domain/models/utp.model';
               </div>
               <div class="flex items-center justify-between text-xs">
                 <span class="text-neutral-400">Carrera:</span>
-                <span class="text-neutral-200">{{ authService.currentStudent()?.career || 'Pregrado UTP' }}</span>
+                <span class="text-neutral-200">{{ authService.currentStudent()?.career || '—' }}</span>
               </div>
               <div class="flex items-center justify-between text-xs">
                 <span class="text-neutral-400">Campus:</span>
-                <span class="text-neutral-200">{{ authService.currentStudent()?.campus || 'Campus UTP' }}</span>
+                <span class="text-neutral-200">{{ authService.currentStudent()?.campus || '—' }}</span>
               </div>
               <div class="flex items-center justify-between text-xs">
                 <span class="text-neutral-400">Ciclo:</span>
-                <span class="font-sans font-medium text-neutral-200 font-semibold">Ciclo {{ authService.currentStudent()?.currentCycle || 7 }}</span>
+                <span class="font-sans font-medium text-neutral-200 font-semibold">{{ authService.currentStudent()?.currentCycle ? 'Ciclo ' + authService.currentStudent()?.currentCycle : '—' }}</span>
               </div>
             </div>
 

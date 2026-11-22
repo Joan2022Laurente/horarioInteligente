@@ -36,7 +36,8 @@ public class AiChatController {
     public ResponseEntity<ApiResponse<AiChatMessage>> chat(
             @CurrentStudent(required = false) String studentId,
             @RequestBody AiChatRequest request) {
-        String effectiveStudentCode = academicToolService.resolveEffectiveStudentCode(studentId);
+        String candidate = (studentId != null && !studentId.isBlank()) ? studentId : request.getUserId();
+        String effectiveStudentCode = academicToolService.resolveEffectiveStudentCode(candidate);
 
         AiChatMessage response = aiAssistantService.processUserQuery(
                 effectiveStudentCode,

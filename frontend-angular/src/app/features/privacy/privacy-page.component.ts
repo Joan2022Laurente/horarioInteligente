@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CLOCK } from '../../kernel/index';
 import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
@@ -56,7 +57,7 @@ import { LucideAngularModule } from 'lucide-angular';
         <!-- Principio Fundamental -->
         <div class="p-5 sm:p-6 r-card bg-[var(--accent-lime)]/[0.04] border border-[var(--accent-lime)]/20 space-y-2">
           <div class="flex items-center gap-2.5 text-white font-bold text-sm sm:text-base">
-            <lucide-icon name="check-circle" class="h-5 w-5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
+            <lucide-icon name="check" class="h-5 w-5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
             <span>Garantía Fundamental: Cero Almacenamiento de Contraseñas</span>
           </div>
           <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed pl-7.5">
@@ -166,7 +167,7 @@ import { LucideAngularModule } from 'lucide-angular';
           </button>
 
           <span class="text-xs text-neutral-500">
-            Última actualización: Septiembre 2026
+            Última actualización: {{ year }}
           </span>
         </div>
 
@@ -175,7 +176,7 @@ import { LucideAngularModule } from 'lucide-angular';
       <!-- Footer Global Transparente -->
       <footer class="relative z-10 w-full px-4 sm:px-8 lg:px-12 h-14 sm:h-16 flex items-center justify-between gap-3 text-xs text-neutral-500 bg-gradient-to-t from-black/60 via-black/20 to-transparent backdrop-blur-md border-none shrink-0">
         <div class="text-xs">
-          © 2026 UTP.HORARIO / Políticas de Seguridad
+          © {{ year }} UTP.HORARIO / Políticas de Seguridad
         </div>
         <div class="text-xs font-medium uppercase tracking-wider text-neutral-500">
           HECHO PARA ESTUDIANTES
@@ -187,4 +188,7 @@ import { LucideAngularModule } from 'lucide-angular';
 })
 export class PrivacyPageComponent {
   @Output() goBack = new EventEmitter<void>();
+
+  /** Año real del reloj del kernel (sin fechas quemadas). */
+  readonly year = inject(CLOCK).now().getFullYear();
 }

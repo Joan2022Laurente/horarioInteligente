@@ -251,6 +251,14 @@ public class AcademicToolDto {
             List<RubricRatingDto> performanceRatings
     ) {}
 
+    public record TaskAttachmentDto(
+            String id,
+            String name,
+            String type,
+            Long size,
+            String url
+    ) {}
+
     /**
      * Especificación completa de una tarea (de qué trata, consigna en Markdown, formato de entrega y rúbrica).
      */
@@ -275,8 +283,27 @@ public class AcademicToolDto {
             String rubricName,
             Double rubricScore,
             List<RubricCriterionDto> gradingRubric,
+            Boolean rubricAvailable,
+            List<TaskAttachmentDto> attachments,
             String message
     ) {
+        public TaskDetailResult(String studentCode, String courseCode, String courseName,
+                                String taskId, String title, Integer week,
+                                String evaluationSystem, String homeworkStatus,
+                                Double evaluationTopScore, Integer maxAttempts,
+                                String availableFrom, String availableUntil, String dueAt,
+                                Boolean isGroup, List<String> submissionTypes,
+                                String descriptionMarkdown, String deliverablesMarkdown,
+                                String rubricName, Double rubricScore,
+                                List<RubricCriterionDto> gradingRubric,
+                                String message) {
+            this(studentCode, courseCode, courseName, taskId, title, week, evaluationSystem,
+                    homeworkStatus, evaluationTopScore, maxAttempts, availableFrom, availableUntil,
+                    dueAt, isGroup, submissionTypes, descriptionMarkdown, deliverablesMarkdown,
+                    rubricName, rubricScore, gradingRubric,
+                    gradingRubric != null && !gradingRubric.isEmpty(), List.of(), message);
+        }
+
         public TaskDetailResult(String studentCode, String courseCode, String courseName,
                                 String taskId, String title, Integer week,
                                 String evaluationSystem, String homeworkStatus,
@@ -289,7 +316,114 @@ public class AcademicToolDto {
             this(studentCode, courseCode, courseName, taskId, title, week, evaluationSystem,
                     homeworkStatus, evaluationTopScore, maxAttempts, availableFrom, availableUntil,
                     dueAt, isGroup, submissionTypes, descriptionMarkdown, deliverablesMarkdown,
-                    rubricName, rubricScore, gradingRubric, null);
+                    rubricName, rubricScore, gradingRubric,
+                    gradingRubric != null && !gradingRubric.isEmpty(), List.of(), null);
+        }
+    }
+
+    public record MaterialSummaryDto(
+            String materialId,
+            String type,
+            String title,
+            String url,
+            boolean textAvailable
+    ) {}
+
+    public record TeacherTopicDto(
+            String id,
+            String name,
+            List<MaterialSummaryDto> materials
+    ) {}
+
+    public record WeekEvaluationDto(
+            String type,
+            String description,
+            Integer weightPercent
+    ) {}
+
+    public record WeekSyllabusContextDto(
+            String unit,
+            String topic,
+            String learningAchievement,
+            String activities,
+            WeekEvaluationDto evaluation
+    ) {}
+
+    public record WeekTaskSummaryDto(
+            String taskId,
+            String title,
+            String deliverables,
+            Boolean rubricAvailable,
+            List<RubricCriterionDto> rubric,
+            List<TaskAttachmentDto> attachments
+    ) {}
+
+    public record ContextGapDto(
+            String source,
+            String reference,
+            String reason
+    ) {}
+
+    public record CompletenessStatusDto(
+            String status,
+            List<ContextGapDto> gaps
+    ) {}
+
+    public record ContextProvenanceDto(
+            String syllabusSource,
+            String treeSource,
+            String fetchedAt
+    ) {}
+
+    public record WeekAcademicContextResult(
+            String studentCode,
+            String courseCode,
+            String courseName,
+            String sectionId,
+            Integer weekNumber,
+            WeekSyllabusContextDto syllabus,
+            List<TeacherTopicDto> teacherTopics,
+            List<WeekTaskSummaryDto> tasks,
+            CompletenessStatusDto completeness,
+            ContextProvenanceDto provenance,
+            String message
+    ) {
+        public WeekAcademicContextResult(String studentCode, String courseCode, String courseName,
+                                         String sectionId, Integer weekNumber,
+                                         WeekSyllabusContextDto syllabus,
+                                         List<TeacherTopicDto> teacherTopics,
+                                         List<WeekTaskSummaryDto> tasks,
+                                         CompletenessStatusDto completeness,
+                                         ContextProvenanceDto provenance) {
+            this(studentCode, courseCode, courseName, sectionId, weekNumber,
+                    syllabus, teacherTopics, tasks, completeness, provenance, null);
+        }
+    }
+
+    public record MaterialTextExtractionResult(
+            String studentCode,
+            String courseCode,
+            String courseName,
+            String sectionId,
+            String materialId,
+            String fileName,
+            String contentType,
+            Integer totalPages,
+            String pagesExtracted,
+            Integer totalChars,
+            boolean truncated,
+            String markdownText,
+            String extractionQuality,
+            String warning,
+            String message
+    ) {
+        public MaterialTextExtractionResult(String studentCode, String courseCode, String courseName,
+                                            String sectionId, String materialId, String fileName,
+                                            String contentType, Integer totalPages, String pagesExtracted,
+                                            Integer totalChars, boolean truncated, String markdownText,
+                                            String extractionQuality, String warning) {
+            this(studentCode, courseCode, courseName, sectionId, materialId, fileName, contentType,
+                    totalPages, pagesExtracted, totalChars, truncated, markdownText, extractionQuality, warning, null);
         }
     }
 

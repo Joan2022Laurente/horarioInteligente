@@ -1,3 +1,4 @@
+/** @deprecated Strangler Fase 3: la lógica de sesión vive en contexts/student-identity. */
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -32,7 +33,7 @@ export class AuthService {
   
   readonly currentStudent = this.currentStudentSignal.asReadonly();
   readonly isAuthenticated = computed(() => this.currentStudentSignal() !== null);
-  readonly studentName = computed(() => this.currentStudentSignal()?.fullName || this.currentStudentSignal()?.name || 'Estudiante UTP');
+  readonly studentName = computed(() => this.currentStudentSignal()?.fullName || this.currentStudentSignal()?.name || '');
 
   constructor(private http: HttpClient) {
     this.restoreSession();
@@ -62,7 +63,7 @@ export class AuthService {
           AppDiagnosticLogger.logAuthSource({
             origin: 'API_LOGIN_GATEWAY',
             studentCode: currentCode,
-            studentName: res.data.fullName || res.data.name || 'Estudiante UTP',
+            studentName: res.data.fullName || res.data.name || '',
             career: res.data.career,
             campus: res.data.campus,
             hasToken: !!res.data.token,

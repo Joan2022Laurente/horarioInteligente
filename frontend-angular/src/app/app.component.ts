@@ -3,16 +3,23 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '@data/services/auth.service';
 import { ScheduleService } from '@data/services/schedule.service';
 import { NavbarComponent, NavigationTab } from './features/navbar/navbar.component';
-import { TodayViewComponent } from './features/today/today-view.component';
-import { WeeklyScheduleComponent } from './features/schedule/weekly-schedule.component';
-import { SyllabusViewComponent } from './features/syllabus/syllabus-view.component';
+// Strangler Fase 2: único punto de cambio de ruta (revertible en un commit).
+import { TodayViewComponent } from './contexts/academic-today';
+// Strangler Fase 3: único punto de cambio de ruta (revertible en un commit).
+import { WeeklyScheduleViewComponent as WeeklyScheduleComponent } from './contexts/schedule-management';
+// Strangler Fase 4: único punto de cambio de ruta (revertible en un commit).
+import { SyllabusViewComponent } from './contexts/syllabus-catalog';
 import { SettingsModalComponent } from './features/settings/settings-modal.component';
-import { AiAssistantModalComponent } from './features/ai-assistant/ai-assistant-modal.component';
+// Strangler Fase 6: único punto de cambio de ruta (revertible en un commit).
+import { AiAssistantModalComponent } from './contexts/ai-gateway';
 import { LandingPageComponent } from './features/landing/landing-page.component';
 import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
-import { NetworkingViewComponent } from './features/networking/networking-view.component';
-import { MarketplaceViewComponent } from './features/marketplace/marketplace-view.component';
-import { ProfileViewComponent } from './features/profile/profile-view.component';
+// Strangler Fase 6: único punto de cambio de ruta (revertible en un commit).
+import { NetworkingViewComponent } from './contexts/networking';
+// Strangler Fase 5: único punto de cambio de ruta (revertible en un commit).
+import { MarketplaceViewComponent } from './contexts/marketplace';
+// Strangler Fase 5: único punto de cambio de ruta (revertible en un commit).
+import { ProfileViewComponent } from './contexts/profile';
 
 import { UiFeedbackService } from './core/services/ui-feedback.service';
 

@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -121,17 +122,17 @@ class SessionBootstrapServiceTest {
     }
 
     @Test
-    @DisplayName("Periodo nulo cae en el periodo lectivo canónico del contrato de persistencia")
-    void nullPeriodFallsBackToCanonicalPeriod() throws Exception {
+    @DisplayName("Periodo nulo se propaga como nulo para resolución dinámica en pasarela")
+    void nullPeriodPropagatesNullForDynamicResolution() throws Exception {
         ScheduleInterval schedule = scheduleWith(List.of(), List.of(classOf("100000SI58", "101")));
-        when(scheduleSyncHandler.ensureFreshSchedule(eq(STUDENT), eq(TOKEN), eq(PERIOD), any(LocalDate.class)))
+        when(scheduleSyncHandler.ensureFreshSchedule(eq(STUDENT), eq(TOKEN), isNull(), any(LocalDate.class)))
                 .thenReturn(schedule);
         when(syllabusService.getSyllabus(anyString(), anyString(), nullable(String.class), eq(TOKEN)))
                 .thenReturn(mock(Syllabus.class));
 
         bootstrapService.bootstrapStudentData(STUDENT, TOKEN, null);
 
-        verify(scheduleSyncHandler).ensureFreshSchedule(eq(STUDENT), eq(TOKEN), eq(PERIOD), any(LocalDate.class));
+        verify(scheduleSyncHandler).ensureFreshSchedule(eq(STUDENT), eq(TOKEN), isNull(), any(LocalDate.class));
     }
 
     @Test

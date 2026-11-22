@@ -1357,11 +1357,28 @@ public class AcademicToolService {
             }
         }
 
+        Boolean rubricAvailable = data.hasNonNull("rubricAvailable")
+                ? data.path("rubricAvailable").asBoolean()
+                : (rubricNode != null || !rubricCriteria.isEmpty());
+
+        List<TaskAttachmentDto> attachments = new ArrayList<>();
+        if (data.has("attachments") && data.path("attachments").isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode attNode : data.path("attachments")) {
+                attachments.add(new TaskAttachmentDto(
+                        attNode.path("id").asText(""),
+                        attNode.path("name").asText(""),
+                        attNode.hasNonNull("type") ? attNode.path("type").asText() : null,
+                        attNode.hasNonNull("size") ? attNode.path("size").asLong() : null,
+                        attNode.path("url").asText("")
+                ));
+            }
+        }
+
         return new TaskDetailResult(
                 studentCode, courseCode, courseName, id, title, week, evalSystem, status,
                 topScore, maxAttempts, availableFrom, availableUntil, dueAt, isGroup,
                 submissionTypes, descMd, deliverablesMd, rubricName, rubricScore,
-                rubricCriteria, null
+                rubricCriteria, rubricAvailable, attachments, null
         );
     }
 
@@ -1382,6 +1399,377 @@ public class AcademicToolService {
             }
         }
         return new RubricCriterionDto(name, score, desc, ratings);
+    }
+
+    public WeekAcademicContextResult getWeekContext(String studentCode, String courseQuery, int weekNumber) {
+        String code = resolveEffectiveStudentCode(studentCode);
+        String cleanCourseQuery = (courseQuery != null) ? courseQuery.trim() : "";
+
+        if (code == null || code.isBlank()) {
+            return new WeekAcademicContextResult(
+                    "", cleanCourseQuery, "", "", weekNumber, null, List.of(), List.of(), null, null,
+                    "No se identificó una sesión de estudiante activa. Inicia sesión para consultar el contexto semanal."
+            );
+        }
+
+        if (cleanCourseQuery.isBlank()) {
+            return new WeekAcademicContextResult(
+                    code, "", "", "", weekNumber, null, List.of(), List.of(), null, null,
+                    "Argumento obligatorio 'course_query' ausente: indica el nombre o código oficial del curso."
+            );
+        }
+
+        if (weekNumber < 1 || weekNumber > 18) {
+            return new WeekAcademicContextResult(
+                    code, cleanCourseQuery, "", "", weekNumber, null, List.of(), List.of(), null, null,
+                    "Semana lectiva " + weekNumber + " fuera de rango (debe estar entre 1 y 18)."
+            );
+        }
+
+        // 1. Resolver curso desde asignaturas matriculadas
+        String resolvedCourseCode = null;
+        String resolvedCourseName = null;
+        try {
+            EnrolledCoursesResult enrolled = getEnrolledCourses(code);
+            if (enrolled != null && enrolled.courses() != null) {
+                String normQuery = normalizeTerm(cleanCourseQuery);
+                for (var ec : enrolled.courses()) {
+                    String normEcName = normalizeTerm(ec.courseName());
+                    String normEcCode = normalizeTerm(ec.courseCode());
+                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
+                            || normEcCode.equalsIgnoreCase(normQuery)) {
+                        resolvedCourseCode = ec.courseCode();
+                        resolvedCourseName = ec.courseName();
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[AcademicTool] Error resolviendo curso matriculado para contexto semanal: {}", e.getMessage());
+        }
+
+        String targetCourseCode = (resolvedCourseCode != null) ? resolvedCourseCode : cleanCourseQuery;
+        String targetCourseName = (resolvedCourseName != null) ? resolvedCourseName : cleanCourseQuery;
+
+        // 2. Resolver sectionId
+        String resolvedSectionId = resolveSectionIdForCourse(code, targetCourseCode, targetCourseName);
+        if (resolvedSectionId == null || resolvedSectionId.isBlank()) {
+            return new WeekAcademicContextResult(
+                    code, targetCourseCode, targetCourseName, "", weekNumber, null, List.of(), List.of(), null, null,
+                    "No se pudo determinar la sección (sectionId) para el curso " + targetCourseName + ". Sincroniza tu horario e intenta nuevamente."
+            );
+        }
+
+        // 3. Invocar pasarela
+        String token = resolveStudentToken(code);
+        if (utpPortalGateway == null) {
+            return new WeekAcademicContextResult(
+                    code, targetCourseCode, targetCourseName, resolvedSectionId, weekNumber, null, List.of(), List.of(), null, null,
+                    "La pasarela institucional no está disponible para consultar el contexto semanal."
+            );
+        }
+
+        try {
+            com.fasterxml.jackson.databind.JsonNode contextNode = utpPortalGateway.fetchWeekContext(token, resolvedSectionId, weekNumber);
+            if (contextNode == null || contextNode.isMissingNode() || contextNode.isNull()) {
+                return new WeekAcademicContextResult(
+                        code, targetCourseCode, targetCourseName, resolvedSectionId, weekNumber, null, List.of(), List.of(), null, null,
+                        "No se encontró información para la semana " + weekNumber + " en la sección oficial del curso."
+                );
+            }
+            return parseWeekAcademicContext(code, targetCourseCode, targetCourseName, contextNode);
+        } catch (Exception ex) {
+            log.error("[AcademicTool] Error consultando contexto semanal {} en sección {}: {}",
+                    weekNumber, resolvedSectionId, ex.getMessage(), ex);
+            return new WeekAcademicContextResult(
+                    code, targetCourseCode, targetCourseName, resolvedSectionId, weekNumber, null, List.of(), List.of(), null, null,
+                    "Error al obtener el contexto semanal desde la pasarela UTP: " + ex.getMessage()
+            );
+        }
+    }
+
+    public MaterialTextExtractionResult readMaterialText(String studentCode, String courseQuery,
+                                                        String materialQuery, String pages, int maxChars) {
+        String code = resolveEffectiveStudentCode(studentCode);
+        String cleanCourseQuery = (courseQuery != null) ? courseQuery.trim() : "";
+        String cleanMaterialQuery = (materialQuery != null) ? materialQuery.trim() : "";
+        String cleanPages = (pages != null && !pages.isBlank()) ? pages.trim() : "1-10";
+        int effectiveMaxChars = (maxChars > 0) ? maxChars : 12000;
+
+        if (code == null || code.isBlank()) {
+            return new MaterialTextExtractionResult(
+                    "", cleanCourseQuery, "", "", "", "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "No se identificó una sesión de estudiante activa. Inicia sesión para leer el material."
+            );
+        }
+
+        if (cleanCourseQuery.isBlank()) {
+            return new MaterialTextExtractionResult(
+                    code, "", "", "", "", "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "Argumento obligatorio 'course_query' ausente: indica el nombre o código oficial del curso."
+            );
+        }
+
+        if (cleanMaterialQuery.isBlank()) {
+            return new MaterialTextExtractionResult(
+                    code, cleanCourseQuery, "", "", "", "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "Argumento obligatorio 'material_query' ausente: indica el nombre, título o ID del material."
+            );
+        }
+
+        // 1. Resolver curso
+        String resolvedCourseCode = null;
+        String resolvedCourseName = null;
+        try {
+            EnrolledCoursesResult enrolled = getEnrolledCourses(code);
+            if (enrolled != null && enrolled.courses() != null) {
+                String normQuery = normalizeTerm(cleanCourseQuery);
+                for (var ec : enrolled.courses()) {
+                    String normEcName = normalizeTerm(ec.courseName());
+                    String normEcCode = normalizeTerm(ec.courseCode());
+                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
+                            || normEcCode.equalsIgnoreCase(normQuery)) {
+                        resolvedCourseCode = ec.courseCode();
+                        resolvedCourseName = ec.courseName();
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[AcademicTool] Error resolviendo curso matriculado para material text: {}", e.getMessage());
+        }
+
+        String targetCourseCode = (resolvedCourseCode != null) ? resolvedCourseCode : cleanCourseQuery;
+        String targetCourseName = (resolvedCourseName != null) ? resolvedCourseName : cleanCourseQuery;
+
+        // 2. Resolver sectionId
+        String resolvedSectionId = resolveSectionIdForCourse(code, targetCourseCode, targetCourseName);
+        if (resolvedSectionId == null || resolvedSectionId.isBlank()) {
+            return new MaterialTextExtractionResult(
+                    code, targetCourseCode, targetCourseName, "", "", "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "No se pudo determinar la sección (sectionId) para el curso " + targetCourseName + ". Sincroniza tu horario e intenta nuevamente."
+            );
+        }
+
+        String token = resolveStudentToken(code);
+        if (utpPortalGateway == null) {
+            return new MaterialTextExtractionResult(
+                    code, targetCourseCode, targetCourseName, resolvedSectionId, "", "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "La pasarela institucional no está disponible para extraer el material."
+            );
+        }
+
+        // 3. Resolver materialId
+        String targetMaterialId = cleanMaterialQuery;
+        try {
+            com.fasterxml.jackson.databind.JsonNode curriculumNode = utpPortalGateway.fetchSectionCurriculum(token, resolvedSectionId);
+            String matchedId = findMaterialIdInCurriculum(curriculumNode, cleanMaterialQuery);
+            if (matchedId != null) {
+                targetMaterialId = matchedId;
+            }
+        } catch (Exception e) {
+            log.debug("[AcademicTool] No se pudo consultar el currículo para resolver materialId: {}", e.getMessage());
+        }
+
+        // 4. Invocar extracción de texto
+        try {
+            com.fasterxml.jackson.databind.JsonNode extractionNode = utpPortalGateway.extractMaterialText(
+                    token, resolvedSectionId, targetMaterialId, cleanPages, effectiveMaxChars);
+            if (extractionNode == null || extractionNode.isMissingNode() || extractionNode.isNull()) {
+                return new MaterialTextExtractionResult(
+                        code, targetCourseCode, targetCourseName, resolvedSectionId, targetMaterialId, "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                        "No se pudo extraer texto del material " + cleanMaterialQuery + "."
+                );
+            }
+            return parseMaterialTextExtraction(code, targetCourseCode, targetCourseName, resolvedSectionId, extractionNode);
+        } catch (Exception ex) {
+            log.error("[AcademicTool] Error extrayendo texto del material {} en sección {}: {}",
+                    targetMaterialId, resolvedSectionId, ex.getMessage(), ex);
+            return new MaterialTextExtractionResult(
+                    code, targetCourseCode, targetCourseName, resolvedSectionId, targetMaterialId, "", "", null, cleanPages, null, false, "", "EMPTY", null,
+                    "Error al extraer texto del material desde la pasarela UTP: " + ex.getMessage()
+            );
+        }
+    }
+
+    private String findMaterialIdInCurriculum(com.fasterxml.jackson.databind.JsonNode curriculumNode, String query) {
+        if (curriculumNode == null) return null;
+        String normQuery = normalizeTerm(query);
+        com.fasterxml.jackson.databind.JsonNode units = curriculumNode.path("units");
+        if (units.isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode unit : units) {
+                com.fasterxml.jackson.databind.JsonNode weeks = unit.path("weeks");
+                if (weeks.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode week : weeks) {
+                        com.fasterxml.jackson.databind.JsonNode topics = week.path("topics");
+                        if (topics.isArray()) {
+                            for (com.fasterxml.jackson.databind.JsonNode topic : topics) {
+                                com.fasterxml.jackson.databind.JsonNode materials = topic.path("materials");
+                                if (materials.isArray()) {
+                                    for (com.fasterxml.jackson.databind.JsonNode mat : materials) {
+                                        String mId = mat.path("materialId").asText("");
+                                        String title = mat.path("title").asText("");
+                                        if (mId.equalsIgnoreCase(query)) {
+                                            return mId;
+                                        }
+                                        String normTitle = normalizeTerm(title);
+                                        if (!normQuery.isBlank() && (normTitle.contains(normQuery) || normQuery.contains(normTitle))) {
+                                            return mId;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private WeekAcademicContextResult parseWeekAcademicContext(String studentCode, String courseCode, String courseName,
+                                                               com.fasterxml.jackson.databind.JsonNode root) {
+        String sectionId = root.path("sectionId").asText("");
+        Integer weekNum = root.hasNonNull("weekNumber") ? root.path("weekNumber").asInt() : null;
+
+        // Syllabus
+        WeekSyllabusContextDto syllabusDto = null;
+        com.fasterxml.jackson.databind.JsonNode sylNode = root.path("syllabus");
+        if (sylNode.isObject()) {
+            WeekEvaluationDto evalDto = null;
+            com.fasterxml.jackson.databind.JsonNode evalNode = sylNode.path("evaluation");
+            if (evalNode.isObject()) {
+                evalDto = new WeekEvaluationDto(
+                        evalNode.path("type").asText(""),
+                        evalNode.path("description").asText(""),
+                        evalNode.hasNonNull("weightPercent") ? evalNode.path("weightPercent").asInt() : null
+                );
+            }
+            syllabusDto = new WeekSyllabusContextDto(
+                    sylNode.path("unit").asText(""),
+                    sylNode.path("topic").asText(""),
+                    sylNode.path("learningAchievement").asText(""),
+                    sylNode.path("activities").asText(""),
+                    evalDto
+            );
+        }
+
+        // Teacher Topics
+        List<TeacherTopicDto> teacherTopics = new ArrayList<>();
+        com.fasterxml.jackson.databind.JsonNode topicsNode = root.path("teacherTopics");
+        if (topicsNode.isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode tNode : topicsNode) {
+                List<MaterialSummaryDto> materials = new ArrayList<>();
+                com.fasterxml.jackson.databind.JsonNode matsNode = tNode.path("materials");
+                if (matsNode.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode mNode : matsNode) {
+                        materials.add(new MaterialSummaryDto(
+                                mNode.path("materialId").asText(""),
+                                mNode.path("type").asText(""),
+                                mNode.path("title").asText(""),
+                                mNode.path("url").asText(""),
+                                mNode.path("textAvailable").asBoolean(false)
+                        ));
+                    }
+                }
+                teacherTopics.add(new TeacherTopicDto(
+                        tNode.path("id").asText(""),
+                        tNode.path("name").asText(""),
+                        materials
+                ));
+            }
+        }
+
+        // Tasks
+        List<WeekTaskSummaryDto> tasks = new ArrayList<>();
+        com.fasterxml.jackson.databind.JsonNode tasksNode = root.path("tasks");
+        if (tasksNode.isArray()) {
+            for (com.fasterxml.jackson.databind.JsonNode taskNode : tasksNode) {
+                List<RubricCriterionDto> criteria = new ArrayList<>();
+                com.fasterxml.jackson.databind.JsonNode rubricNode = taskNode.path("rubric");
+                if (rubricNode.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode cNode : rubricNode) {
+                        criteria.add(parseRubricCriterion(cNode));
+                    }
+                }
+                List<TaskAttachmentDto> attachments = new ArrayList<>();
+                com.fasterxml.jackson.databind.JsonNode attsNode = taskNode.path("attachments");
+                if (attsNode.isArray()) {
+                    for (com.fasterxml.jackson.databind.JsonNode aNode : attsNode) {
+                        attachments.add(new TaskAttachmentDto(
+                                aNode.path("id").asText(""),
+                                aNode.path("name").asText(""),
+                                aNode.hasNonNull("type") ? aNode.path("type").asText() : null,
+                                aNode.hasNonNull("size") ? aNode.path("size").asLong() : null,
+                                aNode.path("url").asText("")
+                        ));
+                    }
+                }
+                tasks.add(new WeekTaskSummaryDto(
+                        taskNode.path("taskId").asText(""),
+                        taskNode.path("title").asText(""),
+                        taskNode.path("deliverables").asText(""),
+                        taskNode.hasNonNull("rubricAvailable") ? taskNode.path("rubricAvailable").asBoolean() : !criteria.isEmpty(),
+                        criteria,
+                        attachments
+                ));
+            }
+        }
+
+        // Completeness
+        CompletenessStatusDto completeness = null;
+        com.fasterxml.jackson.databind.JsonNode compNode = root.path("completeness");
+        if (compNode.isObject()) {
+            List<ContextGapDto> gaps = new ArrayList<>();
+            com.fasterxml.jackson.databind.JsonNode gapsNode = compNode.path("gaps");
+            if (gapsNode.isArray()) {
+                for (com.fasterxml.jackson.databind.JsonNode gNode : gapsNode) {
+                    gaps.add(new ContextGapDto(
+                            gNode.path("source").asText(""),
+                            gNode.path("reference").asText(""),
+                            gNode.path("reason").asText("")
+                    ));
+                }
+            }
+            completeness = new CompletenessStatusDto(
+                    compNode.path("status").asText("COMPLETE"),
+                    gaps
+            );
+        }
+
+        // Provenance
+        ContextProvenanceDto provenance = null;
+        com.fasterxml.jackson.databind.JsonNode provNode = root.path("provenance");
+        if (provNode.isObject()) {
+            provenance = new ContextProvenanceDto(
+                    provNode.path("syllabusSource").asText(""),
+                    provNode.path("treeSource").asText(""),
+                    provNode.path("fetchedAt").asText("")
+            );
+        }
+
+        return new WeekAcademicContextResult(
+                studentCode, courseCode, courseName, sectionId, weekNum,
+                syllabusDto, teacherTopics, tasks, completeness, provenance, null
+        );
+    }
+
+    private MaterialTextExtractionResult parseMaterialTextExtraction(String studentCode, String courseCode, String courseName,
+                                                                    String sectionId, com.fasterxml.jackson.databind.JsonNode root) {
+        return new MaterialTextExtractionResult(
+                studentCode, courseCode, courseName, sectionId,
+                root.path("materialId").asText(""),
+                root.path("fileName").asText(""),
+                root.path("contentType").asText(""),
+                root.hasNonNull("totalPages") ? root.path("totalPages").asInt() : null,
+                root.path("pagesExtracted").asText(""),
+                root.hasNonNull("totalChars") ? root.path("totalChars").asInt() : null,
+                root.path("truncated").asBoolean(false),
+                root.path("markdownText").asText(""),
+                root.path("extractionQuality").asText("GOOD"),
+                root.hasNonNull("warning") ? root.path("warning").asText() : null,
+                null
+        );
     }
 
 
@@ -1471,7 +1859,9 @@ public class AcademicToolService {
         if (isOfficialCatalogCode(candidate)) {
             boolean backedBySession = schedule != null && schedule.getClasses() != null && schedule.getClasses().stream()
                     .anyMatch(cl -> candidate.equalsIgnoreCase(trimToNull(cl.getCourseCode())));
-            if (backedBySession || syllabusRepository.findByCourseCode(candidate).isPresent()) {
+            boolean backedByCourse = schedule != null && schedule.getCourses() != null && schedule.getCourses().stream()
+                    .anyMatch(crs -> candidate.equalsIgnoreCase(trimToNull(crs.getCode())));
+            if (backedBySession || backedByCourse || syllabusRepository.findByCourseCode(candidate).isPresent()) {
                 return candidate.toUpperCase();
             }
         }

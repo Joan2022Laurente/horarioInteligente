@@ -106,7 +106,7 @@ public class SyllabusServiceImpl implements SyllabusService {
         }
 
         Optional<ScheduleInterval> scheduleOpt =
-                scheduleRepository.findByStudentIdAndPeriod(studentId, AcademicToolService.DEFAULT_PERIOD_NAME);
+                scheduleRepository.findByStudentIdAndPeriod(studentId, null);
 
         Set<String> enrolledCodes = new HashSet<>();
         scheduleOpt.ifPresent(schedule -> {

@@ -17,6 +17,9 @@ import com.utp.horario.application.dtos.AcademicToolDto.EvaluationTaskGroupingDt
 import com.utp.horario.application.dtos.AcademicToolDto.RubricRatingDto;
 import com.utp.horario.application.dtos.AcademicToolDto.RubricCriterionDto;
 import com.utp.horario.application.dtos.AcademicToolDto.TaskDetailResult;
+import com.utp.horario.application.dtos.AcademicToolDto.WeekAcademicContextResult;
+import com.utp.horario.application.dtos.AcademicToolDto.WeekSyllabusContextDto;
+import com.utp.horario.application.dtos.AcademicToolDto.MaterialTextExtractionResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -310,6 +313,85 @@ class AcademicToolDispatcherTest {
         );
         assertTrue(noTask.isError());
         assertTrue(noTask.json().contains("Argumento obligatorio 'task_query' ausente"));
+    }
+
+    @Test
+    @DisplayName("get_week_context despacha y serializa contexto semanal")
+    void dispatchesWeekContext() throws Exception {
+        WeekAcademicContextResult result = new WeekAcademicContextResult(
+                STUDENT, "100000SI58", "Desarrollo Web", "sec-1", 7,
+                new WeekSyllabusContextDto("Unidad 2", "APIs REST", "Aprende APIs", "Taller", null),
+                List.of(), List.of(), null, null
+        );
+
+        when(toolService.getWeekContext(STUDENT, "Desarrollo Web", 7))
+                .thenReturn(result);
+
+        AcademicToolDispatcher.ToolExecution execution = dispatcher.dispatch(
+                "get_week_context",
+                args("{\"course_query\": \"Desarrollo Web\", \"week_number\": 7}"),
+                STUDENT
+        );
+
+        assertFalse(execution.isError());
+        assertTrue(execution.json().contains("APIs REST"));
+        assertTrue(execution.json().contains("100000SI58"));
+        verify(toolService).getWeekContext(STUDENT, "Desarrollo Web", 7);
+    }
+
+    @Test
+    @DisplayName("get_week_context rechaza argumentos faltantes o semana invalida")
+    void weekContextRejectsInvalidArguments() throws Exception {
+        AcademicToolDispatcher.ToolExecution noCourse = dispatcher.dispatch(
+                "get_week_context", args("{\"week_number\": 5}"), STUDENT
+        );
+        assertTrue(noCourse.isError());
+        assertTrue(noCourse.json().contains("Argumento obligatorio 'course_query' ausente"));
+
+        AcademicToolDispatcher.ToolExecution invalidWeek = dispatcher.dispatch(
+                "get_week_context", args("{\"course_query\": \"Cloud\", \"week_number\": 25}"), STUDENT
+        );
+        assertTrue(invalidWeek.isError());
+        assertTrue(invalidWeek.json().contains("Argumento obligatorio 'week_number' inválido"));
+    }
+
+    @Test
+    @DisplayName("read_material_text despacha extraccion de texto de material")
+    void dispatchesReadMaterialText() throws Exception {
+        MaterialTextExtractionResult result = new MaterialTextExtractionResult(
+                STUDENT, "100000SI58", "Desarrollo Web", "sec-1", "mat-1",
+                "diapositivas.pdf", "application/pdf", 10, "1-5", 500, false,
+                "# Contenido diapositiva", "GOOD", null
+        );
+
+        when(toolService.readMaterialText(STUDENT, "Desarrollo Web", "diapositivas.pdf", "1-5", 8000))
+                .thenReturn(result);
+
+        AcademicToolDispatcher.ToolExecution execution = dispatcher.dispatch(
+                "read_material_text",
+                args("{\"course_query\": \"Desarrollo Web\", \"material_query\": \"diapositivas.pdf\", \"pages\": \"1-5\", \"max_chars\": 8000}"),
+                STUDENT
+        );
+
+        assertFalse(execution.isError());
+        assertTrue(execution.json().contains("Contenido diapositiva"));
+        verify(toolService).readMaterialText(STUDENT, "Desarrollo Web", "diapositivas.pdf", "1-5", 8000);
+    }
+
+    @Test
+    @DisplayName("read_material_text rechaza argumentos obligatorios ausentes")
+    void readMaterialTextRejectsMissingArguments() throws Exception {
+        AcademicToolDispatcher.ToolExecution noCourse = dispatcher.dispatch(
+                "read_material_text", args("{\"material_query\": \"diapo.pdf\"}"), STUDENT
+        );
+        assertTrue(noCourse.isError());
+        assertTrue(noCourse.json().contains("Argumento obligatorio 'course_query' ausente"));
+
+        AcademicToolDispatcher.ToolExecution noMaterial = dispatcher.dispatch(
+                "read_material_text", args("{\"course_query\": \"Cloud\"}"), STUDENT
+        );
+        assertTrue(noMaterial.isError());
+        assertTrue(noMaterial.json().contains("Argumento obligatorio 'material_query' ausente"));
     }
 
     // ─────────────────────────────────────────────────────────────────────────────

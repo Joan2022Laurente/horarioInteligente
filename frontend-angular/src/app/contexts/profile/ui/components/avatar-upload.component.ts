@@ -1,0 +1,44 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
+import { PROFILE_STYLES } from '../profile.styles';
+
+/** Dumb: selecciona el archivo; la validación vive en el dominio/infraestructura. */
+@Component({
+  selector: 'app-profile-avatar-upload',
+  standalone: true,
+  imports: [LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [PROFILE_STYLES],
+  template: `
+    <div class="relative h-24 w-24 flex-none">
+      <div class="profile-avatar h-24 w-24 text-3xl font-extrabold select-none">
+        @if (avatarUrl()) {
+          <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover" />
+        } @else {
+          <span>{{ initials() }}</span>
+        }
+      </div>
+      <button type="button" (click)="input.click()" [disabled]="uploading()" aria-label="Cambiar foto de perfil"
+              class="avatar-btn" [class.opacity-50]="uploading()">
+        @if (uploading()) {
+          <lucide-icon name="loader-2" class="h-4 w-4 animate-spin text-[var(--accent-lime)]"></lucide-icon>
+        } @else {
+          <lucide-icon name="camera" class="h-4 w-4 text-white"></lucide-icon>
+        }
+      </button>
+      <input #input type="file" accept="image/*" class="hidden" (change)="onFile($event)" />
+    </div>
+  `,
+})
+export class AvatarUploadComponent {
+  readonly avatarUrl = input<string | null>(null);
+  readonly initials = input('UTP');
+  readonly uploading = input(false);
+  readonly fileSelected = output<File>();
+
+  onFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) this.fileSelected.emit(file);
+  }
+}

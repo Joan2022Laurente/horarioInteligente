@@ -41,6 +41,9 @@ public interface IUtpPortalGateway {
     List<TaskSyncItem> fetchSectionActivities(String token, String sectionId, String courseCode, String courseName);
 
     com.fasterxml.jackson.databind.JsonNode fetchTaskDetail(String token, String sectionId, String activityId);
+    com.fasterxml.jackson.databind.JsonNode fetchWeekContext(String token, String sectionId, int weekNumber);
+    com.fasterxml.jackson.databind.JsonNode extractMaterialText(String token, String sectionId, String materialId, String pages, Integer maxChars);
+    com.fasterxml.jackson.databind.JsonNode fetchSectionCurriculum(String token, String sectionId);
     String fetchSyllabusMarkdown(String token, String courseCode);
     String exportCalendarIcs(String token, String period);
 }

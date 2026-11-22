@@ -22,6 +22,8 @@
       "@domain/*": ["src/app/domain/*"],
       "@data/*": ["src/app/data/*"],
       "@features/*": ["src/app/features/*"],
+      "@contexts/*": ["src/app/contexts/*"],
+      "@kernel/*": ["src/app/kernel/*"],
       "@shared/*": ["src/app/shared/*"],
       "@env/*": ["src/environments/*"],
       "@env/environment": ["src/environments/environment.ts"],

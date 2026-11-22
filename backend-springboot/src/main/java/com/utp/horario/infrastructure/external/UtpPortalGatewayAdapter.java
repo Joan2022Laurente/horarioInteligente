@@ -127,13 +127,13 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
 
     @Override
     public ScheduleInterval fetchSchedule(String token, String period) {
-        if (period == null || period.isBlank()) {
-            throw new IllegalArgumentException("El periodo académico es requerido para consultar el horario institucional.");
+        log.info("[UtpPortalGatewayAdapter] Consultando horario a la API Externa (period='{}')", period);
+        String url = gatewayBaseUrl + "/schedule";
+        if (period != null && !period.isBlank()) {
+            url += "?period=" + URLEncoder.encode(period.trim(), StandardCharsets.UTF_8);
         }
-        log.info("[UtpPortalGatewayAdapter] Consultando horario a la API Externa (period='{}')", period.trim());
-        String encodedPeriod = URLEncoder.encode(period.trim(), StandardCharsets.UTF_8);
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(gatewayBaseUrl + "/schedule?period=" + encodedPeriod))
+                .uri(URI.create(url))
                 .timeout(Duration.ofSeconds(15))
                 .header("Accept", "application/json")
                 .header("Authorization", bearer(token))
@@ -410,6 +410,104 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
     }
 
     @Override
+    public JsonNode fetchWeekContext(String token, String sectionId, int weekNumber) {
+        String path = "/sections/" + URLEncoder.encode(sectionId != null ? sectionId.trim() : "", StandardCharsets.UTF_8)
+                + "/weeks/" + weekNumber + "/context";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(gatewayBaseUrl + path))
+                .timeout(Duration.ofSeconds(30))
+                .header("Accept", "application/json")
+                .header("Authorization", bearer(token))
+                .GET()
+                .build();
+        try {
+            HttpResponse<String> response = sendChecked(request);
+            JsonNode root = objectMapper.readTree(response.body());
+            if (root.hasNonNull("data") && root.path("success").asBoolean(true)) {
+                return root.get("data");
+            }
+            if (root.isObject() && !root.has("success")) {
+                return root;
+            }
+            throw new UpstreamServiceException("La pasarela no devolvio el contexto de la semana " + weekNumber + ".");
+        } catch (AuthenticationException | ResourceNotFoundException | UpstreamServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new UpstreamServiceException("Error al consultar el contexto semanal en la pasarela UTP: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public JsonNode extractMaterialText(String token, String sectionId, String materialId, String pages, Integer maxChars) {
+        StringBuilder pathBuilder = new StringBuilder("/sections/")
+                .append(URLEncoder.encode(sectionId != null ? sectionId.trim() : "", StandardCharsets.UTF_8))
+                .append("/materials/")
+                .append(URLEncoder.encode(materialId != null ? materialId.trim() : "", StandardCharsets.UTF_8))
+                .append("/text");
+        List<String> queryParams = new ArrayList<>();
+        if (pages != null && !pages.isBlank()) {
+            queryParams.add("pages=" + URLEncoder.encode(pages.trim(), StandardCharsets.UTF_8));
+        }
+        if (maxChars != null && maxChars > 0) {
+            queryParams.add("maxChars=" + maxChars);
+        }
+        if (!queryParams.isEmpty()) {
+            pathBuilder.append("?").append(String.join("&", queryParams));
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(gatewayBaseUrl + pathBuilder.toString()))
+                .timeout(Duration.ofSeconds(60))
+                .header("Accept", "application/json")
+                .header("Authorization", bearer(token))
+                .GET()
+                .build();
+        try {
+            HttpResponse<String> response = sendChecked(request);
+            JsonNode root = objectMapper.readTree(response.body());
+            if (root.hasNonNull("data") && root.path("success").asBoolean(true)) {
+                return root.get("data");
+            }
+            if (root.isObject() && !root.has("success")) {
+                return root;
+            }
+            throw new UpstreamServiceException("La pasarela no devolvio la extraccion de texto del material " + materialId + ".");
+        } catch (AuthenticationException | ResourceNotFoundException | UpstreamServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new UpstreamServiceException("Error al extraer texto de material en la pasarela UTP: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public JsonNode fetchSectionCurriculum(String token, String sectionId) {
+        String path = "/sections/" + URLEncoder.encode(sectionId != null ? sectionId.trim() : "", StandardCharsets.UTF_8)
+                + "/curriculum";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(gatewayBaseUrl + path))
+                .timeout(Duration.ofSeconds(20))
+                .header("Accept", "application/json")
+                .header("Authorization", bearer(token))
+                .GET()
+                .build();
+        try {
+            HttpResponse<String> response = sendChecked(request);
+            JsonNode root = objectMapper.readTree(response.body());
+            if (root.hasNonNull("data") && root.path("success").asBoolean(true)) {
+                return root.get("data");
+            }
+            if (root.isObject() && !root.has("success")) {
+                return root;
+            }
+            throw new UpstreamServiceException("La pasarela no devolvio el curriculo de la seccion " + sectionId + ".");
+        } catch (AuthenticationException | ResourceNotFoundException | UpstreamServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new UpstreamServiceException("Error al consultar el curriculo de seccion en la pasarela UTP: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public List<CourseSummaryDto> fetchCoursesSummary(String token) {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(gatewayBaseUrl + "/courses/summary"))
@@ -531,9 +629,12 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
 
     @Override
     public String exportCalendarIcs(String token, String period) {
-        String encodedPeriod = URLEncoder.encode(period != null ? period : "2026 - Ciclo 2 Agosto", StandardCharsets.UTF_8);
+        String uriStr = gatewayBaseUrl + "/schedule/export.ics";
+        if (period != null && !period.isBlank()) {
+            uriStr += "?period=" + URLEncoder.encode(period.trim(), StandardCharsets.UTF_8);
+        }
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(gatewayBaseUrl + "/schedule/export.ics?period=" + encodedPeriod))
+                .uri(URI.create(uriStr))
                 .timeout(Duration.ofSeconds(20))
                 .header("Accept", "text/calendar, text/plain, */*")
                 .header("Authorization", bearer(token))

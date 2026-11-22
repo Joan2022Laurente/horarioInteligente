@@ -27,7 +27,7 @@ class AcademicToolRegistryTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** Las 8 herramientas realmente soportadas por el backend. */
+    /** Las 10 herramientas realmente soportadas por el backend. */
     private static final List<String> EXPECTED_TOOLS = List.of(
             "get_today_schedule",
             "get_enrolled_courses",
@@ -36,13 +36,45 @@ class AcademicToolRegistryTest {
             "get_remaining_classes_today",
             "get_course_tasks_and_activities",
             "get_task_detail",
-            "search_marketplace"
+            "search_marketplace",
+            "get_week_context",
+            "read_material_text"
     );
 
     @Test
-    @DisplayName("El registro expone exactamente las 8 herramientas academicas soportadas")
+    @DisplayName("El registro expone exactamente las 10 herramientas academicas soportadas")
     void registryExposesExactlyTheFiveSupportedTools() {
         assertEquals(EXPECTED_TOOLS, AcademicToolRegistry.getSupportedToolNames());
+    }
+
+    @Test
+    @DisplayName("get_week_context declara course_query y week_number como requeridos")
+    void weekContextDeclaresExpectedParameters() {
+        Map<String, Object> function = functionByName("get_week_context");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> parameters = (Map<String, Object>) function.get("parameters");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> properties = (Map<String, Object>) parameters.get("properties");
+
+        assertTrue(properties.containsKey("course_query"));
+        assertTrue(properties.containsKey("week_number"));
+        assertEquals(List.of("course_query", "week_number"), parameters.get("required"));
+    }
+
+    @Test
+    @DisplayName("read_material_text declara course_query y material_query como requeridos y paginacion opcional")
+    void readMaterialTextDeclaresExpectedParameters() {
+        Map<String, Object> function = functionByName("read_material_text");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> parameters = (Map<String, Object>) function.get("parameters");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> properties = (Map<String, Object>) parameters.get("properties");
+
+        assertTrue(properties.containsKey("course_query"));
+        assertTrue(properties.containsKey("material_query"));
+        assertTrue(properties.containsKey("pages"));
+        assertTrue(properties.containsKey("max_chars"));
+        assertEquals(List.of("course_query", "material_query"), parameters.get("required"));
     }
 
     @Test

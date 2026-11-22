@@ -1,0 +1,56 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
+import { MatchVm } from '../../application/view-models/match.view-model';
+
+/** Dumb: rejilla de compatibilidades reales. */
+@Component({
+  selector: 'app-networking-matches-grid',
+  standalone: true,
+  imports: [LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (loading()) {
+      <p class="text-sm text-[var(--text-muted)]">Cargando matches reales…</p>
+    } @else if (error()) {
+      <p class="text-sm text-rose-400">{{ error() }}</p>
+    } @else if (matches().length === 0) {
+      <p class="text-sm text-[var(--text-muted)]">No hay compatibilidades disponibles todavía.</p>
+    } @else {
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (match of matches(); track match.id) {
+          <article (click)="open.emit(match.id)" class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 cursor-pointer hover:border-[var(--border-medium)] transition">
+            <div class="flex items-center gap-3">
+              <div class="h-10 w-10 r-control-md bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0">{{ match.avatarLetter }}</div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-[var(--foreground)] truncate">{{ match.name }}</h3>
+                <p class="text-[11px] text-[var(--text-muted)] truncate">{{ match.courseName }}</p>
+              </div>
+              @if (match.compatibility !== null) {
+                <span class="ml-auto text-xs font-black text-[var(--accent-lime)] shrink-0">{{ match.compatibility }}%</span>
+              }
+            </div>
+            <p class="text-[11px] text-[var(--text-muted)] mt-3 inline-flex items-center gap-1.5">
+              <lucide-icon name="calendar" class="h-3 w-3"></lucide-icon>{{ match.sharedWindow }}
+            </p>
+            @if (match.cycleLabel || match.campus) {
+              <p class="text-[11px] text-[var(--text-muted)] mt-1 truncate">{{ match.cycleLabel || '—' }} · {{ match.campus || '—' }}</p>
+            }
+            @if (match.skills.length) {
+              <div class="flex flex-wrap gap-1 mt-2">
+                @for (skill of match.skills.slice(0, 3); track skill) {
+                  <span class="r-control-xs border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">{{ skill }}</span>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  `,
+})
+export class MatchesGridComponent {
+  readonly matches = input.required<readonly MatchVm[]>();
+  readonly loading = input(false);
+  readonly error = input<string | null>(null);
+  readonly open = output<string>();
+}

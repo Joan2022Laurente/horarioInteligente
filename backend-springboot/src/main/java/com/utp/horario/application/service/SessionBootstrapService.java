@@ -109,8 +109,7 @@ public class SessionBootstrapService {
         if (studentCode == null || studentCode.isBlank() || "current-student".equalsIgnoreCase(studentCode)) {
             throw new IllegalArgumentException("Identidad de estudiante inválida para el bootstrap de sesión");
         }
-        String effectivePeriod = (period == null || period.isBlank())
-                ? AcademicToolService.DEFAULT_PERIOD_NAME : period;
+        String effectivePeriod = (period == null || period.isBlank()) ? null : period.trim();
 
         // Paso 1: horario local-first — si MySQL ya tiene snapshot oficial sincronizado
         // hoy se sirve en milisegundos (sin llamada a la pasarela); si falta o venció,

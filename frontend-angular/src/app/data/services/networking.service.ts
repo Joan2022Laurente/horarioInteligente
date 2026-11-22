@@ -11,12 +11,14 @@ import {
 import {
   calculateStudentFreeWindows,
   computeDualMatchScore,
-  MOCK_STUDENTS_LIMA_CENTRO
+  EMPTY_STUDENT_POOL
 } from '../networking/matching-engine';
 import { environment } from '@env/environment';
 import { UiFeedbackService } from '@core/services/ui-feedback.service';
 import { ScheduleService } from './schedule.service';
 import { getCachedStudentProfile } from '../syllabus/client-storage';
+import { buildMatchFromCandidate, generateLocalFallbackMatches } from './networking-candidate.helper';
+import { getBeacons, createBeacon, joinBeacon, leaveBeacon, deleteBeacon, type NetworkingBeaconContext } from './networking-beacon.helper';
 
 const NETWORKING_CACHE_KEY = 'utp_networking_matches_cache';
 const NETWORKING_PROFILE_KEY = 'utp_my_networking_profile';
@@ -26,8 +28,8 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos TTL
 /**
  * Fase 1.0: servicio de Networking Universitario persistido.
  * Los beacons, candidatos y el perfil de networking viven en la base de datos
- * MySQL vía el módulo REST `/api/v1/networking` del backend Spring Boot. Ante
- * un error de red el servicio devuelve estados vacíos y notifica el fallo al
+ * MySQL vÃ­a el mÃ³dulo REST `/api/v1/networking` del backend Spring Boot. Ante
+ * un error de red el servicio devuelve estados vacÃ­os y notifica el fallo al
  * usuario; nunca inventa perfiles ni mesas de estudio.
  */
 @Injectable({
@@ -54,7 +56,7 @@ export class NetworkingService {
     this.refreshProfile();
   }
 
-  /** URL base del módulo de networking en el backend Spring Boot. */
+  /** URL base del mÃ³dulo de networking en el backend Spring Boot. */
   private get apiUrl(): string {
     return `${environment.academicApiUrl}/networking`;
   }
@@ -76,7 +78,7 @@ export class NetworkingService {
   }
 
   /**
-   * Obtiene el perfil de networking actual sin mutar señales en tiempo de renderizado (evita NG0600).
+   * Obtiene el perfil de networking actual sin mutar seÃ±ales en tiempo de renderizado (evita NG0600).
    */
   getMyProfile(): StudentNetworkingProfile {
     const current = this.myProfileSignal();
@@ -87,7 +89,7 @@ export class NetworkingService {
   }
 
   /**
-   * Regenera el perfil de networking del alumno autenticado calculando automáticamente sus ventanas libres.
+   * Regenera el perfil de networking del alumno autenticado calculando automÃ¡ticamente sus ventanas libres.
    */
   refreshProfile(): StudentNetworkingProfile {
     const cached = this.myProfileSignal();
@@ -102,7 +104,7 @@ export class NetworkingService {
     const freeWindows = calculateStudentFreeWindows(events, student?.campus || '');
 
     const studentCode = (student?.studentCode || student?.username || '').toUpperCase();
-    const fullName = student?.fullName || student?.name || studentCode || 'Estudiante UTP';
+    const fullName = student?.fullName || student?.name || studentCode;
 
     const profile: StudentNetworkingProfile = {
       student_code: studentCode,
@@ -110,11 +112,11 @@ export class NetworkingService {
       avatar_letter: (fullName.charAt(0) || 'U').toUpperCase(),
       career: student?.career || '',
       campus: student?.campus || '',
-      cycle: student?.currentCycle ?? 1,
-      program: 'Pregrado',
+      cycle: student?.currentCycle ?? 0,
+      program: student?.career || '',
       enrolled_courses: enrolledCourses,
       free_windows: freeWindows,
-      skills: cached?.skills || ['Estudio', 'Colaboración'],
+      skills: cached?.skills || [],
       match_intent: cached?.match_intent || 'PROJECT_TEAM',
       contact_channels: cached?.contact_channels || {
         whatsapp: '',
@@ -134,7 +136,7 @@ export class NetworkingService {
 
   /**
    * Sincroniza el perfil con el backend (dirty-checking local evita reposts
-   * idénticos) y persiste en MySQL vía POST /networking/profile/sync.
+   * idÃ©nticos) y persiste en MySQL vÃ­a POST /networking/profile/sync.
    * La identidad la decide el token JWT del backend (anti-IDOR), no el cuerpo.
    */
   syncProfile(): Observable<boolean> {
@@ -163,7 +165,7 @@ export class NetworkingService {
           console.log('[NetworkingService] Perfil de networking sincronizado en base de datos.');
           return true;
         }
-        console.warn('[NetworkingService] El backend rechazó la sincronización del perfil:', res.error);
+        console.warn('[NetworkingService] El backend rechazÃ³ la sincronizaciÃ³n del perfil:', res.error);
         this.uiFeedback.error('No se pudo sincronizar el perfil de networking.', res.error);
         return false;
       }),
@@ -176,14 +178,14 @@ export class NetworkingService {
   }
 
   /**
-   * Obtiene compañeros compatibles mediante Matching Dual Multidimensional.
+   * Obtiene compaÃ±eros compatibles mediante Matching Dual Multidimensional.
    * Los candidatos provienen de perfiles REALES de la base de datos
    * (GET /networking/profiles, sin ghost y excluyendo al consultante); ante
-   * error de red degrada al pool local (vacío por diseño).
-   * Aplica deduplicación en vuelo y caché TTL (5 min).
+   * error de red degrada al pool local (vacÃ­o por diseÃ±o).
+   * Aplica deduplicaciÃ³n en vuelo y cachÃ© TTL (5 min).
    */
   getDualMatches(forceRefresh = false): Observable<StudyBuddyMatch[]> {
-    // 1. Verificar si hay caché fresca
+    // 1. Verificar si hay cachÃ© fresca
     const cached = this.matchesSignal();
     if (!forceRefresh && cached.length > 0) {
       const raw = localStorage.getItem(NETWORKING_CACHE_KEY);
@@ -212,14 +214,14 @@ export class NetworkingService {
           candidate.student_code && candidate.student_code.toUpperCase() !== myProf.student_code.toUpperCase()
         );
         const matches = candidates
-          .map(candidate => this.buildMatchFromCandidate(myProf, candidate))
+          .map(candidate => buildMatchFromCandidate(myProf, candidate))
           .sort((a, b) => b.compatibilityPercent - a.compatibilityPercent);
         this.publishMatches(matches);
         return matches;
       }),
       catchError(err => {
-        console.warn('[NetworkingService] Sin conexión con perfiles reales; se muestran 0 candidatos:', err?.message || err);
-        const matches = this.generateLocalFallbackMatches(myProf);
+        console.warn('[NetworkingService] Sin conexiÃ³n con perfiles reales; se muestran 0 candidatos:', err?.message || err);
+        const matches = generateLocalFallbackMatches(myProf);
         this.publishMatches(matches);
         return of(matches);
       })
@@ -234,186 +236,13 @@ export class NetworkingService {
     }));
   }
 
-  private buildMatchFromCandidate(
-    myProf: StudentNetworkingProfile,
-    candidate: StudentNetworkingProfile
-  ): StudyBuddyMatch {
-    const score = computeDualMatchScore(myProf, candidate);
-
-    const firstWindow: FreeWindow | null =
-      (candidate.free_windows || []).find(win =>
-        (myProf.free_windows || []).some(myWin => myWin.dayNumber === win.dayNumber)
-      )
-      || candidate.free_windows?.[0]
-      || null;
-
-    const matchedCourse = candidate.enrolled_courses?.[0] || 'Asignatura en curso';
-
-    return {
-      id: `match_${candidate.student_code}`,
-      name: candidate.full_name,
-      studentCode: candidate.student_code,
-      avatarLetter: candidate.avatar_letter || candidate.full_name.charAt(0),
-      career: candidate.career,
-      cycle: candidate.cycle,
-      campus: candidate.campus,
-      program: candidate.program,
-      courseName: matchedCourse,
-      sharedWindow: {
-        dayName: firstWindow?.dayName ?? 'Sin ventana registrada',
-        start: firstWindow?.startTime ?? '00:00',
-        end: firstWindow?.endTime ?? '00:00',
-        durationMinutes: firstWindow ? 90 : 0,
-        location: firstWindow
-          ? `${firstWindow.building || 'Campus'} • ${firstWindow.floor || ''}`.trim()
-          : candidate.campus,
-        isNow: false
-      },
-      locationPreference: `${candidate.campus}${firstWindow?.building ? ` (${firstWindow.building})` : ''}`,
-      currentGoal: score.reasons[0] || 'Preparando entregas de ciclo',
-      skills: candidate.skills || [],
-      matchScore: score,
-      compatibilityPercent: score.overall,
-      status: firstWindow ? 'WINDOW_OPEN' as const : 'STUDYING' as const,
-      whatsappPhone: candidate.contact_channels?.whatsapp,
-      discordTag: candidate.contact_channels?.discord,
-      email: candidate.contact_channels?.email,
-      modality: 'Presencial' as const
-    };
+  private beaconContext(): NetworkingBeaconContext {
+    return { http: this.http, apiUrl: this.apiUrl, beaconsSignal: this.beaconsSignal, uiFeedback: this.uiFeedback, getMyProfile: () => this.getMyProfile() };
   }
 
-  private generateLocalFallbackMatches(myProf: StudentNetworkingProfile): StudyBuddyMatch[] {
-    return MOCK_STUDENTS_LIMA_CENTRO.map(candidate => this.buildMatchFromCandidate(myProf, candidate));
-  }
-
-  /**
-   * Consulta las mesas activas de estudio in-campus en base de datos
-   * (GET /networking/beacons?campus=...). Ante error de red devuelve una lista
-   * vacía y notifica el fallo; nunca recurre a mesas simuladas.
-   */
-  getBeacons(): Observable<StudyBeaconRow[]> {
-    const myProf = this.getMyProfile();
-    const params = myProf.campus
-      ? new HttpParams().set('campus', myProf.campus)
-      : new HttpParams();
-
-    return this.http.get<ApiResponse<StudyBeaconRow[]>>(
-      `${this.apiUrl}/beacons`,
-      { params }
-    ).pipe(
-      map(res => {
-        if (!res.success || !res.data) {
-          throw new Error(res.error || 'Mesas de estudio no disponibles.');
-        }
-        this.beaconsSignal.set(res.data);
-        return res.data;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] No se pudieron cargar las mesas de estudio:', err?.message || err);
-        this.beaconsSignal.set([]);
-        this.uiFeedback.error('No se pudieron cargar las mesas de estudio.', err?.message);
-        return of([]);
-      })
-    );
-  }
-
-  /**
-   * Crea una nueva mesa de estudio persistida (POST /networking/beacons).
-   * El anfitrión lo dicta el token JWT del backend; el cuerpo solo describe la mesa.
-   */
-  createBeacon(beacon: Partial<StudyBeaconRow>): Observable<StudyBeaconRow | null> {
-    const myProf = this.getMyProfile();
-    const payload = {
-      location_name: beacon.location_name ?? '',
-      course_name: beacon.course_name ?? '',
-      section_code: beacon.section_code ?? null,
-      objective: beacon.objective ?? '',
-      campus: myProf.campus || null,
-      max_collaborators: beacon.max_collaborators ?? 4
-    };
-
-    return this.http.post<ApiResponse<StudyBeaconRow>>(`${this.apiUrl}/beacons`, payload).pipe(
-      map(res => {
-        if (!res.success || !res.data) {
-          throw new Error(res.error || 'La mesa no pudo crearse.');
-        }
-        const created = res.data;
-        this.beaconsSignal.update(list => [created, ...list]);
-        return created;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] No se pudo crear la mesa de estudio:', err?.message || err);
-        this.uiFeedback.error('No se pudo crear la mesa de estudio.', err?.message);
-        return throwError(() => err);
-      })
-    );
-  }
-
-  /**
-   * El estudiante autenticado se une a una mesa (POST /networking/beacons/{id}/join).
-   * El backend aplica el invariante de aforo del agregado (FULL/EXPIRED).
-   */
-  joinBeacon(beaconId: string): Observable<StudyBeaconRow | null> {
-    return this.http.post<ApiResponse<StudyBeaconRow>>(
-      `${this.apiUrl}/beacons/${encodeURIComponent(beaconId)}/join`,
-      {}
-    ).pipe(
-      map(res => {
-        if (!res.success || !res.data) {
-          throw new Error(res.error || 'No fue posible unirse a la mesa.');
-        }
-        const updated = res.data;
-        this.beaconsSignal.update(list => list.map(b => (b.id === updated.id ? updated : b)));
-        return updated;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] No se pudo unir a la mesa:', err?.message || err);
-        return of(null);
-      })
-    );
-  }
-
-  /**
-   * El estudiante autenticado abandona la mesa de estudio (POST /networking/beacons/{id}/leave).
-   */
-  leaveBeacon(beaconId: string): Observable<StudyBeaconRow | null> {
-    return this.http.post<ApiResponse<StudyBeaconRow>>(
-      `${this.apiUrl}/beacons/${encodeURIComponent(beaconId)}/leave`,
-      {}
-    ).pipe(
-      map(res => {
-        if (!res.success || !res.data) {
-          throw new Error(res.error || 'No fue posible abandonar la mesa.');
-        }
-        const updated = res.data;
-        this.beaconsSignal.update(list => list.map(b => (b.id === updated.id ? updated : b)));
-        return updated;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] No se pudo abandonar la mesa:', err?.message || err);
-        return of(null);
-      })
-    );
-  }
-
-  /**
-   * El anfitrión cancela y elimina la mesa de estudio convocada (DELETE /networking/beacons/{id}).
-   */
-  deleteBeacon(beaconId: string): Observable<boolean> {
-    return this.http.delete<ApiResponse<void>>(
-      `${this.apiUrl}/beacons/${encodeURIComponent(beaconId)}`
-    ).pipe(
-      map(res => {
-        if (!res.success) {
-          throw new Error(res.error || 'No fue posible cancelar la mesa.');
-        }
-        this.beaconsSignal.update(list => list.filter(b => b.id !== beaconId));
-        return true;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] No se pudo cancelar la mesa:', err?.message || err);
-        return of(false);
-      })
-    );
-  }
+  getBeacons(): Observable<StudyBeaconRow[]> { return getBeacons(this.beaconContext()); }
+  createBeacon(beacon: Partial<StudyBeaconRow>): Observable<StudyBeaconRow | null> { return createBeacon(this.beaconContext(), beacon); }
+  joinBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return joinBeacon(this.beaconContext(), beaconId); }
+  leaveBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return leaveBeacon(this.beaconContext(), beaconId); }
+  deleteBeacon(beaconId: string): Observable<boolean> { return deleteBeacon(this.beaconContext(), beaconId); }
 }

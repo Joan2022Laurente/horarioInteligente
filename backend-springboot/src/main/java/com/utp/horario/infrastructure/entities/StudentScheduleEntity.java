@@ -70,7 +70,7 @@ public class StudentScheduleEntity {
     private String scheduleData;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "enrichment_status", nullable = false, length = 10)
+    @Column(name = "enrichment_status", nullable = false, length = 10, columnDefinition = "VARCHAR(10) DEFAULT 'PARTIAL'")
     @Builder.Default
     private EnrichmentStatus enrichmentStatus = EnrichmentStatus.PARTIAL;
 

@@ -1,9 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '@data/services/auth.service';
-import { ScheduleService } from '@data/services/schedule.service';
-import { MatrixOrbComponent } from '../ai-assistant/matrix-orb.component';
+import { MatrixOrbComponent } from '../../contexts/ai-gateway';
+import { NAVBAR_STYLES } from './navbar.styles';
 
 export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'marketplace' | 'profile';
 
@@ -41,7 +41,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
 
             <!-- Copilot Button -->
             <button class="copilot-btn" (click)="openAiModal.emit()">
-              <app-matrix-orb [size]="14" [state]="'idle'"></app-matrix-orb>
+              <app-matrix-orb [size]="14" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
               <span>COPILOTO</span>
             </button>
           </nav>
@@ -54,7 +54,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
             title="Mi Perfil y Canales de Contacto"
           >
             <span class="account-dot"></span>
-            <span class="account-code mono">{{ authService.currentStudent()?.studentCode || authService.currentStudent()?.username || 'PERFIL' }}</span>
+            @if (codeLabel()) { <span class="account-code mono">{{ codeLabel() }}</span> }
           </div>
         </div>
 
@@ -93,7 +93,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
         <!-- Mobile Copilot Button -->
         <button class="dock-item copilot-dock-item" (click)="openAiModal.emit()">
           <div class="dock-icon-wrapper copilot-orb-wrapper">
-            <app-matrix-orb [size]="18" [state]="'idle'"></app-matrix-orb>
+            <app-matrix-orb [size]="18" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
           </div>
           <span class="dock-label copilot-label">COPILOTO</span>
         </button>
@@ -112,266 +112,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
       </div>
     </nav>
   `,
-  styles: [`
-    .pill-navbar-root {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      width: 100%;
-      background: linear-gradient(to bottom, rgba(7, 7, 9, 0.85), rgba(7, 7, 9, 0.35), transparent);
-      backdrop-filter: blur(12px);
-      user-select: none;
-    }
-    .navbar-container {
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 24px;
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .brand-pulse-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #ffffff;
-      animation: pulse-dot 2s infinite;
-    }
-    .brand-btn {
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      padding: 0;
-    }
-    .brand-text {
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.15em;
-      color: #ffffff;
-      text-transform: uppercase;
-      transition: color 0.2s;
-    }
-    .brand-btn:hover .brand-text {
-      color: var(--accent-lime);
-    }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-    .tab-link {
-      background: transparent;
-      border: none;
-      color: #a1a1aa;
-      padding: 4px 0;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      cursor: pointer;
-      border-bottom: 1px solid transparent;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .tab-link:hover {
-      color: #ffffff;
-    }
-    .tab-link.active {
-      color: #ffffff;
-      font-weight: 800;
-      border-bottom: 1px dashed #ffffff;
-    }
-    .tab-ping-dot {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--accent-lime);
-      animation: ping 1.5s infinite;
-    }
-    .copilot-btn {
-      background: transparent;
-      border: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 0;
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: #d4d4d8;
-      cursor: pointer;
-      transition: color 0.2s;
-    }
-    .copilot-btn:hover {
-      color: var(--accent-lime);
-    }
-    .account-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
-      padding-left: 14px;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-    .account-pill:hover {
-      opacity: 0.8;
-    }
-    .account-pill.active .account-code {
-      color: var(--accent-lime);
-      font-weight: 700;
-    }
-    .account-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-lime);
-    }
-    .account-code {
-      font-size: 10.5px;
-      color: #d4d4d8;
-      letter-spacing: 0.08em;
-    }
-    :host {
-      display: block;
-    }
-
-    /* Mobile Bottom Navigation Dock */
-    .mobile-bottom-dock {
-      display: none;
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100vw;
-      z-index: 40;
-      background: rgba(10, 10, 14, 0.96);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 6px 12px;
-      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
-      transform: translateZ(0);
-      -webkit-transform: translateZ(0);
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .dock-container {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      max-width: 440px;
-      margin: 0 auto;
-      width: 100%;
-    }
-
-    .dock-item {
-      background: transparent;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 6px 12px;
-      border-radius: 12px;
-      color: #71717a;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      position: relative;
-      touch-action: manipulation;
-      user-select: none;
-    }
-
-    .dock-item:active {
-      transform: scale(0.92);
-    }
-
-    .dock-icon-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 22px;
-    }
-
-    .dock-icon {
-      width: 20px;
-      height: 20px;
-      transition: color 0.2s, transform 0.2s;
-    }
-
-    .dock-label {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      transition: color 0.2s;
-    }
-
-    .dock-item.active {
-      color: #ffffff;
-    }
-
-    .dock-item.active .dock-icon {
-      color: var(--accent-lime, #d4ff00);
-      transform: translateY(-1px);
-    }
-
-    .dock-item.active .dock-label {
-      color: #ffffff;
-      font-weight: 800;
-    }
-
-    .dock-ping-dot {
-      position: absolute;
-      top: -2px;
-      right: -4px;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--accent-lime, #d4ff00);
-      animation: ping 1.5s infinite;
-    }
-
-    .copilot-dock-item {
-      color: #a1a1aa;
-    }
-
-    .copilot-orb-wrapper {
-      position: relative;
-    }
-
-    .copilot-label {
-      background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    @media (max-width: 860px) {
-      .nav-links { display: none; }
-      .mobile-bottom-dock { display: block; }
-    }
-  `]
+  styles: [NAVBAR_STYLES],
 })
 export class NavbarComponent {
   @Input() activeTab: NavigationTab = 'today';
@@ -386,10 +127,13 @@ export class NavbarComponent {
     { id: 'marketplace', label: 'MARKETPLACE' },
   ];
 
-  constructor(
-    public authService: AuthService,
-    public scheduleService: ScheduleService
-  ) {}
+  /** Ãšnico consumo reactivo de identidad: signal del AuthService. */
+  readonly codeLabel = computed(() => {
+    const student = this.authService.currentStudent();
+    return (student?.studentCode || student?.username || '').trim();
+  });
+
+  constructor(public authService: AuthService) {}
 
   selectTab(tab: NavigationTab): void {
     this.activeTab = tab;

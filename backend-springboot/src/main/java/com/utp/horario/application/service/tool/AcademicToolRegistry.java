@@ -176,6 +176,38 @@ public class AcademicToolRegistry {
                                         )
                                 )
                         )
+                ),
+                Map.of(
+                        "type", "function",
+                        "function", Map.of(
+                                "name", "get_week_context",
+                                "description", "Obtiene el contexto académico integral de una semana específica de un curso (1 a 18): temas y logros oficiales del sílabo, temas de clase subidos por el docente con sus materiales didácticos disponibles (documentos, enlaces, diapositivas), y tareas/evaluaciones programadas con sus especificaciones, adjuntos y rúbricas. Ideal para planificar el estudio, generar prácticas semanales o resumir la materia.",
+                                "parameters", Map.of(
+                                        "type", "object",
+                                        "properties", Map.of(
+                                                "course_query", Map.of("type", "string", "description", "Nombre del curso o código oficial exacto (ej. 'Desarrollo Web Integrado' o '100000SI58')."),
+                                                "week_number", Map.of("type", "integer", "description", "Número de semana lectiva a consultar (1 a 18).")
+                                        ),
+                                        "required", List.of("course_query", "week_number")
+                                )
+                        )
+                ),
+                Map.of(
+                        "type", "function",
+                        "function", Map.of(
+                                "name", "read_material_text",
+                                "description", "Extrae y lee de forma determinista el texto estructurado en Markdown de un material o documento didáctico subido por el docente (ej. diapositivas PDF, lecturas). Permite acotar por rango de páginas y límite de caracteres para optimizar el contexto. El servidor extrae el texto del documento original sin pasarlo por LLMs.",
+                                "parameters", Map.of(
+                                        "type", "object",
+                                        "properties", Map.of(
+                                                "course_query", Map.of("type", "string", "description", "Nombre del curso o código oficial exacto."),
+                                                "material_query", Map.of("type", "string", "description", "Nombre, título o ID del material/documento a leer (ej. 'Semana 07 - Diapositivas.pdf' o el materialId obtenido con get_week_context)."),
+                                                "pages", Map.of("type", "string", "description", "Rango de páginas a extraer (ej. '1-10', '5', 'all'). Por defecto '1-10'."),
+                                                "max_chars", Map.of("type", "integer", "description", "Límite máximo de caracteres de texto a retornar. Por defecto 12000.")
+                                        ),
+                                        "required", List.of("course_query", "material_query")
+                                )
+                        )
                 )
         );
     }

@@ -56,7 +56,7 @@ public class ScheduleController {
     public ResponseEntity<ApiResponse<ScheduleInterval>> getSchedule(
             @CurrentStudent String studentId,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestParam(defaultValue = "2026 - Ciclo 2 Agosto") String period) {
+            @RequestParam(required = false) String period) {
         String token = identityResolver.extractBearerToken(authHeader);
         ScheduleInterval schedule = scheduleCommandHandler.getStudentSchedule(studentId, period, token);
         return ResponseEntity.ok(ApiResponse.ok(schedule));
@@ -66,7 +66,7 @@ public class ScheduleController {
     public ResponseEntity<ApiResponse<ScheduleInterval>> syncSchedule(
             @CurrentStudent String studentId,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestParam(defaultValue = "2026 - Ciclo 2 Agosto") String period) {
+            @RequestParam(required = false) String period) {
         String effectiveToken = identityResolver.extractBearerToken(authHeader);
         GenerateScheduleCommand command = GenerateScheduleCommand.builder()
                 .studentId(studentId)

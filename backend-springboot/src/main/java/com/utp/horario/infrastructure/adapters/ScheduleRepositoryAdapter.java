@@ -111,12 +111,31 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriodSyncedSince(String studentId, String period, LocalDate minSyncDate) {
         if (period == null || period.isBlank()) {
-            log.warn("Consulta de horario sin periodo académico para [{}]", studentId);
-            return Optional.empty();
+            try {
+                return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
+                        .filter(root -> root.getLastSyncedDate() != null
+                                && !root.getLastSyncedDate().isBefore(minSyncDate))
+                        .findFirst()
+                        .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
+            } catch (Exception e) {
+                log.warn("Error validando frescura del último horario en base de datos para [{}]: {}", studentId, e.getMessage());
+                return Optional.empty();
+            }
         }
         String periodName = period.trim();
         try {
-            Optional<ScheduleInterval> fresh = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName)
+            Optional<StudentScheduleEntity> entityOpt = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+            if (entityOpt.isEmpty()) {
+                List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
+                for (StudentScheduleEntity s : latest) {
+                    if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
+                        entityOpt = Optional.of(s);
+                        break;
+                    }
+                }
+            }
+
+            Optional<ScheduleInterval> fresh = entityOpt
                     .filter(root -> root.getLastSyncedDate() != null
                             && !root.getLastSyncedDate().isBefore(minSyncDate))
                     .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
@@ -131,8 +150,14 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriod(String studentId, String period) {
         if (period == null || period.isBlank()) {
-            log.warn("Consulta de horario sin periodo académico para [{}]", studentId);
-            return Optional.empty();
+            try {
+                return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
+                        .findFirst()
+                        .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
+            } catch (Exception e) {
+                log.warn("Error consultando último horario en base de datos para [{}]: {}", studentId, e.getMessage());
+                return Optional.empty();
+            }
         }
         String periodName = period.trim();
         String key = studentId + ":" + periodName;
@@ -145,6 +170,15 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
         try {
             Optional<StudentScheduleEntity> entityOpt =
                     jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+            if (entityOpt.isEmpty()) {
+                List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
+                for (StudentScheduleEntity s : latest) {
+                    if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
+                        entityOpt = Optional.of(s);
+                        break;
+                    }
+                }
+            }
             if (entityOpt.isPresent()) {
                 StudentScheduleEntity root = entityOpt.get();
                 ScheduleInterval interval = mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId()));

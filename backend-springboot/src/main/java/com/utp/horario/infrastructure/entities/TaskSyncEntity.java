@@ -1,5 +1,6 @@
 package com.utp.horario.infrastructure.entities;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -27,6 +28,7 @@ public class TaskSyncEntity {
     private String courseCode;
     private String sectionId;
     private String homeworkId;
+    @Column(columnDefinition = "TEXT")
     private String title;
     private String type;
     private Integer week;
@@ -44,12 +46,17 @@ public class TaskSyncEntity {
     // Campos de correlación con el sílabo oficial
     private String evaluationType;
     private Integer weightPercent;
+    @Column(columnDefinition = "TEXT")
     private String evaluationDescription;
     private Integer syllabusWeek;
+    @Column(columnDefinition = "TEXT")
     private String syllabusUnit;
+    @Column(columnDefinition = "TEXT")
     private String syllabusTopic;
     private Boolean isSyllabusMatched;
+    @Column(columnDefinition = "TEXT")
     private String syllabusUrl;
+    @Column(columnDefinition = "TEXT")
     private String syllabusMarkdownUrl;
 }
 

@@ -32,6 +32,13 @@ public interface JPAScheduleRepository extends JpaRepository<StudentScheduleEnti
             + "WHERE s.id = :id")
     Optional<StudentScheduleEntity> findWithCoursesById(@Param("id") String id);
 
+    /** Último horario registrado del alumno ordenado por fecha de sincronización descendente. */
+    @Query("SELECT DISTINCT s FROM StudentScheduleEntity s "
+            + "LEFT JOIN FETCH s.courses "
+            + "WHERE s.studentCode = :code "
+            + "ORDER BY s.lastSyncedDate DESC")
+    List<StudentScheduleEntity> findLatestByStudentCodeWithCourses(@Param("code") String code);
+
     /** Todos los horarios con su catálogo (para listados sin problema N+1 de catálogo). */
     @Query("SELECT DISTINCT s FROM StudentScheduleEntity s LEFT JOIN FETCH s.courses")
     List<StudentScheduleEntity> findAllWithCourses();

@@ -5,56 +5,53 @@ import { parseDate, DAYS_OF_WEEK, getCanonicalCourseKey, formatCourseName } from
 /**
  * Calcula dinámicamente las ventanas de tiempo libre (gaps) entre clases para cada día de la semana.
  */
-export function calculateStudentFreeWindows(events: UTPEvent[], campus = 'Lima Centro'): FreeWindow[] {
+export function calculateStudentFreeWindows(events: UTPEvent[], campus = ''): FreeWindow[] {
   const windows: FreeWindow[] = [];
   const regularEvents = events.filter(e => !e.isLongLasting && e.modality !== 'VT' && !!e.startAt && !!e.finishAt);
+  const ms = (value: string) => parseDate(value)?.getTime() ?? 0;
 
-  // Agrupar eventos por día de la semana (1 = Lunes .. 6 = Sábado)
   const eventsByDay = new Map<number, UTPEvent[]>();
   for (const evt of regularEvents) {
     const d = parseDate(evt.startAt);
+    if (!d) continue;
     const day = d.getDay();
-    if (!eventsByDay.has(day)) {
-      eventsByDay.set(day, []);
-    }
-    eventsByDay.get(day)!.push(evt);
+    const bucket = eventsByDay.get(day) || [];
+    bucket.push(evt);
+    eventsByDay.set(day, bucket);
   }
 
   for (const [dayNum, dayEvts] of eventsByDay.entries()) {
-    // Ordenar cronológicamente por hora de inicio
-    dayEvts.sort((a, b) => parseDate(a.startAt).getTime() - parseDate(b.startAt).getTime());
+    dayEvts.sort((a, b) => ms(a.startAt) - ms(b.startAt));
 
-    // 1. Detectar hueco antes de la primera clase (si empieza en la tarde)
     const firstEvt = dayEvts[0];
     const firstStart = parseDate(firstEvt.startAt);
-    if (firstStart.getHours() >= 16) {
+    if (firstStart && firstStart.getHours() >= 16) {
       const preStartH = Math.max(14, firstStart.getHours() - 2);
       windows.push({
         dayNumber: dayNum,
         dayName: DAYS_OF_WEEK[dayNum],
         startTime: `${preStartH.toString().padStart(2, '0')}:00`,
         endTime: `${firstStart.getHours().toString().padStart(2, '0')}:${firstStart.getMinutes().toString().padStart(2, '0')}`,
-        campus: campus,
-        building: firstEvt.metadata?.building || 'SL02_TTA',
-        floor: firstEvt.metadata?.floor || 'P08',
+        campus,
+        building: firstEvt.metadata?.building || '',
+        floor: firstEvt.metadata?.floor || '',
       });
     }
 
-    // 2. Detectar huecos (gaps >= 45 min) entre clases consecutivas del mismo día
     for (let i = 0; i < dayEvts.length - 1; i++) {
       const currFinish = parseDate(dayEvts[i].finishAt);
       const nextStart = parseDate(dayEvts[i + 1].startAt);
-      const diffMinutes = Math.floor((nextStart.getTime() - currFinish.getTime()) / (1000 * 60));
-
+      if (!currFinish || !nextStart) continue;
+      const diffMinutes = Math.floor((nextStart.getTime() - currFinish.getTime()) / 60_000);
       if (diffMinutes >= 45) {
         windows.push({
           dayNumber: dayNum,
           dayName: DAYS_OF_WEEK[dayNum],
           startTime: `${currFinish.getHours().toString().padStart(2, '0')}:${currFinish.getMinutes().toString().padStart(2, '0')}`,
           endTime: `${nextStart.getHours().toString().padStart(2, '0')}:${nextStart.getMinutes().toString().padStart(2, '0')}`,
-          campus: campus,
-          building: dayEvts[i].metadata?.building || 'SL02_TTA',
-          floor: dayEvts[i].metadata?.floor || 'P08',
+          campus,
+          building: dayEvts[i].metadata?.building || '',
+          floor: dayEvts[i].metadata?.floor || '',
         });
       }
     }
@@ -148,4 +145,4 @@ export function computeDualMatchScore(
  * Pool de compañeros para matching.
  * Vacío por defecto: las coincidencias provienen de perfiles reales de estudiantes.
  */
-export const MOCK_STUDENTS_LIMA_CENTRO: StudentNetworkingProfile[] = [];
+export const EMPTY_STUDENT_POOL: StudentNetworkingProfile[] = [];

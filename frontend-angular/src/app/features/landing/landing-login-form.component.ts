@@ -4,23 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '@data/services/auth.service';
 import { ScheduleService } from '@data/services/schedule.service';
+import { LandingLoginStepperComponent, LoginStep, StepItem } from './landing-login-stepper.component';
 
-export type LoginStep = 'idle' | 'auth' | 'schedule' | 'syllabi' | 'ready' | 'error';
-
-export interface StepItem {
-  id: LoginStep;
-  label: string;
-  detail?: string;
-  status: 'pending' | 'active' | 'completed' | 'failed';
-}
+export type { LoginStep, StepItem };
 
 @Component({
   selector: 'app-landing-login-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule, LandingLoginStepperComponent],
   template: `
     <div class="w-full max-w-md mx-auto relative select-none">
-      <!-- Cabecera del formulario (Integrado directamente sobre fondo carbón de la sección, Flat KISS) -->
       <div class="relative z-10 text-center mb-8">
         <h3 class="text-4xl sm:text-5xl font-black text-[var(--utopik-platinum)] tracking-tight lowercase">
           utopik<span class="text-[var(--utopik-green-yellow)]">.</span>
@@ -30,10 +23,8 @@ export interface StepItem {
         </p>
       </div>
 
-      <!-- Formulario de credenciales (cuando no está en bootstrapping activo) -->
       @if (!isBootstrapping) {
         <form (ngSubmit)="handleLogin()" class="relative z-10 space-y-4">
-          <!-- Mensaje de error -->
           @if (errorMessage) {
             <div class="p-3.5 r-control-lg bg-red-500/10 text-red-400 text-xs font-semibold flex items-start gap-2.5">
               <lucide-icon name="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></lucide-icon>
@@ -41,25 +32,21 @@ export interface StepItem {
             </div>
           }
 
-          <!-- Campo Código -->
           <div class="space-y-1.5">
             <label class="block text-xs font-semibold text-[var(--utopik-platinum)] uppercase tracking-wider">
               Código de estudiante
             </label>
-            <div class="relative">
-              <input
-                type="text"
-                [(ngModel)]="username"
-                name="username"
-                placeholder="Ej. U23307609"
-                required
-                autocomplete="username"
-                class="w-full px-4 py-3.5 r-control-lg bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--utopik-green-yellow)] transition font-sans font-medium uppercase border-none"
-              />
-            </div>
+            <input
+              type="text"
+              [(ngModel)]="username"
+              name="username"
+              placeholder="Ej. U23307609"
+              required
+              autocomplete="username"
+              class="w-full px-4 py-3.5 r-control-lg bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--utopik-green-yellow)] transition font-sans font-medium uppercase border-none"
+            />
           </div>
 
-          <!-- Campo Contraseña -->
           <div class="space-y-1.5">
             <label class="block text-xs font-semibold text-[var(--utopik-platinum)] uppercase tracking-wider">
               Contraseña
@@ -84,7 +71,6 @@ export interface StepItem {
             </div>
           </div>
 
-          <!-- Botón de Envío: Conciso, directo (Acceder) -->
           <button
             type="submit"
             [disabled]="isLoading || !username || !password"
@@ -100,61 +86,13 @@ export interface StepItem {
           </button>
         </form>
       } @else {
-        <!-- Stepper de Sincronización en Tiempo Real (Bloques planos onyx sobre fondo carbón) -->
-        <div class="relative z-10 space-y-4 py-2">
-          <div class="space-y-2.5">
-            @for (step of steps; track step.id) {
-              <div class="p-3.5 r-control-lg bg-[var(--utopik-onyx)] border-none transition-all shadow-md shadow-black/30">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    @if (step.status === 'completed') {
-                      <div class="w-5 h-5 circle bg-[var(--utopik-green-yellow)] text-[var(--utopik-onyx)] flex items-center justify-center">
-                        <lucide-icon name="check" class="w-3 h-3 stroke-[3]"></lucide-icon>
-                      </div>
-                    } @else if (step.status === 'active') {
-                      <div class="w-5 h-5 circle border-2 border-[var(--utopik-green-yellow)] border-t-transparent animate-spin"></div>
-                    } @else if (step.status === 'failed') {
-                      <div class="w-5 h-5 circle bg-red-500 text-white flex items-center justify-center">
-                        <lucide-icon name="x" class="w-3 h-3 stroke-[3]"></lucide-icon>
-                      </div>
-                    } @else {
-                      <div class="w-5 h-5 circle bg-neutral-800 text-neutral-500 flex items-center justify-center text-[10px] font-bold">
-                        ·
-                      </div>
-                    }
-
-                    <div>
-                      <div class="text-xs font-bold"
-                           [ngClass]="{
-                             'text-[var(--utopik-green-yellow)]': step.status === 'active' || step.status === 'completed',
-                             'text-red-400': step.status === 'failed',
-                             'text-neutral-400': step.status === 'pending'
-                           }">
-                        {{ step.label }}
-                      </div>
-                      @if (step.detail) {
-                        <div class="text-[11px] text-neutral-400 mt-0.5">{{ step.detail }}</div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-
-          @if (failedStep) {
-            <button
-              type="button"
-              (click)="resetLoginState()"
-              class="w-full py-3 px-4 r-control-lg bg-[var(--utopik-onyx)] hover:bg-neutral-800 text-[var(--utopik-platinum)] font-bold text-xs uppercase tracking-wider border-none transition cursor-pointer mt-3"
-            >
-              Reintentar acceso
-            </button>
-          }
-        </div>
+        <app-landing-login-stepper
+          [steps]="steps"
+          [failedStep]="failedStep"
+          (retry)="resetLoginState()"
+        ></app-landing-login-stepper>
       }
 
-      <!-- Footer del Login (Flat sobre fondo carbón) -->
       <div class="relative z-10 mt-8 flex items-center justify-between text-xs text-neutral-400 font-semibold border-none">
         <button
           type="button"
@@ -279,7 +217,6 @@ export class LandingLoginFormComponent implements OnDestroy {
       if (!this.isBootstrapping) return;
       this.updateStep('ready', { status: 'completed', detail: 'Todo listo. Bienvenido.' });
 
-      // Transición final al dashboard estudiantil
       setTimeout(() => {
         this.authService.finalizeLogin();
       }, 450);

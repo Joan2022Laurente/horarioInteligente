@@ -1,3 +1,4 @@
+/** @deprecated Strangler Fase 5: el único acceso pasa por contexts/marketplace/domain/ports/media-upload.port.ts. */
 import { Injectable } from '@angular/core';
 import { Observable, from } from 'rxjs';
 

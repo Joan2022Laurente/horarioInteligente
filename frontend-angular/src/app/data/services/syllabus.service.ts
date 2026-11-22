@@ -1,3 +1,4 @@
+/** @deprecated Strangler Fase 4: sustituido por contexts/syllabus-catalog/infrastructure/http/. */
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, of, catchError, map } from 'rxjs';
@@ -127,8 +128,8 @@ export class SyllabusService {
     const credits = Number(raw?.credits ?? rawGeneral.credits ?? 3);
     const weeklyHours = Number(raw?.weeklyHours ?? rawGeneral.weeklyHours ?? 4);
     const modality = raw?.modality || rawGeneral.modality || 'Presencial';
-    const semester = raw?.semester || rawGeneral.semester || '2026 - Ciclo 2 Agosto';
-    const careers = Array.isArray(raw?.careers) ? raw.careers : (rawGeneral.careers || ['Ingeniería de Sistemas e Informática']);
+    const semester = raw?.semester || rawGeneral.semester || null;
+    const careers = Array.isArray(raw?.careers) ? raw.careers : (rawGeneral.careers || []);
 
     return {
       id: raw?.id || courseCode,

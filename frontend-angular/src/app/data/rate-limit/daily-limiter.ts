@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Gestor de cuota diaria de consultas para el Asistente IA en fase de pruebas.
  * Aplica un límite de 6 consultas por día para usuarios estándar y acceso ilimitado para el usuario autenticado.
  */

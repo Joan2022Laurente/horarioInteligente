@@ -230,7 +230,9 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
     };
 
     window.addEventListener('scroll', this.scrollListener, { passive: true });
-    this.updateActiveSector();
+    queueMicrotask(() => {
+      this.updateActiveSector();
+    });
   }
 
   private updateActiveSector(): void {

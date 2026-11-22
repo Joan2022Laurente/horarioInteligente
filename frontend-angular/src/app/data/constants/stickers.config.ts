@@ -1,4 +1,4 @@
-export interface MemeSticker {
+﻿export interface MemeSticker {
   id: string;
   name: string;
   caption: string;

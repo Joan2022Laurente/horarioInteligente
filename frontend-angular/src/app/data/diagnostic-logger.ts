@@ -20,11 +20,11 @@ export class AppDiagnosticLogger {
     hasToken: boolean;
   }) {
     if (!DIAGNOSTIC_CONFIG.enabled) return;
-    console.groupCollapsed(`%c${DIAGNOSTIC_CONFIG.prefix} 👤 Origen Datos Alumno: ${data.origin}`, 'color: #10b981; font-weight: bold;');
-    console.log(`📌 Origen:`, data.origin);
-    console.log(`🆔 Alumno:`, `${data.studentCode} - ${data.studentName}`);
-    console.log(`🏫 Carrera/Sede:`, `${data.career || 'N/A'} | ${data.campus || 'N/A'}`);
-    console.log(`🔑 Token UTP Presente:`, data.hasToken);
+    console.groupCollapsed(`%c${DIAGNOSTIC_CONFIG.prefix} [ALUMNO] Origen Datos Alumno: ${data.origin}`, 'color: #10b981; font-weight: bold;');
+    console.log(`[ORIGEN]:`, data.origin);
+    console.log(`[ID]:`, `${data.studentCode} - ${data.studentName}`);
+    console.log(`[CARRERA/SEDE]:`, `${data.career || 'N/A'} | ${data.campus || 'N/A'}`);
+    console.log(`[TOKEN]:`, data.hasToken);
     console.groupEnd();
   }
 
@@ -39,16 +39,16 @@ export class AppDiagnosticLogger {
     isFreshToday?: boolean;
   }) {
     if (!DIAGNOSTIC_CONFIG.enabled) return;
-    console.groupCollapsed(`%c${DIAGNOSTIC_CONFIG.prefix} 📅 Origen Horario & Cursos: ${data.origin}`, 'color: #38bdf8; font-weight: bold;');
-    console.log(`📌 Origen Datos:`, data.origin);
-    console.log(`👤 Alumno:`, data.studentCode);
-    console.log(`📆 Periodo:`, `${data.period} (Semana ${data.weekNumber ?? 'N/A'})`);
-    console.log(`📚 Resumen Académico:`, `${data.coursesCount} Cursos detectados | ${data.sessionsCount} Sesiones de clase`);
+    console.groupCollapsed(`%c${DIAGNOSTIC_CONFIG.prefix} [HORARIO] Origen Horario & Cursos: ${data.origin}`, 'color: #38bdf8; font-weight: bold;');
+    console.log(`[ORIGEN]:`, data.origin);
+    console.log(`[ALUMNO]:`, data.studentCode);
+    console.log(`[PERIODO]:`, `${data.period} (Semana ${data.weekNumber ?? 'N/A'})`);
+    console.log(`[RESUMEN]:`, `${data.coursesCount} Cursos detectados | ${data.sessionsCount} Sesiones de clase`);
     if (data.courseList && data.courseList.length > 0) {
-      console.log(`📖 Lista de Cursos:`, data.courseList);
+      console.log(`[CURSOS]:`, data.courseList);
     }
     if (data.isFreshToday !== undefined) {
-      console.log(`🛡️ Sincronizado Hoy:`, data.isFreshToday);
+      console.log(`[SYNC_HOY]:`, data.isFreshToday);
     }
     console.groupEnd();
   }
@@ -61,7 +61,7 @@ export class AppDiagnosticLogger {
   }) {
     if (!DIAGNOSTIC_CONFIG.enabled) return;
     console.log(
-      `%c${DIAGNOSTIC_CONFIG.prefix} 🌐 [${data.endpoint}] Status: ${data.status} -> ${data.summary}` +
+      `%c${DIAGNOSTIC_CONFIG.prefix} [API] [${data.endpoint}] Status: ${data.status} -> ${data.summary}` +
       (data.itemCount !== undefined ? ` (${data.itemCount} items)` : ''),
       'color: #f59e0b; font-weight: 500;'
     );

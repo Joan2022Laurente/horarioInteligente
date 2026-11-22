@@ -1,0 +1,261 @@
+﻿/** Estilos encapsulados del navbar (tokens de :root). */
+export const NAVBAR_STYLES = `
+    .pill-navbar-root {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: linear-gradient(to bottom, rgba(7, 7, 9, 0.85), rgba(7, 7, 9, 0.35), transparent);
+      backdrop-filter: blur(12px);
+      user-select: none;
+    }
+    .navbar-container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: pulse-dot 2s infinite;
+    }
+    .brand-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .brand-text {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      color: #ffffff;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .brand-btn:hover .brand-text {
+      color: var(--accent-lime);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .tab-link {
+      background: transparent;
+      border: none;
+      color: #a1a1aa;
+      padding: 4px 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-link:hover {
+      color: #ffffff;
+    }
+    .tab-link.active {
+      color: #ffffff;
+      font-weight: 800;
+      border-bottom: 1px dashed #ffffff;
+    }
+    .tab-ping-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent-lime);
+      animation: ping 1.5s infinite;
+    }
+    .copilot-btn {
+      background: transparent;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #d4d4d8;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .copilot-btn:hover {
+      color: var(--accent-lime);
+    }
+    .account-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      padding-left: 14px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .account-pill:hover {
+      opacity: 0.8;
+    }
+    .account-pill.active .account-code {
+      color: var(--accent-lime);
+      font-weight: 700;
+    }
+    .account-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-lime);
+    }
+    .account-code {
+      font-size: 10.5px;
+      color: #d4d4d8;
+      letter-spacing: 0.08em;
+    }
+    :host {
+      display: block;
+    }
+
+    /* Mobile Bottom Navigation Dock */
+    .mobile-bottom-dock {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100vw;
+      z-index: 40;
+      background: rgba(10, 10, 14, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dock-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      max-width: 440px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .dock-item {
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      color: #71717a;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .dock-item:active {
+      transform: scale(0.92);
+    }
+
+    .dock-icon-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+    }
+
+    .dock-icon {
+      width: 20px;
+      height: 20px;
+      transition: color 0.2s, transform 0.2s;
+    }
+
+    .dock-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .dock-item.active {
+      color: #ffffff;
+    }
+
+    .dock-item.active .dock-icon {
+      color: var(--accent-lime, #d4ff00);
+      transform: translateY(-1px);
+    }
+
+    .dock-item.active .dock-label {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .dock-ping-dot {
+      position: absolute;
+      top: -2px;
+      right: -4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-lime, #d4ff00);
+      animation: ping 1.5s infinite;
+    }
+
+    .copilot-dock-item {
+      color: #a1a1aa;
+    }
+
+    .copilot-orb-wrapper {
+      position: relative;
+    }
+
+    .copilot-label {
+      background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .mobile-bottom-dock { display: block; }
+    }
+`;

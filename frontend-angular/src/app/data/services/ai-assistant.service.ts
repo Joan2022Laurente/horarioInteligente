@@ -35,7 +35,7 @@ export class AiAssistantService {
 
   sendMessage(
     userPrompt: string,
-    userId = 'guest-student',
+    userId: string,
     studentProfile?: unknown,
     calendarData?: unknown,
     syllabiData?: unknown,
@@ -62,7 +62,7 @@ export class AiAssistantService {
     );
   }
 
-  fetchQuota(userId = 'guest-student'): Observable<ApiResponse<DailyQuotaStatus>> {
+  fetchQuota(userId: string): Observable<ApiResponse<DailyQuotaStatus>> {
     return this.http.get<ApiResponse<DailyQuotaStatus>>(`${this.baseUrl}/quota?userId=${userId}`).pipe(
       tap((res) => {
         if (res.success && res.data) {

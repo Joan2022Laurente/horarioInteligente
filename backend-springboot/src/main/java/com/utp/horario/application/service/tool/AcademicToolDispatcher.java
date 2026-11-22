@@ -195,6 +195,42 @@ public class AcademicToolDispatcher {
                     resultJson = handleSearchMarketplace(query, type, category);
                 }
 
+                case "get_week_context" -> {
+                    String courseQuery = AcademicToolRegistry.resolveCourseQuery(args).trim();
+                    if (courseQuery.isEmpty()) {
+                        return ToolExecution.error(toolErrorPayload(
+                                "Argumento obligatorio 'course_query' ausente. Envía el código oficial "
+                                        + "de la asignatura (ej. 100000SI58) o su nombre natural.",
+                                AcademicToolRegistry.getSupportedToolNames()));
+                    }
+                    Integer weekNumber = readWeekNumberArgument(args);
+                    if (weekNumber == null || weekNumber < 1 || weekNumber > 18) {
+                        return ToolExecution.error(toolErrorPayload(
+                                "Argumento obligatorio 'week_number' inválido. Debe ser una semana lectiva entre 1 y 18.",
+                                AcademicToolRegistry.getSupportedToolNames()));
+                    }
+                    resultJson = objectMapper.writeValueAsString(toolService.getWeekContext(studentCode, courseQuery, weekNumber));
+                }
+
+                case "read_material_text" -> {
+                    String courseQuery = AcademicToolRegistry.resolveCourseQuery(args).trim();
+                    if (courseQuery.isEmpty()) {
+                        return ToolExecution.error(toolErrorPayload(
+                                "Argumento obligatorio 'course_query' ausente. Envía el código oficial "
+                                        + "de la asignatura (ej. 100000SI58) o su nombre natural.",
+                                AcademicToolRegistry.getSupportedToolNames()));
+                    }
+                    String materialQuery = readMaterialQuery(args);
+                    if (materialQuery.isEmpty()) {
+                        return ToolExecution.error(toolErrorPayload(
+                                "Argumento obligatorio 'material_query' ausente. Envía el nombre, título o ID del material a leer.",
+                                AcademicToolRegistry.getSupportedToolNames()));
+                    }
+                    String pages = args.hasNonNull("pages") ? args.path("pages").asText().trim() : "1-10";
+                    int maxChars = args.hasNonNull("max_chars") ? args.path("max_chars").asInt(12000) : 12000;
+                    resultJson = objectMapper.writeValueAsString(toolService.readMaterialText(studentCode, courseQuery, materialQuery, pages, maxChars));
+                }
+
                 default -> {
                     log.warn("[ToolDispatcher] Herramienta solicitada no soportada: {}", toolName);
                     return ToolExecution.error(toolErrorPayload(
@@ -345,6 +381,34 @@ public class AcademicToolDispatcher {
         }
         if (arguments.hasNonNull("title")) {
             return arguments.path("title").asText("").trim();
+        }
+        if (arguments.hasNonNull("query")) {
+            return arguments.path("query").asText("").trim();
+        }
+        return "";
+    }
+
+    private Integer readWeekNumberArgument(JsonNode arguments) {
+        if (arguments == null) return null;
+        if (arguments.hasNonNull("week_number")) {
+            return arguments.path("week_number").asInt(0);
+        }
+        if (arguments.hasNonNull("week")) {
+            return arguments.path("week").asInt(0);
+        }
+        return null;
+    }
+
+    private String readMaterialQuery(JsonNode arguments) {
+        if (arguments == null) return "";
+        if (arguments.hasNonNull("material_query")) {
+            return arguments.path("material_query").asText("").trim();
+        }
+        if (arguments.hasNonNull("material_id")) {
+            return arguments.path("material_id").asText("").trim();
+        }
+        if (arguments.hasNonNull("material")) {
+            return arguments.path("material").asText("").trim();
         }
         if (arguments.hasNonNull("query")) {
             return arguments.path("query").asText("").trim();

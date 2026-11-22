@@ -1,3 +1,4 @@
+/** @deprecated Strangler Fase 3: sustituido por la máquina de estados de schedule-management. */
 import { Injectable, InjectionToken, inject } from '@angular/core';
 
 export const SCHEDULE_CLOCK = new InjectionToken<() => number>('SCHEDULE_CLOCK', {
@@ -22,6 +23,11 @@ export class ScheduleSyncGate {
       if (elapsed >= 0 && elapsed < SYNC_BACKOFF_MS) return false;
     }
     return true;
+  }
+
+  isSealedToday(studentCode: string, today: string): boolean {
+    if (!studentCode) return false;
+    return this.read(this.sealKey(studentCode)) === today;
   }
 
   recordSealed(studentCode: string, today: string): void {
