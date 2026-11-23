@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -143,8 +144,14 @@ public class SyllabusMapper {
     // ── Evaluaciones ──
 
     private SyllabusEvaluationEntity toEvaluationEntity(SyllabusEntity parent, SyllabusEvaluation evaluation) {
+        String baseId = (evaluation.getId() != null && !evaluation.getId().isBlank())
+                ? evaluation.getId().trim()
+                : ((evaluation.getType() != null ? evaluation.getType().trim() : "eval") + "-" + evaluation.getWeek());
+        String parentKey = parent != null && parent.getCourseCode() != null ? parent.getCourseCode().trim() : "";
+        String uniqueId = UUID.nameUUIDFromBytes((parentKey + ":" + baseId).getBytes(StandardCharsets.UTF_8)).toString();
+
         SyllabusEvaluationEntity row = SyllabusEvaluationEntity.builder()
-                .id(rowId(evaluation.getId()))
+                .id(uniqueId)
                 .evaluationName(evaluation.getDescription())
                 .evaluationCode(evaluation.getType())
                 .weightPercent(evaluation.getWeightPercent() == null ? null
