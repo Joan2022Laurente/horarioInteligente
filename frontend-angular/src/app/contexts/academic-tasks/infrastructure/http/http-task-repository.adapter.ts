@@ -11,6 +11,7 @@ export class HttpTaskRepository implements TaskRepositoryPort {
   private readonly tasks = inject(TaskService);
 
   byWeek(week: number): Observable<readonly AcademicTask[]> {
+    if (week <= 0) return of([]);
     return this.tasks.getActivitiesByWeek(week).pipe(
       switchMap((response) => {
         if (response.success && response.data?.length) {

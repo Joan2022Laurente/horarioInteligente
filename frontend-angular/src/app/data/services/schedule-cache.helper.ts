@@ -67,12 +67,20 @@ export function getTodayDateString(): string {
     return `${year}-${month}-${day}`;
   }
 
+/** Promesa en vuelo compartida para evitar peticiones concurrentes idénticas (single-flight). */
+let inFlightSchedulePromise: Promise<ScheduleInterval | null> | null = null;
+
 export async function syncDailyInBackground(ctx: ScheduleSyncContext, todayDateStr: string, tokenOverride?: string, forceRefresh = false): Promise<ScheduleInterval | null> {
-    ctx.loading.set(true);
-    if (ctx.loadState().status !== 'success') {
-      ctx.loadState.set({ status: 'loading' });
+    if (!forceRefresh && inFlightSchedulePromise) {
+      return inFlightSchedulePromise;
     }
-    try {
+
+    inFlightSchedulePromise = (async () => {
+      ctx.loading.set(true);
+      if (ctx.loadState().status !== 'success') {
+        ctx.loadState.set({ status: 'loading' });
+      }
+      try {
       const profile = getCachedStudentProfile();
       const token = tokenOverride || profile?.token;
       const studentCode = (profile?.username || profile?.userId || localStorage.getItem('utp_current_student_code') || '').toUpperCase();
@@ -223,12 +231,25 @@ export async function syncDailyInBackground(ctx: ScheduleSyncContext, todayDateS
             error: errorMsg,
             retryAfter: ctx.syncGate.nextRetryAt(studentCode) ?? undefined,
           });
+        } else {
+          ctx.loadState.set({
+            status: 'success',
+            source: 'LOCAL_CACHE',
+            enrichment: 'PARTIAL',
+            freshness: 'STALE',
+            lastSync: todayDateStr,
+            snapshotDate: 'sincronización previa',
+          });
         }
       }
 
       return ctx.schedule();
     } finally {
       ctx.loading.set(false);
+      inFlightSchedulePromise = null;
     }
-  }
+  })();
+
+  return inFlightSchedulePromise;
+}
 

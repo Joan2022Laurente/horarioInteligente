@@ -91,7 +91,7 @@ import { McpGuideModalComponent } from '../../../../features/mcp-guide/mcp-guide
               <button (click)="facade.reset()" aria-label="Nueva conversación" title="Nueva conversación" class="h-8 w-8 r-control-sm bg-white/5 text-[var(--text-muted)] hover:text-white cursor-pointer border-none flex items-center justify-center transition">
                 <lucide-icon name="rotate-ccw" class="h-4 w-4"></lucide-icon>
               </button>
-              <button (click)="close.emit()" aria-label="Cerrar" title="Cerrar" class="h-8 w-8 r-control-sm bg-white/5 text-[var(--text-muted)] hover:text-white cursor-pointer border-none flex items-center justify-center transition">
+              <button (click)="isMcpModalOpen = false; close.emit()" aria-label="Cerrar" title="Cerrar" class="h-8 w-8 r-control-sm bg-white/5 text-[var(--text-muted)] hover:text-white cursor-pointer border-none flex items-center justify-center transition">
                 <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
               </button>
             </div>
@@ -132,13 +132,20 @@ export class AiAssistantModalComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen']) {
-      if (this.isOpen) this.facade.open(this.initialPrompt || undefined);
-      else this.facade.close();
+      if (this.isOpen) {
+        this.facade.open(this.initialPrompt || undefined);
+      } else {
+        this.facade.close();
+        this.isMcpModalOpen = false;
+      }
     }
   }
 
   onBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.close.emit();
+    if (event.target === event.currentTarget) {
+      this.isMcpModalOpen = false;
+      this.close.emit();
+    }
   }
 
   onSubmit(event: Event): void {

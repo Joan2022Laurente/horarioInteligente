@@ -45,16 +45,18 @@ const PROMPTS: readonly string[] = [
   template: `
     <!-- McpGuideModal · Angular 18 · Tailwind + variables :root -->
     <div
-      class="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-xl bg-black/80"
+      class="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-xl bg-black/85"
+      style="z-index: 100;"
       (click)="closed.emit()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="mcp-modal-title"
     >
       <div
-        class="relative w-full max-w-[620px] max-h-[92vh] flex flex-col overflow-hidden font-sans
-               bg-[var(--bg-main)] border border-[var(--border-medium)]
-               rounded-[var(--r-overlay)] shadow-2xl shadow-black/60"
+        class="relative w-full max-h-[92vh] flex flex-col overflow-hidden font-sans
+               bg-[#0e0e12] border border-white/10
+               rounded-2xl sm:rounded-3xl shadow-2xl shadow-black/80"
+        style="max-width: 620px;"
         (click)="$event.stopPropagation()"
       >
 
@@ -171,6 +173,7 @@ const PROMPTS: readonly string[] = [
           <nav
             class="grid grid-cols-4 gap-1 p-1 bg-[var(--surface-card)] border border-[var(--border-subtle)]
                    rounded-[var(--r-control-md)]"
+            style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;"
             role="tablist"
           >
             <button

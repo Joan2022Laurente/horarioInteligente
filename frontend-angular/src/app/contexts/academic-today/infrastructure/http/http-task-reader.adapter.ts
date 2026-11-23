@@ -11,6 +11,7 @@ export class HttpTaskReader implements TaskReaderPort {
   private readonly taskService = inject(TaskService);
 
   load(week: number, _enrolledKeys: ReadonlySet<string>): Observable<TodayTask[]> {
+    if (week <= 0) return of([]);
     return this.taskService.getActivitiesByWeek(week).pipe(
       switchMap((response) => {
         if (response.success && response.data && response.data.length > 0) {

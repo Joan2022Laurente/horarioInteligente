@@ -88,7 +88,7 @@ export class ScheduleService {
         source: 'LOCAL_CACHE',
         lastSync: localStorage.getItem(`utp_schedule_last_sync_${this.activeStudentCode}`) || undefined,
         enrichment: isSealedToday ? 'COMPLETE' : 'PARTIAL',
-        freshness: isSealedToday ? 'FRESH' : 'STALE',
+        freshness: 'FRESH',
       });
     }
     // 2. Comprobación de primera entrada del día en segundo plano

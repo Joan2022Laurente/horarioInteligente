@@ -4,19 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { ListingFilter } from '../../domain/entities/listing.entity';
 
-export interface CampusTrend {
-  readonly tag: string;
-  readonly category: string;
-  readonly volume: string;
-}
-
-const DEFAULT_CAMPUS_TRENDS: readonly CampusTrend[] = [
-  { tag: 'BrowniesTorreA', category: 'Snacks & Postres', volume: '148 pedidos' },
-  { tag: 'MouseGamer', category: 'Tecnología', volume: '92 búsquedas' },
-  { tag: 'HoodiesUTP', category: 'Ropa / Thrift', volume: '67 consultas' },
-  { tag: 'SpringBoot3', category: 'Tutorías', volume: '54 asesorías' },
-  { tag: 'USBKingston', category: 'Hardware', volume: '41 unidades' },
-];
+// Eliminados datos hardcodeados de tendencias ficticias conforme a las directivas de integridad.
 
 /** Componente desacoplado de filtros y tendencias del campus para Marketplace. */
 @Component({
@@ -91,42 +79,7 @@ const DEFAULT_CAMPUS_TRENDS: readonly CampusTrend[] = [
         </div>
       </div>
 
-      <!-- 2. Trending Topics on Campus Marketplace (With Rank & Pulse) -->
-      <div class="r-card bg-[#0c0d10] border border-white/[0.08] overflow-hidden shadow-lg">
-        <div class="p-3.5 pb-2.5 flex items-center justify-between border-b border-white/[0.06]">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 circle bg-[var(--accent-lime)] animate-pulse"></span>
-            <h4 class="text-xs font-black uppercase tracking-wider text-white">Tendencias en el Campus</h4>
-          </div>
-        </div>
-
-        <div class="divide-y divide-white/[0.06]">
-          @for (trend of trends; track trend.tag; let idx = $index) {
-            <div 
-              (click)="onTagClick(trend.tag)"
-              class="p-2.5 hover:bg-white/[0.03] transition cursor-pointer flex items-center justify-between group"
-            >
-              <div class="min-w-0 flex items-center gap-2">
-                <span class="text-[9px] font-sans font-bold text-[var(--accent-lime)] shrink-0 opacity-80 group-hover:opacity-100">
-                  #0{{ idx + 1 }}
-                </span>
-                <div class="truncate">
-                  <p class="text-xs font-bold text-white group-hover:text-[var(--accent-lime)] transition-colors truncate">
-                    #{{ trend.tag }}
-                  </p>
-                  <p class="text-[10px] text-neutral-500 mt-0.5 truncate">{{ trend.category }}</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0 ml-2">
-                <span class="text-[10px] text-neutral-400 font-medium">{{ trend.volume }}</span>
-                <lucide-icon name="chevron-right" class="h-3 w-3 text-neutral-600 group-hover:text-white transition-colors"></lucide-icon>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <!-- 3. Clean Categories List (Rubros & Filtros) -->
+      <!-- 2. Clean Categories List (Rubros & Filtros) -->
       <div class="r-card bg-[#0c0d10] border border-white/[0.08] p-3.5 space-y-3 shadow-lg">
         <div class="flex items-center justify-between">
           <h4 class="text-xs font-black uppercase tracking-wider text-white">Rubros & Filtros</h4>
@@ -341,7 +294,6 @@ export class FiltersPanelComponent {
   readonly change = output<Partial<ListingFilter>>();
   readonly reset = output<void>();
 
-  readonly trends = DEFAULT_CAMPUS_TRENDS;
   readonly isMobileDrawerOpen = signal(false);
 
   get hasActiveFilters(): boolean {
@@ -370,10 +322,6 @@ export class FiltersPanelComponent {
 
   onSortSelect(sortBy: ListingFilter['sortBy']): void {
     this.change.emit({ sortBy });
-  }
-
-  onTagClick(tag: string): void {
-    this.change.emit({ query: tag });
   }
 
   selectValue(event: Event): string {

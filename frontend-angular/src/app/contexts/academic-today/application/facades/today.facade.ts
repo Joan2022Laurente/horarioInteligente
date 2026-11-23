@@ -168,6 +168,7 @@ export class TodayFacade {
   }
 
   private reloadDerived(classes: readonly TodayClass[], week: number): void {
+    if (week <= 0 && classes.length === 0) return;
     const enrolledKeys = extractEnrollmentKeys(classes);
     this.taskReader.load(week, enrolledKeys).subscribe((tasks) => this.store.setTasks(tasks));
     this.store.setEvaluations(this.evaluationReader.read(enrolledKeys, week));

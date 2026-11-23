@@ -53,6 +53,9 @@ export class TaskService {
   }
 
   getActivitiesByWeek(week?: number): Observable<ApiResponse<TaskSyncItem[]>> {
+    if (week !== undefined && week !== null && week <= 0) {
+      return of({ success: true, message: 'Semana preliminar sin actividades', data: [] });
+    }
     return this.getActivities({ week });
   }
 
@@ -72,7 +75,7 @@ export class TaskService {
 
     const params = new URLSearchParams();
     if (filters?.intervalMode) params.set('intervalMode', filters.intervalMode);
-    if (filters?.week !== undefined && filters.week !== null) params.set('week', filters.week.toString());
+    if (filters?.week !== undefined && filters.week !== null && filters.week > 0) params.set('week', filters.week.toString());
     if (filters?.status) params.set('status', filters.status);
     if (filters?.onlyGraded !== undefined && filters.onlyGraded !== null) params.set('onlyGraded', filters.onlyGraded.toString());
     if (filters?.type) params.set('type', filters.type);

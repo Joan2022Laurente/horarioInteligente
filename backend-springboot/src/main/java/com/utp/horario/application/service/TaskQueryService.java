@@ -113,10 +113,14 @@ public class TaskQueryService {
                 || studentId == null || studentId.isBlank() || "current-student".equalsIgnoreCase(studentId)) {
             return;
         }
-        remote.forEach(task -> task.setStudentId(studentId));
-        taskRepository.saveAll(remote);
-        log.info("[TaskQueryService] 💾 {} actividad(es) oficiales persistidas para [{}] — lecturas posteriores serán local-first",
-                remote.size(), studentId);
+        try {
+            remote.forEach(task -> task.setStudentId(studentId));
+            taskRepository.saveAll(remote);
+            log.info("[TaskQueryService] 💾 {} actividad(es) oficiales persistidas para [{}] — lecturas posteriores serán local-first",
+                    remote.size(), studentId);
+        } catch (Exception e) {
+            log.warn("[TaskQueryService] ⚠️ No se pudo persistir en caché local-first (se devolverán datos remotos legítimos): {}", e.getMessage());
+        }
     }
 
     /** Detalle oficial de una actividad/entrega; {@code null} = MISS (el cliente responde 404). */
