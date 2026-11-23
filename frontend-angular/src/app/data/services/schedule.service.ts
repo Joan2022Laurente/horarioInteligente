@@ -38,7 +38,8 @@ export class ScheduleService {
   readonly processedCourses = computed<ProcessedCourse[]>(() => {
     const interval = this.intervalSignal();
     const events = interval?.events || [];
-    return getProcessedCourses(events);
+    const enrolled = this.scheduleSignal()?.courses || interval?.courses || [];
+    return getProcessedCourses(events, enrolled);
   });
   private syncContext(): ScheduleSyncContext {
     return {
@@ -71,7 +72,7 @@ export class ScheduleService {
         period: cached.data.current_interval.period_name,
         eventsCount: cached.data.current_interval.events.length,
       });
-      const courses = getProcessedCourses(cached.data.current_interval.events);
+      const courses = getProcessedCourses(cached.data.current_interval.events, cached.data.current_interval.courses);
       AppDiagnosticLogger.logScheduleSource({
         origin: 'LOCAL_CACHE_0MS',
         studentCode: this.activeStudentCode,

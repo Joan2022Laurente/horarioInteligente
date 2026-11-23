@@ -31,7 +31,7 @@ import { CourseCardVm } from '../../application/view-models/syllabus.view-model'
           </div>
           <span class="flex items-center gap-1 text-[11px] font-medium text-neutral-400">
             <lucide-icon name="layers" class="h-3 w-3 text-neutral-500"></lucide-icon>
-            {{ card().sessionsCount }} {{ card().sessionsCount === 1 ? 'sesión' : 'sesiones' }}
+            {{ card().sessionsCount > 0 ? (card().sessionsCount + (card().sessionsCount === 1 ? ' sesión' : ' sesiones')) : 'Asincrónico 24/7' }}
           </span>
         </div>
         <h3 class="text-base font-bold text-white leading-snug tracking-tight">{{ card().name }}</h3>

@@ -39,7 +39,7 @@ export function mapToScheduleInterval(interval: UTPCurrentInterval): ScheduleInt
       totalWeeks: interval.total_weeks || 18,
       startDate: interval.start_of_interval || new Date().toISOString(),
       endDate: interval.end_of_interval || new Date().toISOString(),
-      courses: [],
+      courses: interval.courses || [],
       classes: (interval.events || []).map((e) => ({
         id: e.id,
         courseCode: e.metadata?.sectionCode || e.metadata?.courseId || '',
@@ -160,6 +160,7 @@ export async function syncDailyInBackground(ctx: ScheduleSyncContext, todayDateS
             start_of_period: scheduleData.startDate,
             end_of_period: scheduleData.endDate,
             events: events,
+            courses: scheduleData.courses || [],
           };
 
           saveCachedCalendarData({
@@ -197,7 +198,7 @@ export async function syncDailyInBackground(ctx: ScheduleSyncContext, todayDateS
             console.warn(`[ScheduleService] âš ï¸ Horario sincronizado con estado PARTIAL o STALE (${events.length} sesiones). Gate retenido con backoff.`);
           }
 
-          const courses = getProcessedCourses(events);
+          const courses = getProcessedCourses(events, scheduleData.courses);
           AppDiagnosticLogger.logScheduleSource({
             origin: 'HEROKU_ACADEMIC_GATEWAY',
             studentCode: studentCode,

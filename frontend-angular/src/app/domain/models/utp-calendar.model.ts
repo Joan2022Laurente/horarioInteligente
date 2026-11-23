@@ -1,4 +1,6 @@
-﻿export interface UTPEventMetadata {
+﻿import { Course } from './utp-schedule.model';
+
+export interface UTPEventMetadata {
   sectionId?: string;
   sectionCode?: string;
   syllabusUrl?: string;
@@ -37,6 +39,7 @@ export interface UTPCurrentInterval {
   end_of_period: string;
   type_proximity_period?: string;
   events: UTPEvent[];
+  courses?: Course[];
 }
 
 export interface UTPCalendarData {

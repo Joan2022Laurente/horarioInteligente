@@ -1,5 +1,6 @@
 import {
   AcademicMilestone,
+  Course,
   CourseEvaluation,
   CourseSessionSchedule,
   ProcessedCourse,
@@ -11,7 +12,7 @@ import { DAYS_OF_WEEK, formatCourseName, getCanonicalCourseKey, parseEventTitle 
 import { parseDate } from './graphql-time-parser';
 
 /** ACL del catálogo académico: construye vistas del sílabo sin inventar datos. */
-export function getProcessedCourses(events: UTPEvent[]): ProcessedCourse[] {
+export function getProcessedCourses(events: UTPEvent[], enrolledCourses?: readonly Course[]): ProcessedCourse[] {
   const courses = new Map<string, {
     courseId: string;
     name: string;
@@ -47,20 +48,35 @@ export function getProcessedCourses(events: UTPEvent[]): ProcessedCourse[] {
     existing.sessions.push(event);
   }
 
-  // Asignaturas virtuales 24/7 del registro oficial (mapa vacío = sin datos inventados).
-  for (const [knownId, known] of Object.entries(KNOWN_SYLLABUS_MAP)) {
-    const canonical = getCanonicalCourseKey(known.name);
-    const existing = courses.get(canonical);
-    if (existing) {
-      if (existing.name.length < known.name.length) existing.name = formatCourseName(known.name);
-    } else {
-      courses.set(canonical, {
-        courseId: knownId,
-        name: formatCourseName(known.name),
-        sectionCode: '',
-        modalities: new Set(['VT']),
-        sessions: [],
-      });
+  // Cursos matriculados del ciclo oficial (incorpora asignaturas virtuales 24/7 sin horario en grilla)
+  if (enrolledCourses && enrolledCourses.length > 0) {
+    for (const ec of enrolledCourses) {
+      if (!ec || !ec.name) continue;
+      const canonical = getCanonicalCourseKey(ec.name);
+      const existing = courses.get(canonical);
+      if (existing) {
+        if (!existing.courseId || existing.courseId === existing.name) {
+          existing.courseId = ec.code || ec.id || existing.courseId;
+        }
+        if (!existing.sectionCode && ec.section) {
+          existing.sectionCode = ec.section;
+        }
+        if (ec.modality) {
+          existing.modalities.add(ec.modality);
+        }
+      } else {
+        const courseId = ec.code || ec.id || ec.name;
+        const modalityStr = ec.modality || 'Virtual 24/7';
+        courses.set(canonical, {
+          courseId,
+          name: formatCourseName(ec.name),
+          sectionCode: ec.section || '',
+          sectionId: undefined,
+          modalities: new Set([modalityStr]),
+          zoomLink: undefined,
+          sessions: [],
+        });
+      }
     }
   }
 
@@ -93,7 +109,7 @@ export function getProcessedCourses(events: UTPEvent[]): ProcessedCourse[] {
     weekly.sort((a, b) => (a.dayNumber === 0 ? 7 : a.dayNumber) - (b.dayNumber === 0 ? 7 : b.dayNumber));
 
     result.push({
-      courseId,
+      courseId: data.courseId || courseId,
       name: data.name,
       sectionCode: data.sectionCode,
       sectionId: data.sectionId,
