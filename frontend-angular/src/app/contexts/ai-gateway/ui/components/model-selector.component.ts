@@ -1,18 +1,27 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
+import { CHAT_HOST_BLOCK } from '../ai-chat.styles';
 
-/** Dumb: selector de modelo disponible en la pasarela. */
+/** Dumb: selector del modelo disponible en la pasarela. */
 @Component({
   selector: 'app-ai-model-selector',
   standalone: true,
+  imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [CHAT_HOST_BLOCK],
   template: `
-    <label class="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-2">
-      Modelo
-      <select [value]="model()" (change)="change.emit(value($event))"
-              class="r-control-xs bg-[var(--surface-input)] border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--foreground)]">
-        @for (option of options; track option) { <option [value]="option">{{ option }}</option> }
+    <div class="model-select">
+      <select
+        class="model-native"
+        [value]="model()"
+        (change)="change.emit(value($event))"
+        aria-label="Modelo de IA del copiloto">
+        @for (option of options; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
       </select>
-    </label>
+      <lucide-icon name="chevron-down" class="model-chevron h-3 w-3" aria-hidden="true"></lucide-icon>
+    </div>
   `,
 })
 export class ModelSelectorComponent {

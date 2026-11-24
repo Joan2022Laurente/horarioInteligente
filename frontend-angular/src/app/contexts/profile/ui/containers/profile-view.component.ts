@@ -18,7 +18,7 @@ import { PROFILE_STYLES } from '../profile.styles';
   template: `
     <div class="mx-auto w-full max-w-5xl px-3 sm:px-6 py-4 sm:py-8 space-y-6 text-white font-sans text-left">
       @if (facade.profile(); as profile) {
-        <header class="profile-card p-5 sm:p-7 shadow-md shadow-black/40">
+        <header class="profile-card stagger-1 p-5 sm:p-7 shadow-md shadow-black/40">
           <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
             <app-profile-avatar-upload [avatarUrl]="profile.avatarUrl" [initials]="initials(profile.fullName)"
                                        [uploading]="facade.uploadingAvatar()" (fileSelected)="facade.uploadAvatar($event)" />
@@ -44,7 +44,7 @@ import { PROFILE_STYLES } from '../profile.styles';
         </header>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-          <section class="profile-card p-5 sm:p-7 shadow-md shadow-black/40">
+          <section class="profile-card stagger-2 p-5 sm:p-7 shadow-md shadow-black/40">
             <h2 class="text-base font-bold">Contacto y comercio en el campus</h2>
             <p class="text-[var(--text-muted)] mt-1 text-sm">
               Esta información alimenta el Marketplace estudiantil y el módulo de Networking.
@@ -55,7 +55,7 @@ import { PROFILE_STYLES } from '../profile.styles';
               (phoneChange)="facade.setPhone($event)" (socialChange)="facade.setSocialLink($event)"
               (campusChange)="facade.setCampusLocation($event)" (bioChange)="facade.setBio($event)" (save)="onSave($event)" />
           </section>
-          <aside class="space-y-5 lg:sticky lg:top-6">
+          <aside class="stagger-3 space-y-5 lg:sticky lg:top-6">
             <div class="profile-card overflow-hidden shadow-md shadow-black/40">
               <div class="h-16 bg-gradient-to-r from-[#1a2410] to-[#141417]"></div>
               <div class="px-5 pb-5">
@@ -115,11 +115,26 @@ import { PROFILE_STYLES } from '../profile.styles';
       }
 
       @if (facade.isMcpGuideOpen()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" (click)="facade.closeMcpGuide()">
-          <div class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-6 max-w-lg space-y-3" (click)="$event.stopPropagation()">
-            <h3 class="text-base font-bold">Vinculación MCP</h3>
-            <p class="text-xs text-[var(--text-muted)]">Usa tu código institucional como identificador en el servidor MCP y autoriza el acceso desde la consola de tu agente de IA.</p>
-            <button (click)="facade.closeMcpGuide()" class="r-control-md bg-[var(--accent-lime)] text-black text-xs font-bold px-4 py-2 border-none cursor-pointer">Entendido</button>
+        <div class="modal-backdrop" (click)="facade.closeMcpGuide()" role="dialog" aria-modal="true" aria-labelledby="mcp-title">
+          <div class="modal-dialog space-y-4" (click)="$event.stopPropagation()">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <lucide-icon name="plug-zap" class="h-4 w-4 text-[var(--accent-lime)]"></lucide-icon>
+                <h3 id="mcp-title" class="text-base font-bold text-white">Vinculación MCP Institucional</h3>
+              </div>
+              <button type="button" (click)="facade.closeMcpGuide()" aria-label="Cerrar modal"
+                      class="btn-outline-action h-7 w-7 flex items-center justify-center p-0 rounded-[var(--r-control-xs)] border-none">
+                <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
+              </button>
+            </div>
+            <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+              Usa tu código institucional como identificador en el servidor MCP y autoriza el acceso desde la consola de tu agente de IA (Claude Code, Cursor o Gemini).
+            </p>
+            <div class="pt-2 flex justify-end">
+              <button (click)="facade.closeMcpGuide()" class="btn-primary-action px-5 py-2 text-xs font-bold">
+                Entendido
+              </button>
+            </div>
           </div>
         </div>
       }

@@ -1,4 +1,4 @@
-﻿import { Course } from './utp-schedule.model';
+import { Course } from './utp-schedule.model';
 
 export interface UTPEventMetadata {
   sectionId?: string;

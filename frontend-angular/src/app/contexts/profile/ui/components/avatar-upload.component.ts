@@ -13,9 +13,9 @@ import { PROFILE_STYLES } from '../profile.styles';
     <div class="relative h-24 w-24 flex-none">
       <div class="profile-avatar h-24 w-24 text-3xl font-extrabold select-none">
         @if (avatarUrl()) {
-          <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover" />
+          <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover transition-opacity duration-200" />
         } @else {
-          <span>{{ initials() }}</span>
+          <span class="transition-opacity duration-200">{{ initials() }}</span>
         }
       </div>
       <button type="button" (click)="input.click()" [disabled]="uploading()" aria-label="Cambiar foto de perfil"

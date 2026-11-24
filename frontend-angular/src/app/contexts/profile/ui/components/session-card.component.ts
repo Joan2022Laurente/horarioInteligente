@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { PROFILE_STYLES } from '../profile.styles';
 
 /** Dumb: tarjeta de sesión institucional y cierre de sesión. */
 @Component({
@@ -7,6 +8,7 @@ import { LucideAngularModule } from 'lucide-angular';
   standalone: true,
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [PROFILE_STYLES],
   template: `
     <div class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-3">
       <div class="flex items-center gap-2 text-xs font-bold text-[var(--foreground)]">
@@ -20,7 +22,7 @@ import { LucideAngularModule } from 'lucide-angular';
         <div class="col-span-2"><dt class="text-[var(--text-muted)]">Carrera</dt><dd class="truncate">{{ career() || '—' }}</dd></div>
       </dl>
       <button (click)="logout.emit()"
-              class="w-full r-control-md border border-[var(--border-medium)] text-[var(--foreground)] text-xs font-bold py-2 cursor-pointer hover:bg-white/5">
+              class="btn-outline-action w-full py-2 text-xs font-bold cursor-pointer">
         Cerrar sesión
       </button>
     </div>

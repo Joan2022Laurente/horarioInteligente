@@ -4,67 +4,88 @@ import { ChatMessage } from '@domain/models/utp.model';
 import { LucideAngularModule } from 'lucide-angular';
 import { MatrixOrbComponent } from './matrix-orb.component';
 import { ChatMessageBubbleComponent } from './chat-message-bubble.component';
+import { CHAT_HOST_BLOCK } from '../ai-chat.styles';
 
-/** Dumb: historial del copiloto con Matrix Orb y burbujas ricas. */
+interface WelcomeSuggestion {
+  readonly prompt: string;
+  readonly icon: string;
+}
+
+/** Dumb: historial del copiloto con estado vacío, indicador de escritura y error recuperable. */
 @Component({
   selector: 'app-ai-chat-history',
   standalone: true,
   imports: [CommonModule, LucideAngularModule, MatrixOrbComponent, ChatMessageBubbleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [CHAT_HOST_BLOCK],
   template: `
-    <div class="space-y-4">
+    <div class="chat-log" [class.is-empty]="messages().length === 0"
+         role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación con el copiloto">
+
       @if (messages().length === 0) {
-        <div class="p-5 sm:p-6 r-card bg-white/[0.02] border border-[var(--border-subtle)] space-y-4">
-          <div class="flex items-center gap-3">
-            <div class="relative shrink-0 flex items-center justify-center">
-              <app-matrix-orb [size]="36" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-white tracking-tight">Copiloto Académico UTP</h3>
-              <p class="text-xs text-[var(--text-muted)]">Asistente en tiempo real con datos de tu horario y sílabos oficiales</p>
+        <section class="chat-welcome">
+          <div class="chat-welcome-head">
+            <app-matrix-orb [size]="40" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
+            <div class="min-w-0">
+              <p class="chat-welcome-eyebrow">Asistente académico</p>
+              <h3 class="chat-welcome-title">¿Qué necesitas revisar hoy?</h3>
             </div>
           </div>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            ¡Hola! Tengo acceso en tiempo real a tus sesiones de clase, docentes, fechas de evaluaciones y el temario semanal de tus asignaturas matriculadas.
+
+          <p class="chat-welcome-lead">
+            Tengo acceso a tus sesiones de clase, docentes, fechas de evaluaciones y el temario semanal
+            de tus asignaturas matriculadas.
           </p>
-          <div class="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-            <p class="text-[11px] font-semibold text-[var(--text-muted)]">Preguntas frecuentes sugeridas:</p>
-            <div class="flex flex-wrap gap-1.5">
-              @for (chip of initialSuggestions; track chip) {
-                <button type="button" (click)="suggestionClick.emit(chip)"
-                        class="r-control-sm border border-[var(--border-subtle)] hover:border-[var(--accent-lime)] bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs text-neutral-300 hover:text-white transition cursor-pointer text-left">
-                  {{ chip }}
-                </button>
-              }
-            </div>
+
+          <div class="suggestion-list">
+            @for (item of initialSuggestions; track item.prompt) {
+              <button type="button" class="suggestion-card" (click)="suggestionClick.emit(item.prompt)">
+                <span class="suggestion-icon" aria-hidden="true">
+                  <lucide-icon [name]="item.icon" class="h-3.5 w-3.5"></lucide-icon>
+                </span>
+                <span class="suggestion-text">{{ item.prompt }}</span>
+                <lucide-icon name="arrow-up-right" class="suggestion-arrow h-3.5 w-3.5" aria-hidden="true"></lucide-icon>
+              </button>
+            }
           </div>
-        </div>
+        </section>
       }
 
       @for (message of messages(); track message.id) {
-        <app-chat-message-bubble [msg]="message" (sendAction)="suggestionClick.emit($event)" (retry)="retry.emit()"></app-chat-message-bubble>
+        <app-chat-message-bubble
+          [msg]="message"
+          (sendAction)="suggestionClick.emit($event)"
+          (retry)="retry.emit()"></app-chat-message-bubble>
       }
 
       @if (loading()) {
-        <div class="flex items-center gap-3 p-3 text-xs text-neutral-300 select-none animate-in fade-in duration-200">
-          <app-matrix-orb [size]="24" [state]="'thinking'" [colorMode]="'monochrome'"></app-matrix-orb>
-          <div class="flex flex-col">
-            <span class="font-semibold text-white">Copiloto UTP</span>
-            <span class="text-[11px] text-neutral-400">Consultando sílabo oficial y razonando...</span>
+        <div class="chat-typing" role="status" aria-live="polite">
+          <app-matrix-orb [size]="22" [state]="'thinking'" [colorMode]="'monochrome'"></app-matrix-orb>
+          <div class="chat-typing-body">
+            <span class="chat-typing-name">Copiloto UTP</span>
+            <div class="chat-typing-line">
+              <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Consultando sílabo oficial y razonando…</span>
+            </div>
           </div>
         </div>
       }
-      @if (error()) {
-        <div class="p-3 r-control-md bg-rose-950/30 border border-rose-500/30 text-xs text-rose-300">
-          {{ error() }}
+
+      @if (error(); as failure) {
+        <div class="chat-error" role="alert">
+          <lucide-icon name="alert-triangle" class="chat-error-icon h-4 w-4" aria-hidden="true"></lucide-icon>
+          <div class="chat-error-body">
+            <p class="chat-error-title">No se pudo completar la consulta</p>
+            <p class="chat-error-text">{{ failure }}</p>
+          </div>
+          <button type="button" class="chat-error-retry" (click)="retry.emit()">
+            <lucide-icon name="rotate-cw" class="h-3 w-3" aria-hidden="true"></lucide-icon>
+            Reintentar
+          </button>
         </div>
       }
     </div>
   `,
-  styles: [`
-    .bg-white-5 { background: rgba(255, 255, 255, 0.03); }
-    .bg-surface { background: var(--surface-input); }
-  `]
 })
 export class ChatHistoryComponent {
   readonly messages = input.required<readonly ChatMessage[]>();
@@ -73,11 +94,10 @@ export class ChatHistoryComponent {
   readonly retry = output<void>();
   readonly suggestionClick = output<string>();
 
-  readonly initialSuggestions: readonly string[] = [
-    '¿Qué clases me quedan hoy y en qué aula?',
-    '¿Qué temas tocan esta semana según el sílabo?',
-    '¿Cuáles son mis próximas evaluaciones y porcentajes?',
-    '¿Qué tareas o entregables tengo pendientes?',
+  readonly initialSuggestions: readonly WelcomeSuggestion[] = [
+    { prompt: '¿Qué clases me quedan hoy y en qué aula?', icon: 'clock' },
+    { prompt: '¿Qué temas tocan esta semana según el sílabo?', icon: 'book-open' },
+    { prompt: '¿Cuáles son mis próximas evaluaciones y porcentajes?', icon: 'clipboard-check' },
+    { prompt: '¿Qué tareas o entregables tengo pendientes?', icon: 'list-checks' },
   ];
 }
-

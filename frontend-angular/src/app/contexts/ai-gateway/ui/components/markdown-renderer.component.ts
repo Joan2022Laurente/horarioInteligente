@@ -1,4 +1,4 @@
-﻿import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { getStickerById } from '@data/constants/stickers.config';
@@ -8,12 +8,43 @@ import { getStickerById } from '@data/constants/stickers.config';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="ai-markdown-content text-xs sm:text-sm text-neutral-200 leading-relaxed space-y-2 select-text" [innerHTML]="sanitizedHtml"></div>
+    <div class="ai-markdown-content select-text" [innerHTML]="sanitizedHtml"></div>
   `,
   styles: [`
     :host {
       display: block;
       width: 100%;
+    }
+
+    .ai-markdown-content {
+      font-size: 12.75px;
+      line-height: 1.7;
+      color: #d6d6dc;
+      overflow-wrap: anywhere;
+    }
+
+    @media (min-width: 640px) {
+      .ai-markdown-content {
+        font-size: 13.25px;
+      }
+    }
+
+    .ai-markdown-content p {
+      margin: 0 0 8px;
+    }
+
+    .ai-markdown-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .ai-markdown-content strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .ai-markdown-content em {
+      color: #c6c6ce;
+      font-style: italic;
     }
   `]
 })
@@ -96,7 +127,7 @@ export class MarkdownRendererComponent implements OnChanges {
         // Esquema no permitido: se conserva solo la etiqueta como texto plano (ya escapada)
         return label;
       }
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-[#3a86ff] hover:text-[#60a5fa] hover:underline font-bold transition">${label}</a>`;
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-[var(--accent-lime)] hover:text-[var(--accent-lime-hover)] underline underline-offset-2 decoration-1 font-semibold transition-colors">${label}</a>`;
     });
 
     // Bold **text** or __text__
@@ -104,7 +135,7 @@ export class MarkdownRendererComponent implements OnChanges {
     out = out.replace(/__([^_]+)__/g, '<strong class="font-extrabold text-white">$1</strong>');
 
     // Inline code `code`
-    out = out.replace(/`(.*?)`/g, '<code class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#bbf451] tracking-normal">$1</code>');
+    out = out.replace(/`(.*?)`/g, '<code class="rounded-[var(--r-control-xs)] bg-white/10 px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--accent-lime)] tracking-normal">$1</code>');
 
     // Italic *text* or _text_
     out = out.replace(/\*(.*?)\*/g, '<em class="italic text-neutral-300">$1</em>');
@@ -137,7 +168,7 @@ export class MarkdownRendererComponent implements OnChanges {
       if (trimmed.startsWith('```')) {
         if (inCodeBlock) {
           out.push(`
-            <pre class="rounded-2xl bg-[#16161b] p-3.5 my-2.5 font-mono text-xs text-[#bbf451] overflow-x-auto border border-white/5">
+            <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-mono text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border border-[var(--border-subtle)]">
               <code>${this.escapeHtml(codeBlockContent.join('\n'))}</code>
             </pre>
           `);
@@ -161,23 +192,23 @@ export class MarkdownRendererComponent implements OnChanges {
 
       // Encabezados
       if (trimmed.startsWith('##### ')) {
-        out.push(`<h5 class="text-xs font-bold text-[#bbf451] uppercase tracking-wider mt-3 mb-1">${this.parseInline(trimmed.replace('##### ', ''))}</h5>`);
+        out.push(`<h5 class="text-[10px] font-bold text-[var(--accent-lime)] uppercase tracking-[0.08em] mt-3 mb-1">${this.parseInline(trimmed.replace('##### ', ''))}</h5>`);
         continue;
       }
       if (trimmed.startsWith('#### ')) {
-        out.push(`<h4 class="text-sm font-black text-white mt-3.5 mb-1.5 flex items-center gap-1.5">${this.parseInline(trimmed.replace('#### ', ''))}</h4>`);
+        out.push(`<h4 class="text-[11.5px] font-bold text-white mt-3 mb-1">${this.parseInline(trimmed.replace('#### ', ''))}</h4>`);
         continue;
       }
       if (trimmed.startsWith('### ')) {
-        out.push(`<h3 class="text-base font-black text-white mt-4 mb-2 tracking-tight">${this.parseInline(trimmed.replace('### ', ''))}</h3>`);
+        out.push(`<h3 class="text-[13px] font-bold text-white mt-3 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('### ', ''))}</h3>`);
         continue;
       }
       if (trimmed.startsWith('## ')) {
-        out.push(`<h2 class="text-lg font-black text-white mt-4 mb-2 tracking-tight">${this.parseInline(trimmed.replace('## ', ''))}</h2>`);
+        out.push(`<h2 class="text-[14px] font-bold text-white mt-3.5 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('## ', ''))}</h2>`);
         continue;
       }
       if (trimmed.startsWith('# ')) {
-        out.push(`<h1 class="text-xl font-black text-white mt-4 mb-2 tracking-tight">${this.parseInline(trimmed.replace('# ', ''))}</h1>`);
+        out.push(`<h1 class="text-[15px] font-bold text-white mt-3.5 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('# ', ''))}</h1>`);
         continue;
       }
 
@@ -185,11 +216,11 @@ export class MarkdownRendererComponent implements OnChanges {
       if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ') || trimmed.startsWith('+ ')) {
         const bulletText = trimmed.substring(2);
         const isIndented = rawLine.startsWith('  ') || rawLine.startsWith('\t');
-        const paddingClass = isIndented ? 'pl-6' : 'pl-2';
+        const paddingClass = isIndented ? 'pl-6' : 'pl-1.5';
         out.push(`
-          <div class="flex items-start gap-2 text-xs sm:text-sm text-neutral-300 my-1 leading-relaxed ${paddingClass}">
-            <span class="text-[#bbf451] font-bold mt-0.5 select-none shrink-0">•</span>
-            <div class="flex-1">${this.parseInline(bulletText)}</div>
+          <div class="flex items-start gap-2.5 text-neutral-300 my-1 leading-relaxed ${paddingClass}">
+            <span class="text-[var(--accent-lime)] font-bold mt-[3px] leading-none select-none shrink-0">•</span>
+            <div class="flex-1 min-w-0">${this.parseInline(bulletText)}</div>
           </div>
         `);
         continue;
@@ -199,9 +230,9 @@ export class MarkdownRendererComponent implements OnChanges {
       const numMatch = trimmed.match(/^(\d+)\.\s+(.*)/);
       if (numMatch) {
         out.push(`
-          <div class="flex items-start gap-2.5 text-xs sm:text-sm text-neutral-300 my-1.5 leading-relaxed pl-1">
-            <span class="font-mono font-bold text-neutral-400 shrink-0 text-xs mt-0.5 select-none">${numMatch[1]}.</span>
-            <div class="flex-1">${this.parseInline(numMatch[2])}</div>
+          <div class="flex items-start gap-2.5 text-neutral-300 my-1.5 leading-relaxed pl-1">
+            <span class="font-mono font-bold text-neutral-500 shrink-0 text-[11px] mt-[2px] leading-none select-none">${numMatch[1]}.</span>
+            <div class="flex-1 min-w-0">${this.parseInline(numMatch[2])}</div>
           </div>
         `);
         continue;
@@ -210,7 +241,7 @@ export class MarkdownRendererComponent implements OnChanges {
       // Blockquotes (> cita)
       if (trimmed.startsWith('> ')) {
         out.push(`
-          <blockquote class="pl-3 py-1 my-2 border-l-2 border-[#ff5722] bg-white/[0.02] rounded-r-xl text-xs text-neutral-300 italic">
+          <blockquote class="pl-3 py-1.5 my-2 border-l-2 border-[var(--accent-lime)] bg-white/[0.03] rounded-r-[var(--r-control-md)] text-neutral-300 italic">
             ${this.parseInline(trimmed.replace('> ', ''))}
           </blockquote>
         `);
@@ -223,7 +254,7 @@ export class MarkdownRendererComponent implements OnChanges {
 
     if (inCodeBlock && codeBlockContent.length > 0) {
       out.push(`
-        <pre class="rounded-2xl bg-[#16161b] p-3.5 my-2.5 font-mono text-xs text-[#bbf451] overflow-x-auto border border-white/5">
+        <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-mono text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border border-[var(--border-subtle)]">
           <code>${this.escapeHtml(codeBlockContent.join('\n'))}</code>
         </pre>
       `);
