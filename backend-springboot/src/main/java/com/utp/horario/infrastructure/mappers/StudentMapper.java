@@ -22,6 +22,7 @@ public class StudentMapper {
                 .socialLink(entity.getSocialLink())
                 .campusLocation(entity.getCampusLocation())
                 .bio(entity.getBio())
+                .role(entity.getRole())
                 .build();
     }
 
@@ -40,6 +41,7 @@ public class StudentMapper {
                 .socialLink(domain.getSocialLink())
                 .campusLocation(domain.getCampusLocation())
                 .bio(domain.getBio())
+                .role(domain.getRole())
                 .build();
     }
 }

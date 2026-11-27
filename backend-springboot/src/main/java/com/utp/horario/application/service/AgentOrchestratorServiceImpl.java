@@ -43,6 +43,9 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     private final ObjectMapper objectMapper;
     private final AcademicToolDispatcher toolDispatcher;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OpenRouterKeyPoolService keyPoolService;
+
     @Value("${app.openrouter.api-url:https://openrouter.ai/api/v1/chat/completions}")
     private String openRouterApiUrl;
 
@@ -100,6 +103,18 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     }
 
     // ─── Key pool ──────────────────────────────────────────────────────────────
+
+    private List<OpenRouterKeyPoolService.ResolvedKey> resolveExecutableKeys() {
+        if (keyPoolService != null) {
+            List<OpenRouterKeyPoolService.ResolvedKey> managed = keyPoolService.getOrderedExecutableKeys();
+            if (!managed.isEmpty()) {
+                return managed;
+            }
+        }
+        return getOrderedKeyPool().stream()
+                .map(k -> new OpenRouterKeyPoolService.ResolvedKey(null, k, false))
+                .toList();
+    }
 
     private List<String> getOrderedKeyPool() {
         List<String> pool = new ArrayList<>();
@@ -339,14 +354,15 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
             Consumer<String> onToken,
             Consumer<Map<String, Object>> onToolEvent) throws Exception {
 
-        List<String> keyPool = getOrderedKeyPool();
+        List<OpenRouterKeyPoolService.ResolvedKey> keyPool = resolveExecutableKeys();
         if (keyPool.isEmpty()) throw new IllegalStateException("No se encontraron claves de OpenRouter.");
 
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         String jsonBody = objectMapper.writeValueAsString(payload);
 
         Exception lastEx = null;
-        for (String key : keyPool) {
+        for (OpenRouterKeyPoolService.ResolvedKey rk : keyPool) {
+            String key = rk.plainKey();
             try {
                 HttpRequest request = HttpRequest.newBuilder()
                         .uri(URI.create(openRouterApiUrl))
@@ -364,11 +380,17 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                 if (resp.statusCode() == 429 || resp.statusCode() == 401
                         || resp.statusCode() == 402 || resp.statusCode() == 403) {
                     log.warn("[AgentOrchestrator] OpenRouter key falló con status {}. Rotando...", resp.statusCode());
+                    if (keyPoolService != null) {
+                        keyPoolService.recordRotation(rk, resp.statusCode());
+                    }
                     resp.body().close();
                     continue;
                 }
                 if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
                     throw new RuntimeException("OpenRouter HTTP " + resp.statusCode());
+                }
+                if (keyPoolService != null) {
+                    keyPoolService.recordSuccess(rk);
                 }
 
                 // Acumuladores para tool_calls
@@ -740,13 +762,14 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     }
 
     private JsonNode callOpenRouterWithFailover(Map<String, Object> body) throws Exception {
-        List<String> keyPool = getOrderedKeyPool();
+        List<OpenRouterKeyPoolService.ResolvedKey> keyPool = resolveExecutableKeys();
         if (keyPool.isEmpty()) throw new IllegalStateException("No se encontraron claves de OpenRouter configuradas.");
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         String jsonBody = objectMapper.writeValueAsString(body);
         Exception lastException = null;
         for (int i = 0; i < keyPool.size(); i++) {
-            String key = keyPool.get(i);
+            OpenRouterKeyPoolService.ResolvedKey rk = keyPool.get(i);
+            String key = rk.plainKey();
             try {
                 HttpRequest request = HttpRequest.newBuilder()
                         .uri(URI.create(openRouterApiUrl))
@@ -758,10 +781,18 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                         .build();
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() >= 200 && response.statusCode() < 300) return objectMapper.readTree(response.body());
+                if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                    if (keyPoolService != null) {
+                        keyPoolService.recordSuccess(rk);
+                    }
+                    return objectMapper.readTree(response.body());
+                }
                 if (response.statusCode() == 429 || response.statusCode() == 401
                         || response.statusCode() == 402 || response.statusCode() == 403) {
                     log.warn("[AgentOrchestrator] OpenRouter key #{} falló con status {}. Rotando...", i + 1, response.statusCode());
+                    if (keyPoolService != null) {
+                        keyPoolService.recordRotation(rk, response.statusCode());
+                    }
                     lastException = new RuntimeException("HTTP " + response.statusCode() + ": " + response.body());
                     continue;
                 }

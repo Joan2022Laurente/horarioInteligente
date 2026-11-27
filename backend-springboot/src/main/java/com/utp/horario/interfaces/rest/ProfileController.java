@@ -35,6 +35,9 @@ public class ProfileController {
     @Autowired(required = false)
     private IUtpPortalGateway utpPortalGateway;
 
+    @Autowired(required = false)
+    private com.utp.horario.infrastructure.security.AdminAccessService adminAccessService;
+
     @Operation(summary = "Obtener el perfil del estudiante autenticado")
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<StudentProfile>> getMyProfile(
@@ -51,6 +54,9 @@ public class ProfileController {
                 profile = studentRepository.save(profile);
                 log.info("[ProfileController] Ciclo relativo sincronizado desde UTP Portal para {}: Ciclo {}", studentId, realCycle.get());
             }
+        }
+        if (adminAccessService != null) {
+            profile.setRole(adminAccessService.resolveEffectiveRole(profile));
         }
         return ResponseEntity.ok(ApiResponse.ok(profile));
     }

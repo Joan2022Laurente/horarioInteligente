@@ -39,6 +39,9 @@ import java.util.UUID;
 @Component
 public class OpenRouterGatewayAdapter implements ILlmGateway {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.utp.horario.application.service.OpenRouterKeyPoolService keyPoolService;
+
     @Value("${app.openrouter.api-url:https://openrouter.ai/api/v1/chat/completions}")
     private String apiUrl;
 
@@ -78,6 +81,15 @@ public class OpenRouterGatewayAdapter implements ILlmGateway {
      * Cero llaves hardcodeadas en cÃ³digo fuente.
      */
     private List<String> getOrderedKeyPool() {
+        if (keyPoolService != null) {
+            List<com.utp.horario.application.service.OpenRouterKeyPoolService.ResolvedKey> managed =
+                    keyPoolService.getOrderedExecutableKeys();
+            if (!managed.isEmpty()) {
+                return managed.stream()
+                        .map(com.utp.horario.application.service.OpenRouterKeyPoolService.ResolvedKey::plainKey)
+                        .toList();
+            }
+        }
         List<String> pool = new ArrayList<>();
 
         // 1. Prioridad 1: Claves individuales numeradas (2, 3, 4, 5) desde entorno o properties

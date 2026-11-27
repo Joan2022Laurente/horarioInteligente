@@ -49,6 +49,7 @@ public class StudentProfile {
     private String campusLocation;
 
     private String bio;
+    private String role;
 
     // Patrón Builder del Agregado con validaciones de invariantes de negocio (Estándar UTP)
     public static class Builder {
@@ -139,6 +140,11 @@ public class StudentProfile {
 
         public Builder bio(String bio) {
             this.student.bio = bio;
+            return this;
+        }
+
+        public Builder role(String role) {
+            this.student.role = role;
             return this;
         }
 

@@ -61,6 +61,7 @@ export class HttpProfileRepository implements ProfileRepositoryPort {
       studentCode: code.value,
       fullName: raw.fullName || raw.name || '',
       email: raw.email || '',
+      role: raw.role?.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'STUDENT',
       career: raw.career ?? null,
       campus: raw.campus ?? null,
       currentCycle: typeof raw.currentCycle === 'number' ? raw.currentCycle : null,

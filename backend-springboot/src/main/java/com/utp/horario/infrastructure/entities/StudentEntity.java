@@ -40,5 +40,8 @@ public class StudentEntity {
 
     @jakarta.persistence.Column(name = "bio", length = 160)
     private String bio;
+
+    @jakarta.persistence.Column(name = "role", length = 20)
+    private String role;
 }
 

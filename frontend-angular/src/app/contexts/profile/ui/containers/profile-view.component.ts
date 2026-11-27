@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from
 import { LucideAngularModule } from 'lucide-angular';
 import { PROFILE_PROVIDERS } from '../../profile.providers';
 import { ProfileFacade } from '../../application/facades/profile.facade';
+import { AdminOpenRouterKeysCardComponent } from '../components/admin-openrouter-keys-card.component';
 import { AvatarUploadComponent } from '../components/avatar-upload.component';
 import { ContactFormComponent } from '../components/contact-form.component';
 import { McpLinkCardComponent } from '../components/mcp-link-card.component';
@@ -11,7 +12,14 @@ import { PROFILE_STYLES } from '../profile.styles';
 @Component({
   selector: 'app-profile-view',
   standalone: true,
-  imports: [LucideAngularModule, AvatarUploadComponent, ContactFormComponent, SessionCardComponent, McpLinkCardComponent],
+  imports: [
+    LucideAngularModule,
+    AvatarUploadComponent,
+    ContactFormComponent,
+    SessionCardComponent,
+    McpLinkCardComponent,
+    AdminOpenRouterKeysCardComponent,
+  ],
   providers: PROFILE_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [PROFILE_STYLES],
@@ -195,6 +203,10 @@ import { PROFILE_STYLES } from '../profile.styles';
             <app-profile-mcp-link-card (openGuide)="facade.openMcpGuide()" />
           </aside>
         </div>
+
+        @if (profile.role === 'ADMIN') {
+          <app-admin-openrouter-keys-card />
+        }
         }
       }
 
