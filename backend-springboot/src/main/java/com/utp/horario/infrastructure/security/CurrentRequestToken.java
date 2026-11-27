@@ -15,17 +15,42 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class CurrentRequestToken {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final ThreadLocal<String> ASYNC_TOKEN = new ThreadLocal<>();
 
-    /** Devuelve el JWT limpio de la request actual, o {@code null} si no hay una. */
+    /** Registra temporalmente el token Bearer para ejecuciones asíncronas fuera del hilo HTTP. */
+    public static void setAsyncToken(String token) {
+        if (token == null || token.isBlank()) {
+            ASYNC_TOKEN.remove();
+            return;
+        }
+        String cleaned = token.trim();
+        if (cleaned.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+            cleaned = cleaned.substring(BEARER_PREFIX.length()).trim();
+        }
+        if (cleaned.isBlank()) {
+            ASYNC_TOKEN.remove();
+        } else {
+            ASYNC_TOKEN.set(cleaned);
+        }
+    }
+
+    /** Limpia el token propagado al concluir la ejecución asíncrona. */
+    public static void clearAsyncToken() {
+        ASYNC_TOKEN.remove();
+    }
+
+    /** Devuelve el JWT limpio de la request actual (o hilo async vinculado), o {@code null} si no hay uno. */
     public String bearerToken() {
-        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs)) {
-            return null;
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            String header = attrs.getRequest().getHeader("Authorization");
+            if (header != null && header.trim().regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+                String token = header.trim().substring(BEARER_PREFIX.length()).trim();
+                if (!token.isBlank()) {
+                    return token;
+                }
+            }
         }
-        String header = attrs.getRequest().getHeader("Authorization");
-        if (header == null || !header.trim().regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
-            return null;
-        }
-        String token = header.trim().substring(BEARER_PREFIX.length()).trim();
-        return token.isBlank() ? null : token;
+        String async = ASYNC_TOKEN.get();
+        return (async != null && !async.isBlank()) ? async : null;
     }
 }

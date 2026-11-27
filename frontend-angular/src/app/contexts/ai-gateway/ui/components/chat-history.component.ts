@@ -96,7 +96,7 @@ export class ChatHistoryComponent {
 
   readonly initialSuggestions: readonly WelcomeSuggestion[] = [
     { prompt: '¿Qué clases me quedan hoy y en qué aula?', icon: 'clock' },
-    { prompt: '¿Qué temas tocan esta semana según el sílabo?', icon: 'book-open' },
+    { prompt: '¿Qué temas, materiales y tareas tengo esta semana en mis cursos?', icon: 'book-open' },
     { prompt: '¿Cuáles son mis próximas evaluaciones y porcentajes?', icon: 'clipboard-check' },
     { prompt: '¿Qué tareas o entregables tengo pendientes?', icon: 'list-checks' },
   ];

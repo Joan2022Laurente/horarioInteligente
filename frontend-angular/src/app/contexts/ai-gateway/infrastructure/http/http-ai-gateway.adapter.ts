@@ -3,9 +3,9 @@ import { Observable, map } from 'rxjs';
 import { AiAssistantService } from '@data/services/ai-assistant.service';
 import { getCachedCalendarData, getCachedStudentProfile, getAllCachedSyllabi } from '@data/syllabus/client-storage';
 import { StudentCode } from '../../../../kernel/index';
-import { AiGatewayPort, AiReply } from '../../domain/ports/ai-gateway.port';
+import { AiGatewayPort, AiHistoryTurn, AiReply, AiStreamEvent } from '../../domain/ports/ai-gateway.port';
 
-/** Adaptador sobre AiAssistantService con contexto real del estudiante. */
+/** Adaptador sobre AiAssistantService con contexto real del estudiante y streaming SSE. */
 @Injectable()
 export class HttpAiGateway implements AiGatewayPort {
   private readonly ai = inject(AiAssistantService);
@@ -22,6 +22,51 @@ export class HttpAiGateway implements AiGatewayPort {
         error: response.success ? null : response.error || response.message || 'La pasarela IA no devolvió respuesta.',
       })),
     );
+  }
+
+  stream(prompt: string, history: readonly AiHistoryTurn[], model?: string): Observable<AiStreamEvent> {
+    return new Observable<AiStreamEvent>((subscriber) => {
+      let aborted = false;
+      this.ai
+        .streamChat(
+          prompt,
+          (delta) => {
+            if (!aborted) subscriber.next({ type: 'delta', delta });
+          },
+          () => {
+            // los eventos estructurados se consumen en onActivity
+          },
+          undefined,
+          history.map((h) => ({ role: h.role, content: h.content })),
+          (activity) => {
+            if (!aborted) subscriber.next({ type: 'activity', activity });
+          },
+          model,
+        )
+        .then(() => {
+          if (!aborted) {
+            subscriber.next({ type: 'done' });
+            subscriber.complete();
+          }
+        })
+        .catch((err: unknown) => {
+          if (aborted) return;
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            subscriber.complete();
+            return;
+          }
+          subscriber.error(err);
+        });
+
+      return () => {
+        aborted = true;
+        this.ai.abortStream();
+      };
+    });
+  }
+
+  abortStream(): void {
+    this.ai.abortStream();
   }
 
   quota(code: StudentCode): Observable<number | null> {

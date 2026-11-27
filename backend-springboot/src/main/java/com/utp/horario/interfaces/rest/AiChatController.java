@@ -30,6 +30,7 @@ public class AiChatController {
     private final com.utp.horario.application.service.StudentSessionService studentSessionService;
     private final com.utp.horario.application.service.tool.AcademicToolService academicToolService;
     private final com.utp.horario.infrastructure.security.SecurityIdentityResolver securityIdentityResolver;
+    private final com.utp.horario.infrastructure.security.CurrentRequestToken currentRequestToken;
     private final com.utp.horario.application.service.AgentOrchestratorServiceImpl agentOrchestrator;
 
     @PostMapping("/chat")
@@ -66,11 +67,13 @@ public class AiChatController {
 
         String effectiveStudentCode = academicToolService.resolveEffectiveStudentCode(codeCandidate);
 
-        // Registrar el token del alumno para que la cadena de application pueda
-        // llamar a la API externa en las herramientas académicas
+        // Capturar token Bearer real (del cuerpo o header) para propagarlo al hilo SSE asíncrono
         String aiSessionToken = (tokenCandidate != null && !tokenCandidate.isBlank()) ? tokenCandidate : request.getToken();
+        if ((aiSessionToken == null || aiSessionToken.isBlank()) && currentRequestToken != null) {
+            aiSessionToken = currentRequestToken.bearerToken();
+        }
         studentSessionService.registerSessionToken(effectiveStudentCode, aiSessionToken);
-        return executeStreamEmitter(effectiveStudentCode, request.getMessage(), request.getModel(), request.getHistory());
+        return executeStreamEmitter(effectiveStudentCode, request.getMessage(), request.getModel(), request.getHistory(), aiSessionToken);
     }
 
     @GetMapping(value = "/chat/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -78,14 +81,16 @@ public class AiChatController {
             @CurrentStudent(required = false) String studentId,
             @org.springframework.web.bind.annotation.RequestParam String message) {
         String effectiveStudentCode = academicToolService.resolveEffectiveStudentCode(studentId);
-        return executeStreamEmitter(effectiveStudentCode, message, null, null);
+        String requestToken = currentRequestToken != null ? currentRequestToken.bearerToken() : null;
+        return executeStreamEmitter(effectiveStudentCode, message, null, null, requestToken);
     }
 
     private org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter executeStreamEmitter(
             String effectiveStudentCode,
             String message,
             String model,
-            java.util.List<java.util.Map<String, String>> history) {
+            java.util.List<java.util.Map<String, String>> history,
+            String bearerToken) {
         var emitter = new org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter(120000L);
 
         // Modelo efectivo que atenderá la petición: se expone al cliente para que quede
@@ -104,50 +109,55 @@ public class AiChatController {
         });
         emitter.onError(e -> log.info("[AiChatController] â„¹ï¸ ConexiÃ³n SSE cerrada por cliente"));
 
-        java.util.concurrent.CompletableFuture.runAsync(() ->
-            aiAssistantService.streamProcessUserQuery(
-                effectiveStudentCode,
-                message,
-                model,
-                history,
-                // onToken: emitir cada token conforme llega de OpenRouter
-                token -> {
-                    try {
-                        String payload = objectMapper.writeValueAsString(java.util.Map.of("delta", token));
-                        emitter.send("event: delta\ndata: " + payload + "\n\n");
-                    } catch (Exception ex) {
-                        log.debug("[AiChatController] Token drop (cliente desconectado): {}", ex.getMessage());
-                    }
-                },
-                // onToolEvent: emitir actividad enriquecida y evento tool sanitizado
-                toolEvt -> {
-                    try {
-                        String payload = objectMapper.writeValueAsString(toolEvt);
-                        emitter.send("event: activity\ndata: " + payload + "\n\n");
-                        if (toolEvt != null && toolEvt.containsKey("tool")) {
-                            String legacyPayload = objectMapper.writeValueAsString(java.util.Map.of("name", toolEvt.get("tool")));
-                            emitter.send("event: tool\ndata: " + legacyPayload + "\n\n");
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            com.utp.horario.infrastructure.security.CurrentRequestToken.setAsyncToken(bearerToken);
+            try {
+                aiAssistantService.streamProcessUserQuery(
+                    effectiveStudentCode,
+                    message,
+                    model,
+                    history,
+                    // onToken: emitir cada token conforme llega de OpenRouter
+                    token -> {
+                        try {
+                            String payload = objectMapper.writeValueAsString(java.util.Map.of("delta", token));
+                            emitter.send("event: delta\ndata: " + payload + "\n\n");
+                        } catch (Exception ex) {
+                            log.debug("[AiChatController] Token drop (cliente desconectado): {}", ex.getMessage());
                         }
-                    } catch (Exception ex) {
-                        log.debug("[AiChatController] Tool event drop: {}", ex.getMessage());
+                    },
+                    // onToolEvent: emitir actividad enriquecida y evento tool sanitizado
+                    toolEvt -> {
+                        try {
+                            String payload = objectMapper.writeValueAsString(toolEvt);
+                            emitter.send("event: activity\ndata: " + payload + "\n\n");
+                            if (toolEvt != null && toolEvt.containsKey("tool")) {
+                                String legacyPayload = objectMapper.writeValueAsString(java.util.Map.of("name", toolEvt.get("tool")));
+                                emitter.send("event: tool\ndata: " + legacyPayload + "\n\n");
+                            }
+                        } catch (Exception ex) {
+                            log.debug("[AiChatController] Tool event drop: {}", ex.getMessage());
+                        }
+                    },
+                    // onDone
+                    () -> {
+                        try {
+                            emitter.send("event: done\ndata: [DONE]\n\n");
+                            emitter.complete();
+                        } catch (Exception ex) {
+                            log.debug("[AiChatController] Done drop: {}", ex.getMessage());
+                        }
+                    },
+                    // onError
+                    err -> {
+                        log.error("[AiChatController] Error en stream: {}", err.getMessage(), err);
+                        emitter.completeWithError(err);
                     }
-                },
-                // onDone
-                () -> {
-                    try {
-                        emitter.send("event: done\ndata: [DONE]\n\n");
-                        emitter.complete();
-                    } catch (Exception ex) {
-                        log.debug("[AiChatController] Done drop: {}", ex.getMessage());
-                    }
-                },
-                // onError
-                err -> {
-                    log.error("[AiChatController] Error en stream: {}", err.getMessage(), err);
-                    emitter.completeWithError(err);
-                }
-            )
-        );
+                );
+            } finally {
+                com.utp.horario.infrastructure.security.CurrentRequestToken.clearAsyncToken();
+            }
+        });
 
         return emitter;
     }

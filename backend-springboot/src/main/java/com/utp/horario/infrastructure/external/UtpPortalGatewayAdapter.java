@@ -415,7 +415,7 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
                 + "/weeks/" + weekNumber + "/context";
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(gatewayBaseUrl + path))
-                .timeout(Duration.ofSeconds(30))
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json")
                 .header("Authorization", bearer(token))
                 .GET()

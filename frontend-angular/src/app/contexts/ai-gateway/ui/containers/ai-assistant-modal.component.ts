@@ -1,4 +1,4 @@
-﻿import {
+import {
   AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
@@ -150,7 +150,7 @@ import { CHAT_HOST_CONTENTS } from '../ai-chat.styles';
             <app-ai-chat-input
               [value]="facade.input()"
               [loading]="facade.loading()"
-              (change)="facade.setInput($event)"
+              (valueChange)="facade.setInput($event)"
               (send)="onSubmit($event)" />
           </div>
         </div>

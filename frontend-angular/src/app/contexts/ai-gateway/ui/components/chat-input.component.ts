@@ -17,7 +17,7 @@ import { CHAT_HOST_BLOCK } from '../ai-chat.styles';
           type="text"
           class="chat-input-field"
           [value]="value()"
-          (input)="change.emit(field.value)"
+          (input)="valueChange.emit(field.value)"
           placeholder="Pregunta sobre tu sílabo, horarios o tareas…"
           enterkeyhint="send"
           autocomplete="off"
@@ -47,7 +47,7 @@ export class ChatInputComponent {
 
   readonly value = input('');
   readonly loading = input(false);
-  readonly change = output<string>();
+  readonly valueChange = output<string>();
   readonly send = output<Event>();
 
   /** Enfoca el campo sin arrastrar el scroll del contenedor. */

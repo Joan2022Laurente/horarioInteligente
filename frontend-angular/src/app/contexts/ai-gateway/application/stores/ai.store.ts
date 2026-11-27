@@ -11,7 +11,7 @@ export class AiStore {
   readonly quota = signal<number | null>(null);
   readonly expanded = signal(false);
   readonly contextOpen = signal(false);
-  readonly model = signal('gpt-4o');
+  readonly model = signal('');
   readonly error = signal<string | null>(null);
   readonly lastPrompt = signal('');
 }

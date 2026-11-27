@@ -80,9 +80,10 @@ export class AiAssistantService {
     message: string,
     onDelta: (word: string) => void,
     onTool: (toolName: string) => void,
-    onToolResult?: (toolResult: any) => void,
+    onToolResult?: (toolResult: unknown) => void,
     history?: { role: string; content: string }[],
-    onActivity?: (activity: AgentActivity) => void
+    onActivity?: (activity: AgentActivity) => void,
+    model?: string
   ): Promise<void> {
     this.isThinkingSignal.set(true);
     const abortController = new AbortController();
@@ -120,12 +121,16 @@ export class AiAssistantService {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const body = JSON.stringify({
+      const bodyPayload: Record<string, unknown> = {
         message,
         studentCode,
         token,
         history: history || []
-      });
+      };
+      if (model && model.trim()) {
+        bodyPayload['model'] = model.trim();
+      }
+      const body = JSON.stringify(bodyPayload);
 
       const response = await fetch(url, {
         method: 'POST',

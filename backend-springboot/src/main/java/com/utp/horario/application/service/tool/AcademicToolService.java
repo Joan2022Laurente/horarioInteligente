@@ -1460,7 +1460,7 @@ public class AcademicToolService {
             );
         }
 
-        // 3. Invocar pasarela
+        // 3. Invocar pasarela y sincronizar con el sílabo oficial mandatorio si la pasarela no lo incluyó
         String token = resolveStudentToken(code);
         if (utpPortalGateway == null) {
             return new WeekAcademicContextResult(
@@ -1477,7 +1477,8 @@ public class AcademicToolService {
                         "No se encontró información para la semana " + weekNumber + " en la sección oficial del curso."
                 );
             }
-            return parseWeekAcademicContext(code, targetCourseCode, targetCourseName, contextNode);
+            WeekAcademicContextResult parsed = parseWeekAcademicContext(code, targetCourseCode, targetCourseName, contextNode);
+            return enrichWeekContextWithMandatorySyllabus(code, targetCourseCode, weekNumber, parsed);
         } catch (Exception ex) {
             log.error("[AcademicTool] Error consultando contexto semanal {} en sección {}: {}",
                     weekNumber, resolvedSectionId, ex.getMessage(), ex);
@@ -1486,6 +1487,54 @@ public class AcademicToolService {
                     "Error al obtener el contexto semanal desde la pasarela UTP: " + ex.getMessage()
             );
         }
+    }
+
+    /**
+     * Garantiza la sincronización con el sílabo oficial mandatorio de la semana lectiva
+     * (tema oficial, unidad, logros y evaluaciones) en caso la pasarela no lo haya hidratado.
+     */
+    private WeekAcademicContextResult enrichWeekContextWithMandatorySyllabus(
+            String studentCode, String courseCode, int weekNumber, WeekAcademicContextResult parsed) {
+        if (parsed == null) return null;
+        boolean hasOfficialTopic = parsed.syllabus() != null
+                && parsed.syllabus().topic() != null
+                && !parsed.syllabus().topic().isBlank();
+        if (hasOfficialTopic) {
+            return parsed;
+        }
+        try {
+            SyllabusDetailsResult official = getSyllabusDetails(studentCode, courseCode, weekNumber);
+            if (official != null && ((official.weeklySchedule() != null && !official.weeklySchedule().isEmpty())
+                    || (official.evaluations() != null && !official.evaluations().isEmpty()))) {
+                WeeklySessionDto session = (official.weeklySchedule() != null && !official.weeklySchedule().isEmpty())
+                        ? official.weeklySchedule().get(0) : null;
+                EvaluationSummaryDto eval = (official.evaluations() != null && !official.evaluations().isEmpty())
+                        ? official.evaluations().get(0) : null;
+                WeekEvaluationDto evalDto = eval != null
+                        ? new WeekEvaluationDto(eval.evaluationType(), eval.description(), eval.weightPercent())
+                        : (parsed.syllabus() != null ? parsed.syllabus().evaluation() : null);
+
+                WeekSyllabusContextDto mergedSyllabus = new WeekSyllabusContextDto(
+                        session != null && session.unit() != null ? session.unit()
+                                : (parsed.syllabus() != null ? parsed.syllabus().unit() : ""),
+                        session != null && session.topics() != null ? session.topics()
+                                : (parsed.syllabus() != null ? parsed.syllabus().topic() : ""),
+                        official.learningGoal() != null ? official.learningGoal()
+                                : (parsed.syllabus() != null ? parsed.syllabus().learningAchievement() : ""),
+                        session != null && session.activities() != null ? session.activities()
+                                : (parsed.syllabus() != null ? parsed.syllabus().activities() : ""),
+                        evalDto
+                );
+                return new WeekAcademicContextResult(
+                        parsed.studentCode(), parsed.courseCode(), parsed.courseName(), parsed.sectionId(),
+                        parsed.weekNumber(), mergedSyllabus, parsed.teacherTopics(), parsed.tasks(),
+                        parsed.completeness(), parsed.provenance(), parsed.message()
+                );
+            }
+        } catch (Exception e) {
+            log.debug("[AcademicTool] No se pudo hidratar sílabo semanal desde fallback local para {}: {}", courseCode, e.getMessage());
+        }
+        return parsed;
     }
 
     public MaterialTextExtractionResult readMaterialText(String studentCode, String courseQuery,
@@ -1559,7 +1608,7 @@ public class AcademicToolService {
             );
         }
 
-        // 3. Resolver materialId
+        // 3. Resolver materialId en el currículo (soporta id/materialId y título; si no aparece, la pasarela busca también en adjuntos de tareas)
         String targetMaterialId = cleanMaterialQuery;
         try {
             com.fasterxml.jackson.databind.JsonNode curriculumNode = utpPortalGateway.fetchSectionCurriculum(token, resolvedSectionId);
@@ -1595,7 +1644,8 @@ public class AcademicToolService {
     private String findMaterialIdInCurriculum(com.fasterxml.jackson.databind.JsonNode curriculumNode, String query) {
         if (curriculumNode == null) return null;
         String normQuery = normalizeTerm(query);
-        com.fasterxml.jackson.databind.JsonNode units = curriculumNode.path("units");
+        com.fasterxml.jackson.databind.JsonNode units = curriculumNode.has("units")
+                ? curriculumNode.path("units") : curriculumNode.path("unities");
         if (units.isArray()) {
             for (com.fasterxml.jackson.databind.JsonNode unit : units) {
                 com.fasterxml.jackson.databind.JsonNode weeks = unit.path("weeks");
@@ -1607,13 +1657,15 @@ public class AcademicToolService {
                                 com.fasterxml.jackson.databind.JsonNode materials = topic.path("materials");
                                 if (materials.isArray()) {
                                     for (com.fasterxml.jackson.databind.JsonNode mat : materials) {
-                                        String mId = mat.path("materialId").asText("");
+                                        String mId = mat.hasNonNull("id") ? mat.path("id").asText("")
+                                                : mat.path("materialId").asText("");
                                         String title = mat.path("title").asText("");
-                                        if (mId.equalsIgnoreCase(query)) {
+                                        if (!mId.isBlank() && mId.equalsIgnoreCase(query)) {
                                             return mId;
                                         }
                                         String normTitle = normalizeTerm(title);
-                                        if (!normQuery.isBlank() && (normTitle.contains(normQuery) || normQuery.contains(normTitle))) {
+                                        if (!mId.isBlank() && !normQuery.isBlank()
+                                                && (normTitle.contains(normQuery) || normQuery.contains(normTitle))) {
                                             return mId;
                                         }
                                     }
@@ -1632,7 +1684,7 @@ public class AcademicToolService {
         String sectionId = root.path("sectionId").asText("");
         Integer weekNum = root.hasNonNull("weekNumber") ? root.path("weekNumber").asInt() : null;
 
-        // Syllabus
+        // Syllabus (compatible con contrato canónico WeekSyllabusContext y alias legacy)
         WeekSyllabusContextDto syllabusDto = null;
         com.fasterxml.jackson.databind.JsonNode sylNode = root.path("syllabus");
         if (sylNode.isObject()) {
@@ -1644,31 +1696,47 @@ public class AcademicToolService {
                         evalNode.path("description").asText(""),
                         evalNode.hasNonNull("weightPercent") ? evalNode.path("weightPercent").asInt() : null
                 );
+            } else if (sylNode.path("scheduledEvaluations").isArray() && !sylNode.path("scheduledEvaluations").isEmpty()) {
+                com.fasterxml.jackson.databind.JsonNode firstEv = sylNode.path("scheduledEvaluations").get(0);
+                evalDto = new WeekEvaluationDto(
+                        firstEv.path("type").asText(""),
+                        firstEv.path("description").asText(""),
+                        firstEv.hasNonNull("weightPercent") ? firstEv.path("weightPercent").asInt() : null
+                );
             }
+            String unit = sylNode.hasNonNull("unitTitle") ? sylNode.path("unitTitle").asText("") : sylNode.path("unit").asText("");
+            String goal = sylNode.hasNonNull("learningGoal") ? sylNode.path("learningGoal").asText("") : sylNode.path("learningAchievement").asText("");
             syllabusDto = new WeekSyllabusContextDto(
-                    sylNode.path("unit").asText(""),
+                    unit,
                     sylNode.path("topic").asText(""),
-                    sylNode.path("learningAchievement").asText(""),
+                    goal,
                     sylNode.path("activities").asText(""),
                     evalDto
             );
         }
 
-        // Teacher Topics
+        // Classroom / Teacher Topics (compatible con `classroomTopics` oficial y `teacherTopics` legacy)
         List<TeacherTopicDto> teacherTopics = new ArrayList<>();
-        com.fasterxml.jackson.databind.JsonNode topicsNode = root.path("teacherTopics");
+        com.fasterxml.jackson.databind.JsonNode topicsNode = root.has("classroomTopics") && root.path("classroomTopics").isArray()
+                ? root.path("classroomTopics") : root.path("teacherTopics");
         if (topicsNode.isArray()) {
             for (com.fasterxml.jackson.databind.JsonNode tNode : topicsNode) {
                 List<MaterialSummaryDto> materials = new ArrayList<>();
                 com.fasterxml.jackson.databind.JsonNode matsNode = tNode.path("materials");
                 if (matsNode.isArray()) {
                     for (com.fasterxml.jackson.databind.JsonNode mNode : matsNode) {
+                        String matId = mNode.hasNonNull("id") ? mNode.path("id").asText("") : mNode.path("materialId").asText("");
+                        String matType = mNode.path("type").asText("");
+                        String matUrl = mNode.path("url").asText("");
+                        boolean textAvail = mNode.hasNonNull("textAvailable")
+                                ? mNode.path("textAvailable").asBoolean(false)
+                                : isMaterialTextExtractable(matType, matUrl);
                         materials.add(new MaterialSummaryDto(
-                                mNode.path("materialId").asText(""),
-                                mNode.path("type").asText(""),
+                                matId,
+                                matType,
                                 mNode.path("title").asText(""),
-                                mNode.path("url").asText(""),
-                                mNode.path("textAvailable").asBoolean(false)
+                                matUrl,
+                                textAvail
                         ));
                     }
                 }
@@ -1680,13 +1748,14 @@ public class AcademicToolService {
             }
         }
 
-        // Tasks
+        // Tasks (compatible con TaskSpecification oficial de api-externa-utp y alias legacy)
         List<WeekTaskSummaryDto> tasks = new ArrayList<>();
         com.fasterxml.jackson.databind.JsonNode tasksNode = root.path("tasks");
         if (tasksNode.isArray()) {
             for (com.fasterxml.jackson.databind.JsonNode taskNode : tasksNode) {
                 List<RubricCriterionDto> criteria = new ArrayList<>();
-                com.fasterxml.jackson.databind.JsonNode rubricNode = taskNode.path("rubric");
+                com.fasterxml.jackson.databind.JsonNode rubricNode = taskNode.has("gradingRubric") && taskNode.path("gradingRubric").isArray()
+                        ? taskNode.path("gradingRubric") : taskNode.path("rubric");
                 if (rubricNode.isArray()) {
                     for (com.fasterxml.jackson.databind.JsonNode cNode : rubricNode) {
                         criteria.add(parseRubricCriterion(cNode));
@@ -1705,10 +1774,22 @@ public class AcademicToolService {
                         ));
                     }
                 }
+                String tId = taskNode.hasNonNull("id") ? taskNode.path("id").asText("") : taskNode.path("taskId").asText("");
+                Integer tWeek = taskNode.hasNonNull("weekNumber") ? taskNode.path("weekNumber").asInt() : weekNum;
+                String tDesc = taskNode.hasNonNull("descriptionMarkdown") ? taskNode.path("descriptionMarkdown").asText(null) : null;
+                String tDeliv = taskNode.hasNonNull("deliverablesMarkdown") ? taskNode.path("deliverablesMarkdown").asText("") : taskNode.path("deliverables").asText("");
+                String tDue = taskNode.hasNonNull("dueAt") ? taskNode.path("dueAt").asText(null) : taskNode.path("availableUntil").asText(null);
+                String tStatus = taskNode.hasNonNull("homeworkStatus") ? taskNode.path("homeworkStatus").asText(null) : null;
+                String tEvalSys = taskNode.hasNonNull("evaluationSystem") ? taskNode.path("evaluationSystem").asText(null) : null;
                 tasks.add(new WeekTaskSummaryDto(
-                        taskNode.path("taskId").asText(""),
+                        tId,
                         taskNode.path("title").asText(""),
-                        taskNode.path("deliverables").asText(""),
+                        tWeek,
+                        tDesc,
+                        tDeliv,
+                        tDue,
+                        tStatus,
+                        tEvalSys,
                         taskNode.hasNonNull("rubricAvailable") ? taskNode.path("rubricAvailable").asBoolean() : !criteria.isEmpty(),
                         criteria,
                         attachments
@@ -1724,9 +1805,10 @@ public class AcademicToolService {
             com.fasterxml.jackson.databind.JsonNode gapsNode = compNode.path("gaps");
             if (gapsNode.isArray()) {
                 for (com.fasterxml.jackson.databind.JsonNode gNode : gapsNode) {
+                    String refVal = gNode.hasNonNull("ref") ? gNode.path("ref").asText("") : gNode.path("reference").asText("");
                     gaps.add(new ContextGapDto(
                             gNode.path("source").asText(""),
-                            gNode.path("reference").asText(""),
+                            refVal,
                             gNode.path("reason").asText("")
                     ));
                 }
@@ -1741,9 +1823,10 @@ public class AcademicToolService {
         ContextProvenanceDto provenance = null;
         com.fasterxml.jackson.databind.JsonNode provNode = root.path("provenance");
         if (provNode.isObject()) {
+            String treeSrc = provNode.hasNonNull("classroomSource") ? provNode.path("classroomSource").asText("") : provNode.path("treeSource").asText("");
             provenance = new ContextProvenanceDto(
                     provNode.path("syllabusSource").asText(""),
-                    provNode.path("treeSource").asText(""),
+                    treeSrc,
                     provNode.path("fetchedAt").asText("")
             );
         }
@@ -1754,21 +1837,58 @@ public class AcademicToolService {
         );
     }
 
+    private static boolean isMaterialTextExtractable(String type, String url) {
+        String t = type != null ? type.toUpperCase() : "";
+        String u = url != null ? url.toLowerCase() : "";
+        return t.contains("PDF") || t.contains("DOCX") || t.contains("PPTX") || t.contains("WORD")
+                || t.contains("DOCUMENT") || t.contains("FILE") || t.contains("TEXT")
+                || u.endsWith(".pdf") || u.endsWith(".docx") || u.endsWith(".pptx") || u.endsWith(".txt") || u.endsWith(".md");
+    }
+
     private MaterialTextExtractionResult parseMaterialTextExtraction(String studentCode, String courseCode, String courseName,
                                                                     String sectionId, com.fasterxml.jackson.databind.JsonNode root) {
+        String matId = root.path("materialId").asText("");
+        String fileName = root.hasNonNull("title") ? root.path("title").asText("") : root.path("fileName").asText("");
+        String url = root.path("url").asText("");
+        String contentType = root.path("contentType").asText("");
+        if (contentType.isBlank() && !url.isBlank()) {
+            String lower = url.toLowerCase();
+            if (lower.contains(".pdf")) contentType = "application/pdf";
+            else if (lower.contains(".docx")) contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            else if (lower.contains(".pptx")) contentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+        }
+
+        String pagesStr;
+        Integer totalPages = root.hasNonNull("totalPages") ? root.path("totalPages").asInt() : null;
+        com.fasterxml.jackson.databind.JsonNode pagesNode = root.path("pagesExtracted");
+        if (pagesNode.isArray()) {
+            List<String> nums = new ArrayList<>();
+            for (com.fasterxml.jackson.databind.JsonNode p : pagesNode) {
+                nums.add(p.asText());
+            }
+            pagesStr = String.join(", ", nums);
+            if (totalPages == null && !nums.isEmpty()) {
+                totalPages = nums.size();
+            }
+        } else {
+            pagesStr = pagesNode.asText("");
+        }
+
+        Integer totalChars = root.hasNonNull("totalLength") ? root.path("totalLength").asInt()
+                : (root.hasNonNull("totalChars") ? root.path("totalChars").asInt() : null);
+        String markdown = root.hasNonNull("contentMarkdown") ? root.path("contentMarkdown").asText("")
+                : root.path("markdownText").asText("");
+        boolean truncated = root.hasNonNull("truncated")
+                ? root.path("truncated").asBoolean(false)
+                : markdown.contains("Contenido truncado");
+        String quality = root.hasNonNull("quality") ? root.path("quality").asText("HIGH")
+                : root.path("extractionQuality").asText("GOOD");
+        String warning = root.hasNonNull("warning") ? root.path("warning").asText() : null;
+
         return new MaterialTextExtractionResult(
                 studentCode, courseCode, courseName, sectionId,
-                root.path("materialId").asText(""),
-                root.path("fileName").asText(""),
-                root.path("contentType").asText(""),
-                root.hasNonNull("totalPages") ? root.path("totalPages").asInt() : null,
-                root.path("pagesExtracted").asText(""),
-                root.hasNonNull("totalChars") ? root.path("totalChars").asInt() : null,
-                root.path("truncated").asBoolean(false),
-                root.path("markdownText").asText(""),
-                root.path("extractionQuality").asText("GOOD"),
-                root.hasNonNull("warning") ? root.path("warning").asText() : null,
-                null
+                matId, fileName, contentType, totalPages, pagesStr, totalChars,
+                truncated, markdown, quality, warning, null
         );
     }
 

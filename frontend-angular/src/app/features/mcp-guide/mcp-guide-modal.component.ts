@@ -1,4 +1,4 @@
-﻿import {
+import {
   ChangeDetectionStrategy,
   Component,
   HostListener,
@@ -27,14 +27,17 @@ const TOOLS: readonly McpTool[] = [
   { name: 'get_syllabus_details', description: 'Sílabo oficial: temas semanales, fórmulas y porcentajes.' },
   { name: 'get_upcoming_evaluations', description: 'Próximas evaluaciones: PC, APF, exámenes y semanas.' },
   { name: 'get_remaining_classes_today', description: 'Clases restantes de hoy enriquecidas con temas del sílabo.' },
-  { name: 'get_course_tasks_and_activities', description: 'Tareas y actividades de Canvas correlacionadas al sílabo.' },
+  { name: 'get_course_tasks_and_activities', description: 'Tareas, foros y actividades de UTP+ Class correlacionadas al sílabo.' },
+  { name: 'get_task_detail', description: 'Consigna completa, adjuntos, entregables y rúbrica detallada de una tarea.' },
+  { name: 'get_week_context', description: 'Dossier integral de la semana: sílabo oficial, materiales (PDF/DOCX/PPTX) y tareas.' },
+  { name: 'read_material_text', description: 'Extrae y lee el texto real en Markdown de materiales PDF, DOCX, PPTX o adjuntos.' },
   { name: 'search_marketplace', description: 'Tutorías 1 a 1 y recursos académicos entre compañeros.' },
 ];
 
 const PROMPTS: readonly string[] = [
-  '¿Qué aula me toca en mi siguiente clase de hoy?',
-  '¿Cuáles son los temas de la semana 15 de Desarrollo Web según el sílabo?',
-  '¿Qué evaluaciones tengo programadas para las próximas 2 semanas?',
+  '¿Qué materiales y tareas tengo en la semana 16 de Servicios Cloud según el sílabo?',
+  'Lee la guía o archivo Word de esta semana de Servicios Cloud y ayúdame a resolver la tarea.',
+  '¿Cuáles son los criterios de la rúbrica y qué evaluaciones tengo próximas?',
 ];
 
 @Component({

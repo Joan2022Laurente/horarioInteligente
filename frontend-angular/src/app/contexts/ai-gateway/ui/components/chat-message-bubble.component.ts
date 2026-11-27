@@ -17,6 +17,9 @@ const TOOL_MAP: Record<string, ToolBadge> = {
   get_enrolled_courses: { label: 'Cursos' },
   get_upcoming_evaluations: { label: 'Evaluaciones' },
   get_course_tasks_and_activities: { label: 'Tareas y Actividades' },
+  get_task_detail: { label: 'Consigna y Rúbrica' },
+  get_week_context: { label: 'Contexto Semanal' },
+  read_material_text: { label: 'Lectura de Material' },
   search_marketplace: { label: 'Marketplace' },
 };
 

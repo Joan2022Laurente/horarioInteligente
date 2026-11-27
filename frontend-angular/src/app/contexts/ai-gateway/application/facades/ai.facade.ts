@@ -1,18 +1,20 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { ChatMessage } from '@domain/models/utp.model';
+import { Subscription } from 'rxjs';
+import { AgentActivity, ChatMessage } from '@domain/models/utp.model';
 import { AI_GATEWAY, AI_IDENTITY, PERIOD_READER } from '../../ai-gateway.tokens';
-import { AiGatewayPort } from '../../domain/ports/ai-gateway.port';
+import { AiGatewayPort, AiHistoryTurn } from '../../domain/ports/ai-gateway.port';
 import { AiIdentityPort } from '../../domain/ports/identity.port';
 import { PeriodReaderPort } from '../../domain/ports/period-reader.port';
 import { AiStore } from '../stores/ai.store';
 
-/** Única API del copiloto. Identidad real obligatoria. */
+/** Única API del copiloto. Identidad real obligatoria con streaming SSE e historial. */
 @Injectable()
 export class AiFacade {
   private readonly store = inject(AiStore);
   private readonly gateway = inject(AI_GATEWAY) as AiGatewayPort;
   private readonly identity = inject(AI_IDENTITY) as AiIdentityPort;
   private readonly period = inject(PERIOD_READER) as PeriodReaderPort;
+  private activeSub: Subscription | null = null;
 
   readonly messages = this.store.messages.asReadonly();
   readonly input = this.store.input.asReadonly();
@@ -42,7 +44,11 @@ export class AiFacade {
     }
   }
 
-  close(): void { this.store.isOpen.set(false); }
+  close(): void {
+    this.cancelActiveStream();
+    this.store.isOpen.set(false);
+  }
+
   setInput(value: string): void { this.store.input.set(value); }
   setModel(value: string): void { this.store.model.set(value); }
   toggleExpanded(): void { this.store.expanded.update((value) => !value); }
@@ -53,6 +59,7 @@ export class AiFacade {
   }
 
   reset(): void {
+    this.cancelActiveStream();
     this.store.messages.set([]);
     this.store.lastPrompt.set('');
     this.store.error.set(null);
@@ -67,26 +74,111 @@ export class AiFacade {
       return;
     }
 
+    const history: AiHistoryTurn[] = this.store.messages()
+      .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0 && !m.isStreaming)
+      .slice(-8)
+      .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+
+    const userMsg = this.message('user', prompt);
+    const assistantId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-ai`;
+    const assistantPlaceholder: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+      timestamp: this.nowLabel(),
+      suggestedActions: [],
+      activities: [],
+      currentActivity: null,
+      isStreaming: true,
+    };
+
     this.store.lastPrompt.set(prompt);
-    this.store.messages.update((list) => [...list, this.message('user', prompt)]);
+    this.store.messages.update((list) => [...list, userMsg, assistantPlaceholder]);
     this.store.input.set('');
     this.store.loading.set(true);
     this.store.error.set(null);
 
-    this.gateway.send(prompt, code).subscribe({
-      next: (reply) => {
-        this.store.loading.set(false);
-        if (reply.error && !reply.content) {
-          this.store.error.set(reply.error);
-          return;
+    this.cancelActiveStream();
+    this.activeSub = this.gateway.stream(prompt, history, this.store.model() || undefined).subscribe({
+      next: (evt) => {
+        if (evt.type === 'delta' && evt.delta) {
+          this.updateAssistantMessage(assistantId, (prev) => ({
+            ...prev,
+            content: prev.content + evt.delta,
+          }));
+        } else if (evt.type === 'activity' && evt.activity) {
+          this.applyActivity(assistantId, evt.activity);
+        } else if (evt.type === 'done') {
+          this.finishAssistantStream(assistantId);
         }
-        this.store.messages.update((list) => [...list, this.message('assistant', reply.content, reply.suggestions)]);
       },
       error: () => {
         this.store.loading.set(false);
-        this.store.error.set('La pasarela IA no respondió. Inténtalo de nuevo.');
+        this.updateAssistantMessage(assistantId, (prev) => ({
+          ...prev,
+          currentActivity: null,
+          isStreaming: false,
+        }));
+        const currentContent = this.store.messages().find((m) => m.id === assistantId)?.content || '';
+        if (!currentContent.trim()) {
+          this.store.messages.update((list) => list.filter((m) => m.id !== assistantId));
+          this.store.error.set('La pasarela IA no respondió. Inténtalo de nuevo.');
+        }
+      },
+      complete: () => {
+        this.finishAssistantStream(assistantId);
       },
     });
+  }
+
+  private cancelActiveStream(): void {
+    this.activeSub?.unsubscribe();
+    this.activeSub = null;
+    this.gateway.abortStream();
+    this.store.loading.set(false);
+  }
+
+  private applyActivity(assistantId: string, act: AgentActivity): void {
+    this.updateAssistantMessage(assistantId, (prev) => {
+      const existing = prev.activities ? [...prev.activities] : [];
+      if (act.phase === 'start') {
+        return {
+          ...prev,
+          currentActivity: act,
+        };
+      }
+      const idx = existing.findIndex((item) => item.id === act.id);
+      if (idx >= 0) {
+        existing[idx] = act;
+      } else {
+        existing.push(act);
+      }
+      const nextCurrent = prev.currentActivity?.id === act.id ? null : prev.currentActivity;
+      return {
+        ...prev,
+        activities: existing,
+        currentActivity: nextCurrent,
+      };
+    });
+  }
+
+  private finishAssistantStream(assistantId: string): void {
+    this.store.loading.set(false);
+    this.updateAssistantMessage(assistantId, (prev) => ({
+      ...prev,
+      currentActivity: null,
+      isStreaming: false,
+    }));
+  }
+
+  private updateAssistantMessage(assistantId: string, updater: (prev: ChatMessage) => ChatMessage): void {
+    this.store.messages.update((list) =>
+      list.map((msg) => (msg.id === assistantId ? updater(msg) : msg)),
+    );
+  }
+
+  private nowLabel(): string {
+    return new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
   }
 
   private message(role: ChatMessage['role'], content: string, suggestions: readonly string[] = []): ChatMessage {
@@ -94,7 +186,7 @@ export class AiFacade {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       role,
       content,
-      timestamp: new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: this.nowLabel(),
       suggestedActions: [...suggestions],
     };
   }

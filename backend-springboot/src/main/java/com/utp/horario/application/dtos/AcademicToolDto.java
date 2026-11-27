@@ -352,11 +352,27 @@ public class AcademicToolDto {
     public record WeekTaskSummaryDto(
             String taskId,
             String title,
+            Integer weekNumber,
+            String descriptionMarkdown,
             String deliverables,
+            String dueAt,
+            String homeworkStatus,
+            String evaluationSystem,
             Boolean rubricAvailable,
             List<RubricCriterionDto> rubric,
             List<TaskAttachmentDto> attachments
-    ) {}
+    ) {
+        public WeekTaskSummaryDto(
+                String taskId,
+                String title,
+                String deliverables,
+                Boolean rubricAvailable,
+                List<RubricCriterionDto> rubric,
+                List<TaskAttachmentDto> attachments
+        ) {
+            this(taskId, title, null, null, deliverables, null, null, null, rubricAvailable, rubric, attachments);
+        }
+    }
 
     public record ContextGapDto(
             String source,

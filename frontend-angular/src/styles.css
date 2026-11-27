@@ -598,6 +598,10 @@ video {
   pointer-events: auto;
 }
 
+.collapse{
+  visibility: collapse;
+}
+
 .static{
   position: static;
 }
@@ -924,6 +928,10 @@ video {
 
 .inline-flex{
   display: inline-flex;
+}
+
+.table{
+  display: table;
 }
 
 .grid{
@@ -1324,6 +1332,10 @@ video {
 
 .shrink-0{
   flex-shrink: 0;
+}
+
+.border-collapse{
+  border-collapse: collapse;
 }
 
 .-translate-x-1\/2{
