@@ -15,15 +15,15 @@ export class HttpProfileRepository implements ProfileRepositoryPort {
   private readonly auth = inject(AuthService);
 
   read(): Observable<StudentProfileEntity | null> {
-    return this.profile.getMyProfile().pipe(map((res) => (res.success && res.data ? this.toEntity(res.data) : this.fromCache())));
+    return this.profile.getMyProfile().pipe(map((res) => (res.success && res.data ? this.toEntity(res.data) : null)));
   }
 
   update(draft: ProfileDraft): Observable<StudentProfileEntity | null> {
     return this.profile.updateMyProfile({
-      phoneWhatsapp: draft.phone || undefined,
-      socialLink: draft.socialLink || undefined,
-      campusLocation: draft.campusLocation || undefined,
-      bio: draft.bio || undefined,
+      phoneWhatsapp: draft.phone ?? '',
+      socialLink: draft.socialLink ?? '',
+      campusLocation: draft.campusLocation ?? '',
+      bio: draft.bio ?? '',
     }).pipe(map((res) => (res.success && res.data ? this.toEntity(res.data) : null)));
   }
 

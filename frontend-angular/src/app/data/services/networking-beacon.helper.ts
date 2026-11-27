@@ -1,4 +1,4 @@
-﻿import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { WritableSignal } from '@angular/core';
 import { Observable, of, throwError, map, catchError } from 'rxjs';
 import { ApiResponse } from '@domain/models/utp.model';
@@ -91,6 +91,7 @@ export function joinBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obse
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo unir a la mesa:', err?.message || err);
+        ctx.uiFeedback.error('No fue posible unirse a la mesa.', err?.error?.message || err?.message);
         return of(null);
       })
     );
@@ -114,6 +115,7 @@ export function leaveBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obs
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo abandonar la mesa:', err?.message || err);
+        ctx.uiFeedback.error('No fue posible abandonar la mesa.', err?.error?.message || err?.message);
         return of(null);
       })
     );

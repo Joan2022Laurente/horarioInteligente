@@ -73,10 +73,14 @@ export class MarketplaceMediaService {
     const thumbnailPath = `thumbnails/${baseId}_thumb.webp`;
 
     // 1. Subida paralela a Supabase Storage
-    await Promise.all([
-      this.uploadFileToStorage(originalPath, media.originalBlob),
-      this.uploadFileToStorage(thumbnailPath, media.thumbnailBlob)
-    ]);
+    try {
+      await Promise.all([
+        this.uploadFileToStorage(originalPath, media.originalBlob),
+        this.uploadFileToStorage(thumbnailPath, media.thumbnailBlob)
+      ]);
+    } catch {
+      throw new Error('No se pudo conectar al servidor de almacenamiento de imágenes. Usa "Usar enlace URL de imagen" para publicar.');
+    }
 
     const originalUrl = `${this.SUPABASE_URL}/storage/v1/object/public/${this.BUCKET}/${originalPath}`;
     const thumbnailUrl = `${this.SUPABASE_URL}/storage/v1/object/public/${this.BUCKET}/${thumbnailPath}`;

@@ -10,15 +10,19 @@ export class MarketplaceStore {
   readonly isPublishOpen = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly publishError = signal<string | null>(null);
+  readonly detailError = signal<string | null>(null);
   readonly contactChannel = signal<string | null>(null);
   readonly publishing = signal(false);
   readonly previewUrl = signal<string | null>(null);
   readonly uploading = signal(false);
+  readonly onlyMine = signal(false);
 
   readonly filtered = computed(() => {
     const filter = this.filter();
     const query = filter.query.trim().toLowerCase();
     let list = this.items();
+    if (this.onlyMine()) list = list.filter((item) => item.isMine);
     if (filter.category !== 'ALL') list = list.filter((item) => item.category === filter.category);
     if (filter.courseName !== 'ALL') list = list.filter((item) => item.courseCode?.value === filter.courseName || item.title.includes(filter.courseName));
     if (query) {

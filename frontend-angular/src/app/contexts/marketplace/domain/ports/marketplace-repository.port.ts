@@ -18,5 +18,5 @@ export interface MarketplaceRepositoryPort {
   }): Observable<Listing | null>;
   changeStatus(id: string, status: ListingStatus): Observable<Listing | null>;
   remove(id: string): Observable<boolean>;
-  contact(offer: Offer): Observable<{ teamsUrl: string | null; contactMethod: string | null }>;
+  contact(offer: Offer): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }>;
 }

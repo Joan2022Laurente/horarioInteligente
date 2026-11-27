@@ -33,7 +33,7 @@ export function buildMatchFromCandidate(
         end: firstWindow?.endTime ?? '00:00',
         durationMinutes: firstWindow ? 90 : 0,
         location: firstWindow
-          ? `${firstWindow.building || ''} â€¢ ${firstWindow.floor || ''}`.trim()
+          ? [firstWindow.building, firstWindow.floor].filter(Boolean).join(' · ') || candidate.campus
           : candidate.campus,
         isNow: false
       },

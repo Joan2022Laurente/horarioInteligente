@@ -46,4 +46,8 @@ public interface IUtpPortalGateway {
     com.fasterxml.jackson.databind.JsonNode fetchSectionCurriculum(String token, String sectionId);
     String fetchSyllabusMarkdown(String token, String courseCode);
     String exportCalendarIcs(String token, String period);
+
+    default java.util.Optional<Integer> fetchRelativeCycle(String token) {
+        return java.util.Optional.empty();
+    }
 }

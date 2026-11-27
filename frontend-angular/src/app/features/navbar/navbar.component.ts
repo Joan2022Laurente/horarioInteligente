@@ -86,7 +86,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
                 <span class="dock-ping-dot"></span>
               }
             </div>
-            <span class="dock-label">{{ tab.label }}</span>
+            <span class="dock-label">{{ tab.mobileLabel || tab.label }}</span>
           </button>
         }
 
@@ -120,11 +120,12 @@ export class NavbarComponent {
   @Output() openAiModal = new EventEmitter<void>();
   @Output() openSettings = new EventEmitter<void>();
 
-  navTabs: { id: NavigationTab; label: string; dot?: boolean }[] = [
+  navTabs: { id: NavigationTab; label: string; mobileLabel?: string; dot?: boolean }[] = [
     { id: 'today',       label: 'HOY' },
     { id: 'weekly',      label: 'HORARIO' },
     { id: 'courses',     label: 'CURSOS' },
-    { id: 'marketplace', label: 'MARKETPLACE' },
+    { id: 'networking',  label: 'MATCH' },
+    { id: 'marketplace', label: 'MARKETPLACE', mobileLabel: 'TIENDA' },
   ];
 
   /** Ãšnico consumo reactivo de identidad: signal del AuthService. */

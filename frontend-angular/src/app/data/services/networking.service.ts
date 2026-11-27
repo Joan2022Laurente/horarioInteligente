@@ -17,7 +17,7 @@ import { environment } from '@env/environment';
 import { UiFeedbackService } from '@core/services/ui-feedback.service';
 import { ScheduleService } from './schedule.service';
 import { getCachedStudentProfile } from '../syllabus/client-storage';
-import { buildMatchFromCandidate, generateLocalFallbackMatches } from './networking-candidate.helper';
+import { buildMatchFromCandidate } from './networking-candidate.helper';
 import { getBeacons, createBeacon, joinBeacon, leaveBeacon, deleteBeacon, type NetworkingBeaconContext } from './networking-beacon.helper';
 
 const NETWORKING_CACHE_KEY = 'utp_networking_matches_cache';
@@ -118,10 +118,10 @@ export class NetworkingService {
       free_windows: freeWindows,
       skills: cached?.skills || [],
       match_intent: cached?.match_intent || 'PROJECT_TEAM',
-      contact_channels: cached?.contact_channels || {
-        whatsapp: '',
-        discord: '',
-        email: student?.email || ''
+      contact_channels: {
+        whatsapp: student?.phoneWhatsapp || cached?.contact_channels?.whatsapp || '',
+        discord: cached?.contact_channels?.discord || '',
+        email: student?.email || cached?.contact_channels?.email || ''
       },
       ghost_mode: cached?.ghost_mode || false,
       updated_at: new Date().toISOString()
@@ -177,17 +177,36 @@ export class NetworkingService {
     );
   }
 
+  updatePreferences(patch: {
+    skills?: string[];
+    match_intent?: StudentNetworkingProfile['match_intent'];
+    ghost_mode?: boolean;
+  }): Observable<boolean> {
+    const current = this.getMyProfile();
+    const updated: StudentNetworkingProfile = {
+      ...current,
+      skills: patch.skills ?? current.skills,
+      match_intent: patch.match_intent ?? current.match_intent,
+      ghost_mode: patch.ghost_mode ?? current.ghost_mode,
+      updated_at: new Date().toISOString()
+    };
+    this.myProfileSignal.set(updated);
+    try {
+      localStorage.setItem(NETWORKING_PROFILE_KEY, JSON.stringify(updated));
+    } catch {}
+    return this.syncProfile();
+  }
+
   /**
-   * Obtiene compaÃ±eros compatibles mediante Matching Dual Multidimensional.
+   * Obtiene compañeros compatibles mediante Matching Dual Multidimensional.
    * Los candidatos provienen de perfiles REALES de la base de datos
-   * (GET /networking/profiles, sin ghost y excluyendo al consultante); ante
-   * error de red degrada al pool local (vacÃ­o por diseÃ±o).
-   * Aplica deduplicaciÃ³n en vuelo y cachÃ© TTL (5 min).
+   * (GET /networking/profiles, sin ghost y excluyendo al consultante).
+   * Fail-fast: propaga errores HTTP reales sin inyectar candidatos falsos.
    */
-  getDualMatches(forceRefresh = false): Observable<StudyBuddyMatch[]> {
-    // 1. Verificar si hay cachÃ© fresca
+  getDualMatches(forceRefresh = false, filterCampus?: string): Observable<StudyBuddyMatch[]> {
+    // 1. Verificar si hay caché fresca
     const cached = this.matchesSignal();
-    if (!forceRefresh && cached.length > 0) {
+    if (!forceRefresh && !filterCampus && cached.length > 0) {
       const raw = localStorage.getItem(NETWORKING_CACHE_KEY);
       if (raw) {
         const { timestamp } = JSON.parse(raw);
@@ -198,8 +217,8 @@ export class NetworkingService {
     }
 
     const myProf = this.getMyProfile();
-    const params = myProf.campus
-      ? new HttpParams().set('campus', myProf.campus)
+    const params = filterCampus
+      ? new HttpParams().set('campus', filterCampus)
       : new HttpParams();
 
     return this.http.get<ApiResponse<StudentNetworkingProfile[]>>(
@@ -220,10 +239,8 @@ export class NetworkingService {
         return matches;
       }),
       catchError(err => {
-        console.warn('[NetworkingService] Sin conexiÃ³n con perfiles reales; se muestran 0 candidatos:', err?.message || err);
-        const matches = generateLocalFallbackMatches(myProf);
-        this.publishMatches(matches);
-        return of(matches);
+        console.warn('[NetworkingService] Error consultando perfiles reales:', err?.message || err);
+        return throwError(() => new Error(err?.error?.message || err?.message || 'No fue posible cargar los perfiles de networking.'));
       })
     );
   }

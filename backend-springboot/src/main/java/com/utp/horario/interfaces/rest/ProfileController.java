@@ -3,6 +3,7 @@ package com.utp.horario.interfaces.rest;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.domain.model.exceptions.ResourceNotFoundException;
 import com.utp.horario.domain.model.repositories.IStudentRepository;
+import com.utp.horario.domain.model.repositories.IUtpPortalGateway;
 import com.utp.horario.infrastructure.security.CurrentStudent;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.UpdateProfileRequest;
@@ -11,10 +12,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,10 +32,26 @@ public class ProfileController {
 
     private final IStudentRepository studentRepository;
 
+    @Autowired(required = false)
+    private IUtpPortalGateway utpPortalGateway;
+
     @Operation(summary = "Obtener el perfil del estudiante autenticado")
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<StudentProfile>> getMyProfile(@CurrentStudent String studentId) {
+    public ResponseEntity<ApiResponse<StudentProfile>> getMyProfile(
+            @CurrentStudent String studentId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
         StudentProfile profile = resolveStudent(studentId);
+        if ((profile.getCurrentCycle() == null || profile.getCurrentCycle() <= 1)
+                && utpPortalGateway != null
+                && authHeader != null && authHeader.toLowerCase().startsWith("bearer ")) {
+            String token = authHeader.substring(7).trim();
+            Optional<Integer> realCycle = utpPortalGateway.fetchRelativeCycle(token);
+            if (realCycle.isPresent() && realCycle.get() > 1) {
+                profile.setCurrentCycle(realCycle.get());
+                profile = studentRepository.save(profile);
+                log.info("[ProfileController] Ciclo relativo sincronizado desde UTP Portal para {}: Ciclo {}", studentId, realCycle.get());
+            }
+        }
         return ResponseEntity.ok(ApiResponse.ok(profile));
     }
 

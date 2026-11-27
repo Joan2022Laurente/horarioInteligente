@@ -1,5 +1,7 @@
 package com.utp.horario.application.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.utp.horario.domain.model.aggregate.StudentNetworkingProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
@@ -12,7 +14,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +47,7 @@ public class NetworkingApplicationService {
     private final IStudyBeaconRepository beaconRepository;
     private final INetworkingProfileRepository networkingProfileRepository;
     private final IStudentRepository studentRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     // ─── Mesas de Estudio (Study Beacons) ─────────────────────────────────────
 
@@ -205,6 +210,7 @@ public class NetworkingApplicationService {
         }
         return networkingProfileRepository.findEligibleCandidates(studentId, campus).stream()
                 .filter(StudentNetworkingProfile::isEligibleForMatching)
+                .peek(this::enrichContactChannelsFromStudentProfile)
                 .toList();
     }
 
@@ -233,7 +239,7 @@ public class NetworkingApplicationService {
         if (isBlank(incoming.getCampus()) && persisted != null) {
             incoming.setCampus(persisted.getCampus());
         }
-        if (incoming.getCycle() == null && persisted != null) {
+        if ((incoming.getCycle() == null || incoming.getCycle() <= 0) && persisted != null) {
             incoming.setCycle(persisted.getCurrentCycle());
         }
         if (isBlank(incoming.getAvatarLetter()) && !isBlank(incoming.getFullName())) {
@@ -242,11 +248,45 @@ public class NetworkingApplicationService {
         if (incoming.getFullName() == null || incoming.getFullName().isBlank()) {
             throw new IllegalArgumentException("El perfil de networking requiere el nombre del estudiante; sincroniza tu sesión institucional.");
         }
+        enrichContactChannelsFromPersisted(incoming, persisted);
         incoming.setUpdatedAt(LocalDateTime.now());
 
         StudentNetworkingProfile saved = networkingProfileRepository.save(incoming);
         log.debug("[Networking] 🔄 Perfil de networking sincronizado para [{}] ghostMode={}", studentCode, saved.isGhostMode());
         return saved;
+    }
+
+    private void enrichContactChannelsFromStudentProfile(StudentNetworkingProfile candidate) {
+        if (candidate == null || isBlank(candidate.getStudentCode())) return;
+        StudentProfile persisted = studentRepository.findByStudentCode(candidate.getStudentCode())
+                .or(() -> studentRepository.findByStudentCode(candidate.getStudentCode().toUpperCase()))
+                .orElse(null);
+        enrichContactChannelsFromPersisted(candidate, persisted);
+    }
+
+    private void enrichContactChannelsFromPersisted(StudentNetworkingProfile target, StudentProfile persisted) {
+        if (target == null) return;
+        Map<String, String> channels = new LinkedHashMap<>();
+        if (!isBlank(target.getContactChannelsJson())) {
+            try {
+                Map<String, String> existing = objectMapper.readValue(
+                        target.getContactChannelsJson(), new TypeReference<Map<String, String>>() {});
+                if (existing != null) channels.putAll(existing);
+            } catch (Exception ignored) {
+            }
+        }
+        if (persisted != null && !isBlank(persisted.getPhoneWhatsapp()) && isBlank(channels.get("whatsapp"))) {
+            channels.put("whatsapp", persisted.getPhoneWhatsapp().trim());
+        }
+        if (persisted != null && !isBlank(persisted.getEmail()) && isBlank(channels.get("email"))) {
+            channels.put("email", persisted.getEmail().trim());
+        } else if (isBlank(channels.get("email")) && !isBlank(target.getStudentCode())) {
+            channels.put("email", target.getStudentCode().trim().toLowerCase() + "@utp.edu.pe");
+        }
+        try {
+            target.setContactChannelsJson(objectMapper.writeValueAsString(channels));
+        } catch (Exception ignored) {
+        }
     }
 
     // ─── Utilidades ────────────────────────────────────────────────────────────

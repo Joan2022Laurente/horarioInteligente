@@ -3,6 +3,8 @@ package com.utp.horario.interfaces.rest;
 import com.utp.horario.application.command.PublishMarketplaceCommand;
 import com.utp.horario.application.dtos.MarketplaceDto;
 import com.utp.horario.application.handle.PublishMarketplaceCommandHandler;
+import com.utp.horario.domain.model.aggregate.StudentProfile;
+import com.utp.horario.domain.model.repositories.IStudentRepository;
 import com.utp.horario.infrastructure.security.CurrentStudent;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.MarketplacePublishRequest;
@@ -27,6 +29,7 @@ import java.util.Map;
 public class MarketplaceController {
 
     private final PublishMarketplaceCommandHandler marketplaceCommandHandler;
+    private final IStudentRepository studentRepository;
 
     @Operation(summary = "Catálogo unificado con filtros por tipo, categoría, estado y búsqueda")
     @GetMapping
@@ -98,8 +101,27 @@ public class MarketplaceController {
             response.put("teamsUrl", teamsUrl);
             response.put("prefilledMessage", message);
 
+            resolveSellerProfile(contactRaw, tutor).ifPresent(seller -> {
+                String phone = seller.getPhoneWhatsapp();
+                if (phone != null && phone.trim().matches("9\\d{8}")) {
+                    String cleanPhone = phone.trim();
+                    response.put("whatsappNumber", cleanPhone);
+                    response.put("whatsappUrl", "https://wa.me/51" + cleanPhone + "?text=" + URLEncoder.encode(message, StandardCharsets.UTF_8));
+                }
+            });
+
             return ResponseEntity.ok(ApiResponse.ok("Handshake institucional generado", response));
         }).orElseGet(() -> ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada")));
+    }
+
+    private java.util.Optional<StudentProfile> resolveSellerProfile(String contactRaw, String tutorName) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("([uU]\\d{8})").matcher(contactRaw + " " + tutorName);
+        if (!matcher.find()) {
+            return java.util.Optional.empty();
+        }
+        String code = matcher.group(1).toUpperCase();
+        return studentRepository.findByStudentCode(code)
+                .or(() -> studentRepository.findByStudentCode(code.toLowerCase()));
     }
 
     @Operation(summary = "Eliminar publicación propia")
@@ -150,7 +172,11 @@ public class MarketplaceController {
                 .tutorName(effectiveTutor)
                 .tutorCareer(request.getTutorCareer() != null ? request.getTutorCareer() : "Ingeniería")
                 .tutorCycle(request.getTutorCycle() != null ? request.getTutorCycle() : 1)
-                .contactMethod(request.getContactMethod() != null ? request.getContactMethod() : "Coordinación en campus")
+                .contactMethod((request.getContactMethod() != null && !request.getContactMethod().isBlank())
+                        ? request.getContactMethod()
+                        : (currentStudentId != null && !currentStudentId.isBlank()
+                                ? currentStudentId.toLowerCase() + "@utp.edu.pe"
+                                : "Coordinación en campus"))
                 .build();
 
         MarketplaceDto saved = marketplaceCommandHandler.handle(command);

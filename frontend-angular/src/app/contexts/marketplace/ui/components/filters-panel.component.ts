@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { ListingFilter } from '../../domain/entities/listing.entity';
 
+import { MARKETPLACE_STYLES } from '../marketplace.styles';
+
 // Eliminados datos hardcodeados de tendencias ficticias conforme a las directivas de integridad.
 
 /** Componente desacoplado de filtros y tendencias del campus para Marketplace. */
@@ -12,6 +14,7 @@ import { ListingFilter } from '../../domain/entities/listing.entity';
   standalone: true,
   imports: [CommonModule, FormsModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [MARKETPLACE_STYLES],
   template: `
     <!-- ========================================================================= -->
     <!-- MOBILE TOP BAR (< md screens)                                            -->
@@ -141,26 +144,26 @@ import { ListingFilter } from '../../domain/entities/listing.entity';
             <button
               type="button"
               (click)="onSortSelect('POPULAR')"
-              class="py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
+              class="mkt-btn py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
               [ngClass]="filter().sortBy === 'POPULAR' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400 hover:text-white'"
             >
-              Popular
-            </button>
-            <button
-              type="button"
-              (click)="onSortSelect('RATING')"
-              class="py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
-              [ngClass]="filter().sortBy === 'RATING' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400 hover:text-white'"
-            >
-              Valorados
+              Recientes
             </button>
             <button
               type="button"
               (click)="onSortSelect('PRICE_LOW')"
-              class="py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
+              class="mkt-btn py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
               [ngClass]="filter().sortBy === 'PRICE_LOW' || filter().sortBy === 'PRICE_ASC' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400 hover:text-white'"
             >
-              Precio
+              Menor S/
+            </button>
+            <button
+              type="button"
+              (click)="onSortSelect('PRICE_HIGH')"
+              class="mkt-btn py-1.5 r-inner text-[11px] font-medium transition border-none cursor-pointer"
+              [ngClass]="filter().sortBy === 'PRICE_HIGH' || filter().sortBy === 'PRICE_DESC' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400 hover:text-white'"
+            >
+              Mayor S/
             </button>
           </div>
         </div>
@@ -184,11 +187,11 @@ import { ListingFilter } from '../../domain/entities/listing.entity';
     <!-- ========================================================================= -->
     @if (isMobileDrawerOpen()) {
       <div 
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm md:hidden"
+        class="mkt-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm md:hidden"
         (click)="isMobileDrawerOpen.set(false)"
       >
         <div 
-          class="relative w-full max-w-lg bg-[#0e0f13] border border-white/[0.08] r-card rounded-b-none sm:rounded-b-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl text-left"
+          class="mkt-sheet relative w-full max-w-lg bg-[#0e0f13] border border-white/[0.08] r-card rounded-b-none sm:rounded-b-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl text-left"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -241,26 +244,26 @@ import { ListingFilter } from '../../domain/entities/listing.entity';
               <button
                 type="button"
                 (click)="onSortSelect('POPULAR')"
-                class="py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
+                class="mkt-btn py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
                 [ngClass]="filter().sortBy === 'POPULAR' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400'"
               >
-                Popular
-              </button>
-              <button
-                type="button"
-                (click)="onSortSelect('RATING')"
-                class="py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
-                [ngClass]="filter().sortBy === 'RATING' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400'"
-              >
-                Valorados
+                Recientes
               </button>
               <button
                 type="button"
                 (click)="onSortSelect('PRICE_LOW')"
-                class="py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
+                class="mkt-btn py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
                 [ngClass]="filter().sortBy === 'PRICE_LOW' || filter().sortBy === 'PRICE_ASC' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400'"
               >
-                Precio
+                Menor S/
+              </button>
+              <button
+                type="button"
+                (click)="onSortSelect('PRICE_HIGH')"
+                class="mkt-btn py-1.5 r-inner text-xs font-medium transition border-none cursor-pointer"
+                [ngClass]="filter().sortBy === 'PRICE_HIGH' || filter().sortBy === 'PRICE_DESC' ? 'bg-[var(--accent-lime)] text-black font-bold' : 'bg-transparent text-neutral-400'"
+              >
+                Mayor S/
               </button>
             </div>
           </div>

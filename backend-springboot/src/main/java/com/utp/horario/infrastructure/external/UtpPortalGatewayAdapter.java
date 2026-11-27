@@ -567,6 +567,37 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
     }
 
     @Override
+    public java.util.Optional<Integer> fetchRelativeCycle(String token) {
+        if (token == null || token.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(gatewayBaseUrl + "/courses/summary"))
+                .timeout(Duration.ofSeconds(10))
+                .header("Accept", "application/json")
+                .header("Authorization", bearer(token))
+                .GET()
+                .build();
+        try {
+            HttpResponse<String> response = sendChecked(request);
+            JsonNode root = objectMapper.readTree(response.body());
+            String raw = root.path("data").path("summary").path("relativeCycle").asText("").trim();
+            if (!raw.isBlank()) {
+                String digits = raw.replaceAll("\\D", "");
+                if (!digits.isBlank()) {
+                    int parsed = Integer.parseInt(digits);
+                    if (parsed > 0) {
+                        return java.util.Optional.of(parsed);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.debug("[UtpPortalGatewayAdapter] No se pudo obtener relativeCycle desde /courses/summary: {}", e.getMessage());
+        }
+        return java.util.Optional.empty();
+    }
+
+    @Override
     public List<UpcomingEvaluationDto> fetchUpcomingEvaluations(String token, int limit) {
         int effectiveLimit = limit > 0 ? limit : 5;
         HttpRequest request = HttpRequest.newBuilder()

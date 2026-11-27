@@ -106,7 +106,7 @@ export class MarketplaceService {
   /**
    * Registra intención de contacto y devuelve los enlaces profundos seguros (Teams institucional / WhatsApp).
    */
-  getContactHandshake(id: string): Observable<{ sellerName: string; teamsEmail: string; teamsUrl: string; prefilledMessage: string } | null> {
+  getContactHandshake(id: string): Observable<{ sellerName: string; teamsEmail: string; teamsUrl: string; prefilledMessage: string; whatsappNumber?: string; whatsappUrl?: string } | null> {
     return this.http.post<ApiResponse<any>>(`${this.baseUrl}/${encodeURIComponent(id)}/contact`, {}).pipe(
       map(res => {
         if (res.success && res.data) {

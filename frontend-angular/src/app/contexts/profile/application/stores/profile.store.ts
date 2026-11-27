@@ -5,6 +5,9 @@ import { StudentProfileEntity } from '../../domain/entities/student-profile.enti
 @Injectable()
 export class ProfileStore {
   readonly profile = signal<StudentProfileEntity | null>(null);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly sessionExpired = signal(false);
   readonly phone = signal('');
   readonly socialLink = signal('');
   readonly campusLocation = signal('');
@@ -12,6 +15,7 @@ export class ProfileStore {
   readonly phoneError = signal<string | null>(null);
   readonly socialError = signal<string | null>(null);
   readonly saving = signal(false);
+  readonly saveSuccess = signal(false);
   readonly uploadingAvatar = signal(false);
   readonly error = signal<string | null>(null);
   readonly isMcpGuideOpen = signal(false);

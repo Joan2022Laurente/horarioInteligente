@@ -1,4 +1,4 @@
-﻿/** Estilos encapsulados del navbar (tokens de :root). */
+/** Estilos encapsulados del navbar (tokens de :root). */
 export const NAVBAR_STYLES = `
     .pill-navbar-root {
       position: sticky;
@@ -176,10 +176,12 @@ export const NAVBAR_STYLES = `
       background: transparent;
       border: none;
       display: flex;
+      flex: 1;
+      min-width: 0;
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      padding: 6px 12px;
+      padding: 6px 4px;
       border-radius: 12px;
       color: #71717a;
       cursor: pointer;
@@ -208,11 +210,15 @@ export const NAVBAR_STYLES = `
     }
 
     .dock-label {
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.01em;
       text-transform: uppercase;
       transition: color 0.2s;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .dock-item.active {

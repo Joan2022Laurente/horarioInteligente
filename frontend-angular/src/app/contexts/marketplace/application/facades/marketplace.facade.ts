@@ -29,10 +29,14 @@ export class MarketplaceFacade {
   readonly isPublishOpen = computed(() => this.store.isPublishOpen());
   readonly loading = computed(() => this.store.loading());
   readonly error = computed(() => this.store.error());
+  readonly publishError = computed(() => this.store.publishError());
+  readonly detailError = computed(() => this.store.detailError());
   readonly contactChannel = computed(() => this.store.contactChannel());
   readonly publishing = computed(() => this.store.publishing());
   readonly previewUrl = computed(() => this.store.previewUrl());
   readonly uploading = computed(() => this.store.uploading());
+  readonly onlyMine = computed(() => this.store.onlyMine());
+  readonly myCount = computed(() => this.store.items().filter((item) => item.isMine).length);
   readonly courseNames = computed(() => Array.from(new Set(this.store.items().map((item) => item.courseCode?.value).filter(Boolean))) as string[]);
 
   initialize(): void {
@@ -56,23 +60,39 @@ export class MarketplaceFacade {
   }
 
   resetFilters(): void {
+    this.store.onlyMine.set(false);
     this.store.filter.set({ category: 'ALL', query: '', courseName: 'ALL', sortBy: 'POPULAR' });
     this.initialize();
   }
 
-  openPublish(): void { this.store.isPublishOpen.set(true); }
+  toggleOnlyMine(): void {
+    this.store.onlyMine.update((v) => !v);
+  }
+
+  openPublish(): void {
+    this.store.publishError.set(null);
+    this.store.isPublishOpen.set(true);
+  }
+
   closePublish(): void {
     const preview = this.store.previewUrl();
     if (preview) this.media.revoke(preview);
     this.store.previewUrl.set(null);
+    this.store.publishError.set(null);
     this.store.isPublishOpen.set(false);
   }
 
   select(id: string): void {
+    this.store.detailError.set(null);
+    this.store.contactChannel.set(null);
     this.store.selected.set(this.store.items().find((item) => item.id === id) ?? null);
   }
 
-  closeDetail(): void { this.store.selected.set(null); }
+  closeDetail(): void {
+    this.store.detailError.set(null);
+    this.store.contactChannel.set(null);
+    this.store.selected.set(null);
+  }
 
   async setPreview(file: File): Promise<void> {
     this.store.uploading.set(true);
@@ -85,12 +105,19 @@ export class MarketplaceFacade {
     }
   }
 
+  clearPreview(): void {
+    const previous = this.store.previewUrl();
+    if (previous) this.media.revoke(previous);
+    this.store.previewUrl.set(null);
+  }
+
   async publish(draft: PublishDraft): Promise<boolean> {
     this.store.publishing.set(true);
+    this.store.publishError.set(null);
     try {
       const saved = await this.publishUseCase.execute(draft);
       if (!saved) {
-        this.store.error.set('El servidor no confirmó la publicación.');
+        this.store.publishError.set('El servidor no confirmó la publicación.');
         return false;
       }
       this.store.items.update((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
@@ -98,7 +125,7 @@ export class MarketplaceFacade {
       this.closePublish();
       return true;
     } catch (error) {
-      this.store.error.set(error instanceof Error ? error.message : 'No fue posible publicar.');
+      this.store.publishError.set(error instanceof Error ? error.message : 'No fue posible publicar.');
       return false;
     } finally {
       this.store.publishing.set(false);
@@ -113,14 +140,15 @@ export class MarketplaceFacade {
       message: '',
       contactMethod: selected.contactMethod || '',
     }).subscribe((result) => {
-      const channel = result.teamsUrl || result.contactMethod;
+      const primaryUrl = result.whatsappUrl || result.teamsUrl;
+      const channel = result.contactMethod || primaryUrl;
       if (!channel) {
-        this.store.error.set('El servidor no devolvió un canal de contacto.');
+        this.store.detailError.set('El servidor no devolvió un canal de contacto.');
         return;
       }
-      this.store.error.set(null);
+      this.store.detailError.set(null);
       this.store.contactChannel.set(channel);
-      if (result.teamsUrl) this.links.openNewTab(result.teamsUrl);
+      if (primaryUrl) this.links.openNewTab(primaryUrl);
     });
   }
 
@@ -129,9 +157,10 @@ export class MarketplaceFacade {
     if (!selected) return;
     this.repository.changeStatus(selected.id, status).subscribe((updated) => {
       if (!updated) {
-        this.store.error.set('El servidor no confirmó el cambio de estado.');
+        this.store.detailError.set('El servidor no confirmó el cambio de estado.');
         return;
       }
+      this.store.detailError.set(null);
       this.store.items.update((items) => items.map((item) => item.id === updated.id ? updated : item));
       this.store.selected.set(updated);
     });
@@ -142,9 +171,10 @@ export class MarketplaceFacade {
     if (!selected) return;
     this.repository.remove(selected.id).subscribe((ok) => {
       if (!ok) {
-        this.store.error.set('El servidor no confirmó la eliminación.');
+        this.store.detailError.set('El servidor no confirmó la eliminación.');
         return;
       }
+      this.store.detailError.set(null);
       this.store.items.update((items) => items.filter((item) => item.id !== selected.id));
       this.store.selected.set(null);
     });

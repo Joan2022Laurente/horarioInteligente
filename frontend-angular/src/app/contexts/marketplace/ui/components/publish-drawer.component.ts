@@ -1,65 +1,349 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, input, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { PublishDraft } from '../../application/use-cases/publish-listing';
+import { MARKETPLACE_STYLES } from '../marketplace.styles';
+
 @Component({
   selector: 'app-marketplace-publish-drawer',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [MARKETPLACE_STYLES],
   template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" (click)="close.emit()">
-      <div class="relative w-full max-w-xl r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-6 space-y-3 max-h-[90vh] overflow-y-auto" (click)="$event.stopPropagation()">
-        <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-          <h3 class="text-base font-bold text-[var(--foreground)]">Publicar en el Marketplace</h3>
-          <button (click)="close.emit()" aria-label="Cerrar" class="h-8 w-8 r-control-md bg-white/5 text-[var(--text-muted)] cursor-pointer border-none">
+    <div
+      class="mkt-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+      (click)="close.emit()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="publish-modal-title"
+    >
+      <div
+        class="mkt-modal relative w-full max-w-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        style="border-radius: var(--r-card)"
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)] bg-white/[0.01]">
+          <div>
+            <h3 id="publish-modal-title" class="text-base font-extrabold tracking-tight text-white">
+              Publicar en el Marketplace
+            </h3>
+            <p class="text-[11px] text-neutral-400 mt-0.5">
+              Comparte productos, apuntes o asesorías con estudiantes UTP
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="close.emit()"
+            aria-label="Cerrar modal de publicación"
+            class="mkt-btn h-8 w-8 bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white flex items-center justify-center border border-[var(--border-subtle)] cursor-pointer"
+            style="border-radius: var(--r-control-md)"
+          >
             <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
           </button>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Categoría
-            <select #cat class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]">
-              @for (c of categories(); track c.id) { <option [value]="c.id" [selected]="c.id === 'CLOTHING_THRIFT'">{{ c.label }}</option> }
-            </select>
+
+        <!-- Body -->
+        <div class="p-5 space-y-4 overflow-y-auto no-scrollbar text-left">
+          <!-- Tipo de publicación (Segmented Control) -->
+          <div class="space-y-1.5">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              Tipo de publicación
+            </span>
+            <div
+              class="grid grid-cols-2 gap-1 p-1 bg-[var(--surface-input)] border border-[var(--border-subtle)]"
+              style="border-radius: var(--r-control-lg)"
+            >
+              <button
+                type="button"
+                (click)="setItemType('PRODUCT')"
+                class="mkt-btn py-2 text-xs font-bold border-none cursor-pointer flex items-center justify-center gap-1.5"
+                style="border-radius: var(--r-control-md)"
+                [ngClass]="itemType() === 'PRODUCT'
+                  ? 'bg-[var(--accent-lime)] text-black'
+                  : 'bg-transparent text-neutral-400 hover:text-white'"
+              >
+                <lucide-icon name="package" class="h-3.5 w-3.5"></lucide-icon>
+                <span>Producto</span>
+              </button>
+              <button
+                type="button"
+                (click)="setItemType('SERVICE')"
+                class="mkt-btn py-2 text-xs font-bold border-none cursor-pointer flex items-center justify-center gap-1.5"
+                style="border-radius: var(--r-control-md)"
+                [ngClass]="itemType() === 'SERVICE'
+                  ? 'bg-[var(--accent-lime)] text-black'
+                  : 'bg-transparent text-neutral-400 hover:text-white'"
+              >
+                <lucide-icon name="graduation-cap" class="h-3.5 w-3.5"></lucide-icon>
+                <span>Servicio / Tutoría</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Categoría y Condición -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <span>Categoría</span>
+              <div class="relative">
+                <select
+                  #cat
+                  [value]="selectedCategory()"
+                  (change)="selectedCategory.set(cat.value)"
+                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                  style="border-radius: var(--r-control-md)"
+                >
+                  @for (c of publishableCategories(); track c.id) {
+                    <option [value]="c.id" class="bg-[#121215] text-white">{{ c.label }}</option>
+                  }
+                </select>
+                <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+              </div>
+            </label>
+
+            @if (itemType() === 'PRODUCT') {
+              <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+                <span>Estado / Condición</span>
+                <div class="relative">
+                  <select
+                    #condition
+                    [value]="selectedCondition()"
+                    (change)="selectedCondition.set(condition.value)"
+                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                    style="border-radius: var(--r-control-md)"
+                  >
+                    <option value="NUEVO" class="bg-[#121215] text-white">Nuevo</option>
+                    <option value="SEMINUEVO" class="bg-[#121215] text-white">Seminuevo</option>
+                    <option value="USADO" class="bg-[#121215] text-white">Usado</option>
+                    <option value="CASERO" class="bg-[#121215] text-white">Casero / del día</option>
+                  </select>
+                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+                </div>
+              </label>
+            } @else {
+              <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+                <span>Modalidad</span>
+                <div class="relative">
+                  <select
+                    #modality
+                    [value]="selectedCondition()"
+                    (change)="selectedCondition.set(modality.value)"
+                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                    style="border-radius: var(--r-control-md)"
+                  >
+                    <option value="PRESENCIAL" class="bg-[#121215] text-white">Presencial en campus</option>
+                    <option value="VIRTUAL" class="bg-[#121215] text-white">Virtual (Teams / Zoom)</option>
+                    <option value="HIBRIDO" class="bg-[#121215] text-white">Híbrido</option>
+                  </select>
+                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+                </div>
+              </label>
+            }
+          </div>
+
+          <!-- Título -->
+          <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <span>Título <span class="text-rose-400">*</span></span>
+            <input
+              #titleInput
+              type="text"
+              maxlength="120"
+              [value]="title()"
+              (input)="title.set(titleInput.value); validationError.set(null)"
+              [placeholder]="itemType() === 'PRODUCT' ? 'Ej. Calculadora Científica Casio fx-991LA X' : 'Ej. Asesoría en Cálculo Integral y Ecuaciones'"
+              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2.5 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+              style="border-radius: var(--r-control-md)"
+            />
           </label>
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Tipo
-            <select #kind class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]">
-              <option value="PRODUCT">Producto</option><option value="SERVICE">Servicio</option>
-            </select>
+
+          <!-- Descripción -->
+          <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <span>Descripción</span>
+            <textarea
+              #descInput
+              rows="3"
+              maxlength="600"
+              [value]="description()"
+              (input)="description.set(descInput.value)"
+              placeholder="Detalla características, horarios disponibles o condiciones de entrega..."
+              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none resize-none transition"
+              style="border-radius: var(--r-control-md)"
+            ></textarea>
           </label>
+
+          <!-- Precio, Unidad y Entrega -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <span>Precio (S/) <span class="text-rose-400">*</span></span>
+              <input
+                #priceInput
+                type="number"
+                min="0.10"
+                step="0.50"
+                [value]="price()"
+                (input)="price.set(priceInput.value); validationError.set(null)"
+                placeholder="25.00"
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                style="border-radius: var(--r-control-md)"
+              />
+            </label>
+
+            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <span>Unidad</span>
+              <input
+                #unitInput
+                type="text"
+                maxlength="30"
+                [value]="unit()"
+                (input)="unit.set(unitInput.value)"
+                [placeholder]="itemType() === 'PRODUCT' ? '/ unidad' : '/ hora'"
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                style="border-radius: var(--r-control-md)"
+              />
+            </label>
+
+            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <span>Punto de entrega</span>
+              <input
+                #locationInput
+                type="text"
+                maxlength="100"
+                [value]="location()"
+                (input)="location.set(locationInput.value)"
+                placeholder="Torre A, Biblioteca..."
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                style="border-radius: var(--r-control-md)"
+              />
+            </label>
+          </div>
+
+          <!-- Imagen Real (Archivo o URL) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-neutral-300">
+                Foto real <span class="text-rose-400">*</span>
+              </span>
+              <button
+                type="button"
+                (click)="toggleUrlMode()"
+                class="text-[11px] font-medium text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0"
+              >
+                {{ useManualUrl() ? 'Subir archivo desde dispositivo' : 'Usar enlace URL de imagen' }}
+              </button>
+            </div>
+
+            @if (!useManualUrl()) {
+              @if (previewUrl()) {
+                <div
+                  class="flex items-center gap-3 p-2.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]"
+                  style="border-radius: var(--r-control-md)"
+                >
+                  <img
+                    [src]="previewUrl()!"
+                    alt="Vista previa de publicación"
+                    class="h-16 w-16 object-cover border border-[var(--border-subtle)] shrink-0"
+                    style="border-radius: var(--r-control-sm)"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-white truncate">{{ selectedFileName() || 'Imagen lista' }}</p>
+                    <p class="text-[11px] text-neutral-400 mt-0.5">
+                      {{ uploading() ? 'Optimizando a WebP…' : 'Imagen optimizada y lista para publicar' }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="clearSelectedFile()"
+                    class="mkt-btn px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-neutral-300 text-[11px] font-semibold border border-[var(--border-subtle)] cursor-pointer"
+                    style="border-radius: var(--r-control-sm)"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              } @else {
+                <label
+                  class="flex flex-col items-center justify-center gap-1.5 p-5 border border-dashed border-[var(--border-medium)] hover:border-[var(--accent-lime)] bg-[var(--surface-input)] cursor-pointer transition text-center"
+                  style="border-radius: var(--r-control-lg)"
+                  (dragover)="onDragOver($event)"
+                  (drop)="onDrop($event)"
+                >
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    (change)="onFile($event)"
+                    class="hidden"
+                  />
+                  <div
+                    class="h-9 w-9 bg-white/5 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-lime)]"
+                    style="border-radius: var(--r-control-md)"
+                  >
+                    <lucide-icon name="image-plus" class="h-4 w-4"></lucide-icon>
+                  </div>
+                  <span class="text-xs font-semibold text-white">Haz clic o arrastra una imagen aquí</span>
+                  <span class="text-[11px] text-neutral-500">PNG, JPG o WebP. Se comprime automáticamente.</span>
+                </label>
+              }
+            } @else {
+              <div class="space-y-2">
+                <input
+                  #manualUrlInput
+                  type="url"
+                  [value]="manualUrl()"
+                  (input)="manualUrl.set(manualUrlInput.value); validationError.set(null)"
+                  placeholder="https://..."
+                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                  style="border-radius: var(--r-control-md)"
+                />
+                @if (manualUrl().trim().startsWith('http')) {
+                  <div class="flex items-center gap-2.5">
+                    <img
+                      [src]="manualUrl().trim()"
+                      alt="Vista previa URL"
+                      class="h-14 w-14 object-cover border border-[var(--border-subtle)] bg-[#0a0a0c]"
+                      style="border-radius: var(--r-control-sm)"
+                    />
+                    <span class="text-[11px] text-neutral-400">Vista previa desde URL externa</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Mensajes de Error -->
+          @if (validationError() || error()) {
+            <div
+              class="p-3 bg-rose-500/10 border border-rose-500/25 flex items-center gap-2 text-xs text-rose-300"
+              style="border-radius: var(--r-control-md)"
+            >
+              <lucide-icon name="info" class="h-4 w-4 shrink-0 text-rose-400"></lucide-icon>
+              <span>{{ validationError() || error() }}</span>
+            </div>
+          }
         </div>
-        <label class="block space-y-1 text-xs font-semibold text-[var(--text-muted)]">Título
-          <input #title type="text" class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]" />
-        </label>
-        <label class="block space-y-1 text-xs font-semibold text-[var(--text-muted)]">Descripción
-          <textarea #desc rows="2" class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] resize-none"></textarea>
-        </label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Precio (S/)
-            <input #price type="number" min="0.01" step="0.01" class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]" />
-          </label>
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Unidad
-            <input #unit type="text" class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]" />
-          </label>
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Punto de entrega en campus
-            <input #location type="text" maxlength="100" placeholder="Punto de entrega" class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]" />
-          </label>
-          <label class="space-y-1 text-xs font-semibold text-[var(--text-muted)]">Condición
-            <select #condition class="w-full r-control-md bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)]">
-              <option value="NUEVO">Nuevo</option><option value="SEMINUEVO">Seminuevo</option><option value="USADO">Usado</option><option value="CASERO">Casero / del día</option>
-            </select>
-          </label>
-        </div>
-        <label class="block space-y-1 text-xs font-semibold text-[var(--text-muted)]">Foto real
-          <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFile($event)" class="w-full text-[11px] file:mr-3 file:r-control-sm file:bg-white/10 file:text-[var(--foreground)] file:border-none file:px-3 file:py-1.5 file:cursor-pointer" />
-        </label>
-        @if (uploading()) { <p class="text-[11px] text-[var(--accent-lime)]">Procesando imagen…</p> }
-        @if (previewUrl()) { <img [src]="previewUrl()!" alt="Vista previa" class="h-20 w-20 r-control-md object-cover border border-[var(--border-subtle)]" /> }
-        @if (error()) { <p class="text-xs text-rose-400">{{ error() }}</p> }
-        <div class="flex justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
-          <button (click)="close.emit()" class="px-4 py-2 r-control-md bg-white/10 text-[var(--foreground)] text-xs font-bold border-none cursor-pointer">Cancelar</button>
-          <button [disabled]="publishing()" (click)="submitDraft(cat.value, kind.value, title.value, desc.value, price.value, unit.value, location.value, condition.value)"
-                  class="px-5 py-2 r-control-md bg-[var(--accent-lime)] text-black text-xs font-bold border-none cursor-pointer disabled:opacity-40">
-            {{ publishing() ? 'Publicando…' : 'Publicar' }}
+
+        <!-- Footer -->
+        <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-subtle)] bg-white/[0.01]">
+          <button
+            type="button"
+            (click)="close.emit()"
+            class="mkt-btn px-4 py-2 bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
+            style="border-radius: var(--r-control-md)"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            [disabled]="publishing() || uploading()"
+            (click)="submitDraft()"
+            class="mkt-btn px-5 py-2 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black text-xs font-extrabold border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+            style="border-radius: var(--r-control-md)"
+          >
+            @if (publishing()) {
+              <span>Publicando…</span>
+            } @else {
+              <lucide-icon name="check" class="h-3.5 w-3.5"></lucide-icon>
+              <span>Publicar ahora</span>
+            }
           </button>
         </div>
       </div>
@@ -76,25 +360,123 @@ export class PublishDrawerComponent {
   readonly close = output<void>();
   readonly submit = output<PublishDraft>();
   readonly fileSelected = output<File>();
+  readonly fileCleared = output<void>();
+
+  readonly publishableCategories = computed(() =>
+    this.categories().filter((c) => c.id !== 'ALL')
+  );
+
+  readonly itemType = signal<'PRODUCT' | 'SERVICE'>('PRODUCT');
+  readonly selectedCategory = signal('TECH_GADGETS');
+  readonly selectedCondition = signal('SEMINUEVO');
+  readonly title = signal('');
+  readonly description = signal('');
+  readonly price = signal('');
+  readonly unit = signal('/ unidad');
+  readonly location = signal('Campus UTP');
+  readonly useManualUrl = signal(false);
+  readonly manualUrl = signal('');
+  readonly selectedFileName = signal<string | null>(null);
+  readonly validationError = signal<string | null>(null);
 
   private selectedFile: File | null = null;
 
-  onFile(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) { this.selectedFile = file; this.fileSelected.emit(file); }
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.close.emit();
   }
 
-  submitDraft(category: string, itemType: string, title: string, description: string, price: string, unit: string, location: string, condition: string): void {
+  setItemType(type: 'PRODUCT' | 'SERVICE'): void {
+    this.itemType.set(type);
+    if (type === 'SERVICE') {
+      if (this.unit() === '/ unidad') this.unit.set('/ hora');
+      if (['NUEVO', 'SEMINUEVO', 'USADO', 'CASERO'].includes(this.selectedCondition())) {
+        this.selectedCondition.set('PRESENCIAL');
+      }
+      if (!['TUTORING', 'EXAM_PREP', 'PROJECT_HELP'].includes(this.selectedCategory())) {
+        this.selectedCategory.set('TUTORING');
+      }
+    } else {
+      if (this.unit() === '/ hora') this.unit.set('/ unidad');
+      if (['PRESENCIAL', 'VIRTUAL', 'HIBRIDO'].includes(this.selectedCondition())) {
+        this.selectedCondition.set('SEMINUEVO');
+      }
+    }
+  }
+
+  toggleUrlMode(): void {
+    this.useManualUrl.update((v) => !v);
+    this.validationError.set(null);
+  }
+
+  onFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) {
+      this.acceptFile(file);
+    }
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      this.acceptFile(file);
+    }
+  }
+
+  clearSelectedFile(): void {
+    this.selectedFile = null;
+    this.selectedFileName.set(null);
+    this.fileCleared.emit();
+  }
+
+  private acceptFile(file: File): void {
+    this.selectedFile = file;
+    this.selectedFileName.set(file.name);
+    this.validationError.set(null);
+    this.fileSelected.emit(file);
+  }
+
+  submitDraft(): void {
+    const cleanTitle = this.title().trim();
+    if (!cleanTitle) {
+      this.validationError.set('Ingresa un título para tu publicación.');
+      return;
+    }
+
+    const numericPrice = Number(this.price());
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      this.validationError.set('Ingresa un precio válido mayor a S/ 0.00.');
+      return;
+    }
+
+    const trimmedUrl = this.useManualUrl() ? this.manualUrl().trim() : '';
+    if (!this.selectedFile && !trimmedUrl) {
+      this.validationError.set('Agrega una foto real o una URL de imagen válida.');
+      return;
+    }
+
+    if (this.useManualUrl() && trimmedUrl && !/^https?:\/\/.+/i.test(trimmedUrl)) {
+      this.validationError.set('La URL de la imagen debe comenzar con http:// o https://.');
+      return;
+    }
+
+    this.validationError.set(null);
     this.submit.emit({
-      category,
-      itemType: itemType === 'SERVICE' ? 'SERVICE' : 'PRODUCT',
-      title, description,
-      price: Number(price),
-      unit: unit.trim() || null,
-      condition: condition.trim() || null,
-      location: location.trim() || null,
-      file: this.selectedFile,
-      manualUrl: null,
+      category: this.selectedCategory(),
+      itemType: this.itemType(),
+      title: cleanTitle,
+      description: this.description().trim(),
+      price: numericPrice,
+      unit: this.unit().trim() || null,
+      condition: this.selectedCondition().trim() || null,
+      location: this.location().trim() || null,
+      file: this.useManualUrl() ? null : this.selectedFile,
+      manualUrl: this.useManualUrl() ? trimmedUrl : null,
     });
   }
 }

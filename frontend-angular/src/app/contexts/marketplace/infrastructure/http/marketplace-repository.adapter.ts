@@ -57,11 +57,12 @@ export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
     return this.service.deleteItem(id);
   }
 
-  contact(offer: Offer): Observable<{ teamsUrl: string | null; contactMethod: string | null }> {
+  contact(offer: Offer): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }> {
     return this.service.getContactHandshake(offer.listingId).pipe(
       map((handshake) => ({
         teamsUrl: handshake?.teamsUrl || null,
-        contactMethod: handshake?.teamsEmail || null,
+        whatsappUrl: handshake?.whatsappUrl || null,
+        contactMethod: handshake?.whatsappNumber ? `WhatsApp +51 ${handshake.whatsappNumber}` : (handshake?.teamsEmail || null),
       })),
     );
   }

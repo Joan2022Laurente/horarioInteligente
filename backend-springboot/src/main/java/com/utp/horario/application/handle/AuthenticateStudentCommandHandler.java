@@ -27,6 +27,9 @@ public class AuthenticateStudentCommandHandler {
     public StudentProfile handle(AuthenticateStudentCommand command) {
         StudentProfile profile = utpPortalGateway.login(command.getUsername(), command.getPassword());
         String token = profile != null ? profile.getToken() : null;
+        if (profile != null && (profile.getCurrentCycle() == null || profile.getCurrentCycle() <= 1) && token != null) {
+            utpPortalGateway.fetchRelativeCycle(token).ifPresent(profile::setCurrentCycle);
+        }
         StudentProfile saved = repository.save(profile);
         if (saved != null && token != null) {
             saved.setToken(token);
@@ -68,7 +71,12 @@ public class AuthenticateStudentCommandHandler {
 
                     String career = payload.hasNonNull("career") ? payload.path("career").asText() : (payload.hasNonNull("carrera") ? payload.path("carrera").asText() : "");
                     String campus = payload.hasNonNull("campus") ? payload.path("campus").asText() : (payload.hasNonNull("campusDesc") ? payload.path("campusDesc").asText() : (payload.hasNonNull("sede") ? payload.path("sede").asText() : ""));
-                    int cycle = payload.hasNonNull("cycle") ? payload.path("cycle").asInt(1) : (payload.hasNonNull("ciclo") ? payload.path("ciclo").asInt(1) : 1);
+                    Integer cycle = payload.hasNonNull("cycle")
+                            ? Integer.valueOf(payload.path("cycle").asInt(0))
+                            : (payload.hasNonNull("ciclo") ? Integer.valueOf(payload.path("ciclo").asInt(0)) : null);
+                    if (cycle != null && cycle <= 0) {
+                        cycle = null;
+                    }
 
                     String phoneWhatsapp = null;
                     String avatarUrl = null;
@@ -86,7 +94,7 @@ public class AuthenticateStudentCommandHandler {
                             if (campus.isBlank() && existing.getCampus() != null && !existing.getCampus().isBlank()) {
                                 campus = existing.getCampus();
                             }
-                            if (cycle <= 1 && existing.getCurrentCycle() != null && existing.getCurrentCycle() > 1) {
+                            if ((cycle == null || cycle <= 1) && existing.getCurrentCycle() != null && existing.getCurrentCycle() > 1) {
                                 cycle = existing.getCurrentCycle();
                             }
                             if ((name.isBlank() || name.equalsIgnoreCase(studentCode)) && existing.getFullName() != null && !existing.getFullName().equalsIgnoreCase(studentCode)) {
@@ -98,6 +106,10 @@ public class AuthenticateStudentCommandHandler {
                             campusLocation = existing.getCampusLocation();
                             bio = existing.getBio();
                         }
+                    }
+
+                    if ((cycle == null || cycle <= 1) && utpPortalGateway != null) {
+                        cycle = utpPortalGateway.fetchRelativeCycle(token).orElse(cycle);
                     }
 
                     StudentProfile profile = StudentProfile.builder()
