@@ -10,17 +10,11 @@ import { PROFILE_STYLES } from '../profile.styles';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [PROFILE_STYLES],
   template: `
-    <div
-      class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-3"
-      style="border-radius: var(--r-card)"
-    >
+    <div class="profile-card p-6 space-y-3.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs font-bold text-[var(--foreground)]">
-          <lucide-icon name="shield-check" class="h-4 w-4 text-[var(--accent-lime)]"></lucide-icon>
-          <span>Sesión institucional</span>
-        </div>
+        <span class="text-xs font-bold text-[var(--foreground)]">Sesión institucional</span>
         <span
-          class="inline-flex items-center rounded-[var(--r-badge)] border-none bg-[var(--surface-subtle)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-lime)]"
+          class="inline-flex items-center rounded-[var(--r-badge)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-lime)]"
         >
           {{ studentCode() || '—' }}
         </span>
@@ -31,7 +25,7 @@ import { PROFILE_STYLES } from '../profile.styles';
       <button
         type="button"
         (click)="logout.emit()"
-        class="btn-outline-action w-full px-4 py-2 text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+        class="btn-outline-action w-full px-4 py-2.5 text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
       >
         <lucide-icon name="log-out" class="h-3.5 w-3.5"></lucide-icon>
         <span>Cerrar sesión</span>

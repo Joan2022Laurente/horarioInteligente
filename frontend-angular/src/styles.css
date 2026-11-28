@@ -759,6 +759,10 @@ video {
   grid-row-start: 1;
 }
 
+.m-0{
+  margin: 0px;
+}
+
 .-my-2{
   margin-top: -0.5rem;
   margin-bottom: -0.5rem;
@@ -796,10 +800,6 @@ video {
 
 .\!mb-0{
   margin-bottom: 0px !important;
-}
-
-.-mt-7{
-  margin-top: -1.75rem;
 }
 
 .mb-1{
@@ -868,10 +868,6 @@ video {
 
 .mt-4{
   margin-top: 1rem;
-}
-
-.mt-5{
-  margin-top: 1.25rem;
 }
 
 .mt-6{
@@ -1537,6 +1533,10 @@ video {
   gap: 1.25rem;
 }
 
+.gap-6{
+  gap: 1.5rem;
+}
+
 .gap-7{
   gap: 1.75rem;
 }
@@ -1761,10 +1761,6 @@ video {
   border-width: 2px;
 }
 
-.border-\[3px\]{
-  border-width: 3px;
-}
-
 .border-b{
   border-bottom-width: 1px;
 }
@@ -1824,10 +1820,6 @@ video {
 
 .border-\[var\(--border-subtle\)\]{
   border-color: var(--border-subtle);
-}
-
-.border-\[var\(--surface-card\)\]{
-  border-color: var(--surface-card);
 }
 
 .border-\[var\(--utopik-green-yellow\)\]{
@@ -2374,10 +2366,6 @@ video {
   padding-bottom: 1rem;
 }
 
-.pb-5{
-  padding-bottom: 1.25rem;
-}
-
 .pb-8{
   padding-bottom: 2rem;
 }
@@ -2418,8 +2406,8 @@ video {
   padding-right: 2.75rem;
 }
 
-.pr-2{
-  padding-right: 0.5rem;
+.pr-2\.5{
+  padding-right: 0.625rem;
 }
 
 .pr-4{
@@ -2679,6 +2667,10 @@ video {
   letter-spacing: 0.08em;
 }
 
+.tracking-\[0\.12em\]{
+  letter-spacing: 0.12em;
+}
+
 .tracking-\[0\.25em\]{
   letter-spacing: 0.25em;
 }
@@ -2895,6 +2887,10 @@ video {
 .text-white{
   --tw-text-opacity: 1;
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+}
+
+.text-white\/20{
+  color: rgb(255 255 255 / 0.2);
 }
 
 .text-white\/40{
@@ -5714,6 +5710,10 @@ button, [role="button"] {
     height: 85vh;
   }
 
+  .sm\:w-24{
+    width: 6rem;
+  }
+
   .sm\:w-3{
     width: 0.75rem;
   }
@@ -5965,6 +5965,11 @@ button, [role="button"] {
   .sm\:text-2xl{
     font-size: 1.5rem;
     line-height: 2rem;
+  }
+
+  .sm\:text-3xl{
+    font-size: 1.875rem;
+    line-height: 2.25rem;
   }
 
   .sm\:text-4xl{

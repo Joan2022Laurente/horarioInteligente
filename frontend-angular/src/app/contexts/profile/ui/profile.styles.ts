@@ -52,9 +52,9 @@ export const PROFILE_STYLES = `
 
   .profile-card {
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-card);
-    transition: border-color 160ms var(--ease-out);
+    border: none;
+    border-radius: var(--r-panel);
+    transition: background 160ms var(--ease-out);
   }
 
   .profile-avatar {
@@ -64,7 +64,7 @@ export const PROFILE_STYLES = `
     display: grid;
     place-items: center;
     overflow: hidden;
-    border: 1px solid var(--border-medium);
+    border: 2px solid var(--surface-elevated);
     transition: transform 160ms var(--ease-out);
   }
 
@@ -75,8 +75,8 @@ export const PROFILE_STYLES = `
     width: 32px;
     height: 32px;
     border-radius: var(--r-circle);
-    background: var(--surface-card);
-    border: 1px solid var(--border-medium);
+    background: var(--surface-elevated);
+    border: 2px solid var(--surface-card);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -110,24 +110,24 @@ export const PROFILE_STYLES = `
     align-items: center;
     gap: 8px;
     background: var(--surface-input);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--r-control-lg);
-    padding: 0 12px;
-    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    padding: 0 14px;
+    transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     .field-wrapper:hover {
-      border-color: var(--border-medium);
+      background: var(--surface-subtle);
     }
   }
   .field-wrapper:focus-within {
-    border-color: var(--accent-lime);
-    outline: 1px solid var(--accent-lime);
-    outline-offset: -1px;
+    border-color: rgba(255, 255, 255, 0.22);
+    background: var(--surface-subtle);
+    outline: none;
     box-shadow: none;
   }
   .field-wrapper.bad {
-    border-color: var(--border-strong);
+    border-color: var(--accent-rose);
     box-shadow: none;
   }
 
@@ -156,7 +156,7 @@ export const PROFILE_STYLES = `
     background: var(--accent-lime);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-button);
+    border-radius: var(--r-pill);
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -180,7 +180,7 @@ export const PROFILE_STYLES = `
     background: var(--accent-orange);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-button);
+    border-radius: var(--r-pill);
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -203,7 +203,7 @@ export const PROFILE_STYLES = `
   .btn-outline-action {
     background: var(--surface-subtle);
     border: none;
-    border-radius: var(--r-button);
+    border-radius: var(--r-pill);
     box-shadow: none;
     color: var(--foreground);
     touch-action: manipulation;

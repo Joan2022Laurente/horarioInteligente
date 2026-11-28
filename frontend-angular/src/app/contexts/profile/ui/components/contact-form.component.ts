@@ -30,8 +30,7 @@ import { PROFILE_STYLES } from '../profile.styles';
           }
         </div>
         <div class="field-wrapper" [class.bad]="phoneError()">
-          <lucide-icon name="phone" class="h-4 w-4 text-[var(--text-muted)] shrink-0"></lucide-icon>
-          <span class="text-sm font-semibold text-[var(--text-muted)] select-none border-r border-[var(--border-subtle)] pr-2">+51</span>
+          <span class="text-sm font-semibold text-[var(--text-muted)] select-none border-r border-[var(--border-subtle)] pr-2.5">+51</span>
           <input id="phone" name="phone" [value]="phone()" (input)="phoneChange.emit(phoneValue($event))"
                  inputmode="numeric" pattern="[0-9]*" maxlength="9" enterkeyhint="next" autocomplete="tel"
                  placeholder="987654321" class="field-input" />
@@ -55,7 +54,6 @@ import { PROFILE_STYLES } from '../profile.styles';
           <span class="text-[10px] font-mono text-[var(--text-muted)]">{{ campusLocation().length }}/100</span>
         </div>
         <div class="field-wrapper">
-          <lucide-icon name="map-pin" class="h-4 w-4 text-[var(--text-muted)] shrink-0"></lucide-icon>
           <input id="campusLoc" name="campusLoc" [value]="campusLocation()" (input)="campusChange.emit(inputValue($event))"
                  maxlength="100" enterkeyhint="next" autocomplete="off"
                  placeholder="Ej. Torre A - Piso 3 o Biblioteca Central" class="field-input" />
@@ -65,7 +63,6 @@ import { PROFILE_STYLES } from '../profile.styles';
       <div>
         <label class="field-label" for="social">Enlace social o portafolio</label>
         <div class="field-wrapper" [class.bad]="socialError()">
-          <lucide-icon name="globe" class="h-4 w-4 text-[var(--text-muted)] shrink-0"></lucide-icon>
           <input id="social" name="social" type="url" [value]="socialLink()" (input)="socialChange.emit(inputValue($event))"
                  enterkeyhint="next" autocomplete="url" autocapitalize="none" autocorrect="off"
                  placeholder="https://linkedin.com/in/tu-perfil" class="field-input" />
@@ -86,22 +83,22 @@ import { PROFILE_STYLES } from '../profile.styles';
       </div>
 
       @if (error()) {
-        <div class="p-3 bg-[var(--accent-rose)]/10 border border-[var(--accent-rose)]/25 text-xs text-[var(--accent-rose)] flex items-center gap-2" style="border-radius: var(--r-control-md)">
+        <div class="p-3.5 bg-[var(--accent-rose)]/10 text-xs text-[var(--accent-rose)] flex items-center gap-2" style="border-radius: var(--r-control-md)">
           <lucide-icon name="info" class="h-4 w-4 shrink-0 text-[var(--accent-rose)]"></lucide-icon>
           <span>{{ error() }}</span>
         </div>
       }
 
       @if (saveSuccess()) {
-        <div class="p-3 bg-[var(--accent-lime)]/10 border border-[var(--accent-lime)]/25 text-xs text-[var(--accent-lime)] flex items-center gap-2" style="border-radius: var(--r-control-md)">
+        <div class="p-3.5 bg-[var(--accent-lime)]/10 text-xs text-[var(--accent-lime)] flex items-center gap-2" style="border-radius: var(--r-control-md)">
           <lucide-icon name="check" class="h-4 w-4 shrink-0"></lucide-icon>
           <span>Cambios guardados y sincronizados con tu perfil y Marketplace.</span>
         </div>
       }
 
-      <div class="pt-1 flex flex-wrap items-center gap-3">
+      <div class="pt-2 flex flex-wrap items-center gap-3">
         <button type="submit" [disabled]="saving()"
-                class="btn-primary-action w-full sm:w-auto px-4 py-2 flex items-center justify-center gap-2 text-sm font-bold cursor-pointer disabled:opacity-50">
+                class="btn-primary-action w-full sm:w-auto px-6 py-2.5 flex items-center justify-center gap-2 text-sm font-bold cursor-pointer disabled:opacity-50">
           <lucide-icon [name]="saving() ? 'loader-2' : 'check'" class="h-4 w-4" [class.animate-spin]="saving()"></lucide-icon>
           <span>{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</span>
         </button>

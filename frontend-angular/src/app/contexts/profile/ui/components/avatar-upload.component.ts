@@ -8,10 +8,13 @@ import { PROFILE_STYLES } from '../profile.styles';
   standalone: true,
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [PROFILE_STYLES],
+  styles: [
+    PROFILE_STYLES,
+    `:host { display: inline-block; width: auto; flex: none; }`,
+  ],
   template: `
-    <div class="relative h-24 w-24 flex-none">
-      <div class="profile-avatar h-24 w-24 text-3xl font-bold select-none">
+    <div class="relative h-20 w-20 sm:h-24 sm:w-24 flex-none">
+      <div class="profile-avatar h-20 w-20 sm:h-24 sm:w-24 text-2xl sm:text-3xl font-bold select-none">
         @if (avatarUrl()) {
           <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover transition-opacity duration-200" />
         } @else {

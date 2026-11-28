@@ -77,51 +77,55 @@ import { PROFILE_STYLES } from '../profile.styles';
         </div>
       } @else {
         @if (facade.profile(); as profile) {
-        <header class="profile-card stagger-1 p-5 sm:p-7">
+        <header class="stagger-1 space-y-6 pb-2">
           <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
             <app-profile-avatar-upload [avatarUrl]="profile.avatarUrl" [initials]="initials(profile.fullName)"
                                        [uploading]="facade.uploadingAvatar()" (fileSelected)="facade.uploadAvatar($event)" />
-            <div class="min-w-0">
-              <h1 class="text-xl font-bold leading-tight tracking-[-0.03em] sm:text-2xl break-words">{{ profile.fullName || '—' }}</h1>
-              <p class="text-[var(--text-muted)] mt-1 text-sm break-all font-mono">{{ profile.email || '—' }}</p>
-              <span
-                class="mt-3 inline-flex items-center gap-1.5 rounded-[var(--r-badge)] border-none bg-[var(--accent-lime)]/10 px-3 py-1 text-[11px] font-semibold text-[var(--accent-lime)]"
-              >
-                <lucide-icon name="shield-check" class="h-3.5 w-3.5"></lucide-icon>
-                <span>Estudiante Verificado UTP</span>
-              </span>
+            <div class="min-w-0 flex-1 space-y-2">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-lime)]">
+                  Cuenta UTP
+                </span>
+                <span class="text-white/20">·</span>
+                <span class="text-[11px] font-medium text-[var(--text-muted)]">
+                  Verificado institucionalmente
+                </span>
+              </div>
+              <h1 class="text-2xl font-extrabold leading-tight tracking-[-0.03em] sm:text-3xl break-words">
+                {{ profile.fullName || '—' }}
+              </h1>
+              <p class="text-[var(--text-muted)] text-sm break-all font-mono">{{ profile.email || '—' }}</p>
             </div>
           </div>
-          <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-[var(--border-subtle)] pt-5 lg:grid-cols-4">
+
+          <dl class="profile-card p-5 sm:p-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
             <div>
-              <dt class="text-[var(--text-muted)] text-xs font-medium">Código UTP</dt>
+              <dt class="text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider">Código</dt>
               <dd class="mt-1 text-sm font-bold font-mono text-[var(--accent-lime)]">{{ profile.studentCode.value }}</dd>
             </div>
             <div>
-              <dt class="text-[var(--text-muted)] text-xs font-medium">Ciclo actual</dt>
+              <dt class="text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider">Ciclo actual</dt>
               <dd class="mt-1 text-sm font-semibold">{{ profile.currentCycle !== null ? 'Ciclo ' + profile.currentCycle : '—' }}</dd>
             </div>
             <div class="col-span-2 lg:col-span-1">
-              <dt class="text-[var(--text-muted)] text-xs font-medium">Carrera</dt>
+              <dt class="text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider">Carrera</dt>
               <dd class="mt-1 text-sm font-semibold truncate" [title]="profile.career || 'Pregrado UTP'">{{ profile.career || 'Pregrado UTP' }}</dd>
             </div>
             <div class="col-span-2 lg:col-span-1">
-              <dt class="text-[var(--text-muted)] text-xs font-medium">Campus</dt>
+              <dt class="text-[var(--text-muted)] text-[11px] font-semibold uppercase tracking-wider">Campus</dt>
               <dd class="mt-1 text-sm font-semibold truncate" [title]="profile.campus || 'Sede UTP'">{{ profile.campus || 'Sede UTP' }}</dd>
             </div>
           </dl>
-          <p class="text-[var(--text-muted)] mt-3 flex items-center gap-1.5 text-xs">
-            <lucide-icon name="lock" class="h-3.5 w-3.5 shrink-0"></lucide-icon>
-            <span>Estos datos institucionales los provee la universidad y no se pueden alterar manualmente.</span>
-          </p>
         </header>
 
-        <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-          <section class="profile-card stagger-2 p-5 sm:p-7 min-w-0">
-            <h2 class="text-base font-bold tracking-tight text-[var(--foreground)]">Contacto y comercio en el campus</h2>
-            <p class="text-[var(--text-muted)] mt-1 text-sm">
-              Configura tu WhatsApp y punto de entrega para que los compradores te contacten desde el Marketplace.
-            </p>
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          <section class="profile-card stagger-2 p-6 sm:p-8 min-w-0">
+            <div class="space-y-1">
+              <h2 class="text-lg font-bold tracking-tight text-[var(--foreground)]">Contacto y comercio en el campus</h2>
+              <p class="text-[var(--text-muted)] text-sm leading-relaxed">
+                Configura tu WhatsApp y punto de entrega para recibir mensajes desde el Marketplace.
+              </p>
+            </div>
             <app-profile-contact-form
               [phone]="facade.phone()"
               [socialLink]="facade.socialLink()"
@@ -141,56 +145,54 @@ import { PROFILE_STYLES } from '../profile.styles';
           </section>
 
           <aside class="stagger-3 space-y-5 lg:sticky lg:top-6 min-w-0">
-            <div class="profile-card overflow-hidden">
-              <div class="h-14 bg-[var(--surface-subtle)] border-b border-[var(--border-subtle)] px-5 flex items-center justify-end">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Vista previa en Marketplace
-                </span>
-              </div>
-              <div class="px-5 pb-5">
-                <div class="profile-avatar -mt-7 h-14 w-14 text-lg font-bold select-none border-[3px] border-[var(--surface-card)]">
+            <div class="profile-card p-6 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="profile-avatar h-12 w-12 text-base font-bold select-none">
                   @if (profile.avatarUrl) {
                     <img [src]="profile.avatarUrl" alt="Avatar" class="w-full h-full object-cover">
                   } @else {
                     <span>{{ initials(profile.fullName) }}</span>
                   }
                 </div>
-                <div class="mt-3 flex items-center gap-1.5">
-                  <h3 class="text-base font-bold leading-tight tracking-tight break-words">{{ profile.fullName || 'Estudiante UTP' }}</h3>
-                  <lucide-icon name="shield-check" class="h-4 w-4 text-[var(--accent-lime)] shrink-0"></lucide-icon>
-                </div>
+                <span class="rounded-[var(--r-badge)] bg-[var(--surface-subtle)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Vista previa
+                </span>
+              </div>
+              <div>
+                <h3 class="text-[15px] font-bold leading-snug tracking-tight break-words">{{ profile.fullName || 'Estudiante UTP' }}</h3>
                 <p class="text-[var(--text-muted)] mt-0.5 text-xs">
                   {{ profile.career || 'Pregrado' }} @if (profile.currentCycle !== null) { · Ciclo {{ profile.currentCycle }} }
                 </p>
                 <p class="mt-3 text-sm leading-relaxed break-words" [class.text-[var(--text-muted)]]="!facade.bio()">
                   {{ facade.bio() || 'Aún no agregaste una presentación personal.' }}
                 </p>
-                <ul class="mt-4 space-y-2 text-sm border-t border-[var(--border-subtle)] pt-3 list-none p-0">
-                  <li class="flex items-start gap-2">
-                    <lucide-icon name="map-pin" class="h-4 w-4 text-[var(--text-muted)] mt-0.5 shrink-0"></lucide-icon>
-                    <span class="min-w-0 break-words" [class.text-[var(--text-muted)]]="!facade.campusLocation()">
-                      {{ facade.campusLocation() || 'Sin punto de entrega definido' }}
-                    </span>
-                  </li>
-                  <li class="flex items-start gap-2">
-                    <lucide-icon name="external-link" class="h-4 w-4 text-[var(--text-muted)] mt-0.5 shrink-0"></lucide-icon>
-                    <span class="min-w-0 break-all" [class.text-[var(--text-muted)]]="!facade.socialLink()">
-                      {{ facade.socialLink() || 'Sin enlace social' }}
-                    </span>
-                  </li>
-                </ul>
+              </div>
+              <dl class="space-y-2 text-xs border-t border-[var(--border-subtle)] pt-4 m-0">
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="text-[var(--text-muted)] shrink-0">Entrega</dt>
+                  <dd class="min-w-0 truncate text-right" [class.text-[var(--text-muted)]]="!facade.campusLocation()">
+                    {{ facade.campusLocation() || 'Sin definir' }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="text-[var(--text-muted)] shrink-0">Enlace</dt>
+                  <dd class="min-w-0 truncate text-right" [class.text-[var(--text-muted)]]="!facade.socialLink()">
+                    {{ facade.socialLink() || 'Sin enlace' }}
+                  </dd>
+                </div>
+              </dl>
+              <div class="pt-1">
                 <a
                   [href]="facade.phone() ? 'https://wa.me/51' + facade.phone() : '#'"
                   target="_blank" rel="noopener noreferrer"
                   [class.pointer-events-none]="!facade.phone()"
                   [class.opacity-40]="!facade.phone()"
-                  class="btn-wa-action mt-5 w-full px-4 py-2 flex items-center justify-center gap-2 text-sm font-bold transition cursor-pointer no-underline"
+                  class="btn-wa-action w-full px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer no-underline"
                 >
-                  <lucide-icon name="message-square" class="h-4 w-4"></lucide-icon>
                   <span>Contactar por WhatsApp</span>
                 </a>
-                <p class="text-[var(--text-muted)] mt-2 break-all text-center text-xs font-mono">
-                  {{ facade.phone() ? 'wa.me/51' + facade.phone() : 'Agrega tu WhatsApp para activar el botón' }}
+                <p class="text-[var(--text-muted)] mt-2 break-all text-center text-[11px] font-mono">
+                  {{ facade.phone() ? 'wa.me/51' + facade.phone() : 'Agrega tu WhatsApp para activar' }}
                 </p>
               </div>
             </div>
