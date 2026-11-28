@@ -5,8 +5,9 @@ export const NAVBAR_STYLES = `
       top: 0;
       z-index: 40;
       width: 100%;
-      background: linear-gradient(to bottom, rgba(7, 7, 9, 0.85), rgba(7, 7, 9, 0.35), transparent);
-      backdrop-filter: blur(12px);
+      background: rgba(7, 7, 9, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       user-select: none;
     }
     .navbar-container {
@@ -14,11 +15,11 @@ export const NAVBAR_STYLES = `
       max-width: 1280px;
       margin: 0 auto;
       padding: 0 24px;
-      height: 60px;
+      height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 20px;
     }
     .nav-left {
       display: flex;
@@ -27,10 +28,10 @@ export const NAVBAR_STYLES = `
       flex-shrink: 0;
     }
     .brand-pulse-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #ffffff;
+      width: 7px;
+      height: 7px;
+      border-radius: var(--r-circle);
+      background: var(--accent-lime);
       animation: pulse-dot 2s infinite;
     }
     .brand-btn {
@@ -40,88 +41,95 @@ export const NAVBAR_STYLES = `
       padding: 0;
     }
     .brand-text {
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.15em;
-      color: #ffffff;
-      text-transform: uppercase;
-      transition: color 0.2s;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--foreground);
+      transition: opacity 0.15s ease;
     }
     .brand-btn:hover .brand-text {
-      color: var(--accent-lime);
+      opacity: 0.8;
     }
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 16px;
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      gap: 6px;
     }
     .tab-link {
       background: transparent;
       border: none;
-      color: #a1a1aa;
-      padding: 4px 0;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      border-bottom: 1px solid transparent;
-      transition: all 0.2s;
+      transition: color 0.15s ease, background-color 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
     .tab-link:hover {
-      color: #ffffff;
+      color: var(--foreground);
+      background: var(--surface-subtle);
     }
     .tab-link.active {
-      color: #ffffff;
-      font-weight: 800;
-      border-bottom: 1px dashed #ffffff;
+      color: var(--foreground);
+      background: var(--surface-subtle);
+      font-weight: 600;
     }
     .tab-ping-dot {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: var(--r-circle);
       background: var(--accent-lime);
       animation: ping 1.5s infinite;
     }
     .copilot-btn {
-      background: transparent;
+      background: var(--foreground);
       border: none;
+      border-radius: var(--r-pill);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 0;
-      font-size: 10.5px;
+      gap: 7px;
+      padding: 7px 16px;
+      margin-left: 6px;
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.12em;
-      color: #d4d4d8;
+      letter-spacing: -0.01em;
+      color: var(--bg-main);
       cursor: pointer;
-      transition: color 0.2s;
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
     .copilot-btn:hover {
-      color: var(--accent-lime);
+      opacity: 0.9;
+    }
+    .copilot-btn:active {
+      transform: scale(0.97);
     }
     .account-pill {
       display: flex;
       align-items: center;
-      gap: 6px;
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
-      padding-left: 14px;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: var(--r-pill);
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
       cursor: pointer;
-      transition: opacity 0.2s;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
     .account-pill:hover {
-      opacity: 0.8;
+      border-color: var(--border-medium);
+      background: var(--surface-card-hover);
+    }
+    .account-pill.active {
+      border-color: var(--accent-lime);
     }
     .account-pill.active .account-code {
       color: var(--accent-lime);
@@ -130,13 +138,14 @@ export const NAVBAR_STYLES = `
     .account-dot {
       width: 6px;
       height: 6px;
-      border-radius: 50%;
+      border-radius: var(--r-circle);
       background: var(--accent-lime);
     }
     .account-code {
-      font-size: 10.5px;
-      color: #d4d4d8;
-      letter-spacing: 0.08em;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--foreground);
+      letter-spacing: 0.02em;
     }
     :host {
       display: block;

@@ -104,7 +104,7 @@ export const NETWORKING_STYLES = `
     font-weight: 900;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    border-radius: var(--r-control-md);
+    border-radius: var(--r-badge);
     pointer-events: none;
     opacity: 0;
     z-index: 20;
@@ -114,15 +114,15 @@ export const NETWORKING_STYLES = `
     left: 20px;
     color: var(--accent-lime);
     border: 2px solid var(--accent-lime);
-    background: rgba(10, 10, 12, 0.85);
+    background: var(--overlay-scrim);
     transform: rotate(-10deg);
   }
 
   .stamp-pass {
     right: 20px;
-    color: #a1a1aa;
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    background: rgba(10, 10, 12, 0.85);
+    color: var(--text-muted);
+    border: 2px solid var(--border-strong);
+    background: var(--overlay-scrim);
     transform: rotate(10deg);
   }
 

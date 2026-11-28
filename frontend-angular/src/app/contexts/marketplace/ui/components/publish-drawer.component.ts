@@ -12,24 +12,24 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
   styles: [MARKETPLACE_STYLES],
   template: `
     <div
-      class="mkt-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+      class="mkt-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--bg-main)] backdrop-blur-sm"
       (click)="close.emit()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="publish-modal-title"
     >
       <div
-        class="mkt-modal relative w-full max-w-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
-        style="border-radius: var(--r-card)"
+        class="mkt-modal relative w-full max-w-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] shadow-none overflow-hidden flex flex-col max-h-[92vh]"
+        style="border-radius: var(--r-overlay)"
         (click)="$event.stopPropagation()"
       >
         <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)] bg-white/[0.01]">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
           <div>
-            <h3 id="publish-modal-title" class="text-base font-extrabold tracking-tight text-white">
+            <h3 id="publish-modal-title" class="text-base font-bold tracking-[-0.03em] text-[var(--foreground)]">
               Publicar en el Marketplace
             </h3>
-            <p class="text-[11px] text-neutral-400 mt-0.5">
+            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">
               Comparte productos, apuntes o asesorías con estudiantes UTP
             </p>
           </div>
@@ -37,7 +37,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
             type="button"
             (click)="close.emit()"
             aria-label="Cerrar modal de publicación"
-            class="mkt-btn h-8 w-8 bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white flex items-center justify-center border border-[var(--border-subtle)] cursor-pointer"
+            class="mkt-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] flex items-center justify-center border-none shadow-none cursor-pointer"
             style="border-radius: var(--r-control-md)"
           >
             <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
@@ -48,7 +48,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
         <div class="p-5 space-y-4 overflow-y-auto no-scrollbar text-left">
           <!-- Tipo de publicación (Segmented Control) -->
           <div class="space-y-1.5">
-            <span class="block text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Tipo de publicación
             </span>
             <div
@@ -58,11 +58,10 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               <button
                 type="button"
                 (click)="setItemType('PRODUCT')"
-                class="mkt-btn py-2 text-xs font-bold border-none cursor-pointer flex items-center justify-center gap-1.5"
-                style="border-radius: var(--r-control-md)"
+                class="mkt-btn px-4 py-2 rounded-[var(--r-button)] text-xs font-bold border-none shadow-none cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.97]"
                 [ngClass]="itemType() === 'PRODUCT'
-                  ? 'bg-[var(--accent-lime)] text-black'
-                  : 'bg-transparent text-neutral-400 hover:text-white'"
+                  ? 'bg-[var(--accent-lime)] text-[var(--bg-main)]'
+                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
               >
                 <lucide-icon name="package" class="h-3.5 w-3.5"></lucide-icon>
                 <span>Producto</span>
@@ -70,11 +69,10 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               <button
                 type="button"
                 (click)="setItemType('SERVICE')"
-                class="mkt-btn py-2 text-xs font-bold border-none cursor-pointer flex items-center justify-center gap-1.5"
-                style="border-radius: var(--r-control-md)"
+                class="mkt-btn px-4 py-2 rounded-[var(--r-button)] text-xs font-bold border-none shadow-none cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.97]"
                 [ngClass]="itemType() === 'SERVICE'
-                  ? 'bg-[var(--accent-lime)] text-black'
-                  : 'bg-transparent text-neutral-400 hover:text-white'"
+                  ? 'bg-[var(--accent-lime)] text-[var(--bg-main)]'
+                  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
               >
                 <lucide-icon name="graduation-cap" class="h-3.5 w-3.5"></lucide-icon>
                 <span>Servicio / Tutoría</span>
@@ -84,67 +82,67 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
           <!-- Categoría y Condición -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
               <span>Categoría</span>
               <div class="relative">
                 <select
                   #cat
                   [value]="selectedCategory()"
                   (change)="selectedCategory.set(cat.value)"
-                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                   style="border-radius: var(--r-control-md)"
                 >
                   @for (c of publishableCategories(); track c.id) {
-                    <option [value]="c.id" class="bg-[#121215] text-white">{{ c.label }}</option>
+                    <option [value]="c.id" class="bg-[var(--surface-input)] text-[var(--foreground)]">{{ c.label }}</option>
                   }
                 </select>
-                <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+                <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
               </div>
             </label>
 
             @if (itemType() === 'PRODUCT') {
-              <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 <span>Estado / Condición</span>
                 <div class="relative">
                   <select
                     #condition
                     [value]="selectedCondition()"
                     (change)="selectedCondition.set(condition.value)"
-                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                     style="border-radius: var(--r-control-md)"
                   >
-                    <option value="NUEVO" class="bg-[#121215] text-white">Nuevo</option>
-                    <option value="SEMINUEVO" class="bg-[#121215] text-white">Seminuevo</option>
-                    <option value="USADO" class="bg-[#121215] text-white">Usado</option>
-                    <option value="CASERO" class="bg-[#121215] text-white">Casero / del día</option>
+                    <option value="NUEVO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Nuevo</option>
+                    <option value="SEMINUEVO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Seminuevo</option>
+                    <option value="USADO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Usado</option>
+                    <option value="CASERO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Casero / del día</option>
                   </select>
-                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
                 </div>
               </label>
             } @else {
-              <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+              <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 <span>Modalidad</span>
                 <div class="relative">
                   <select
                     #modality
                     [value]="selectedCondition()"
                     (change)="selectedCondition.set(modality.value)"
-                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white outline-none appearance-none pr-8 cursor-pointer transition"
+                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                     style="border-radius: var(--r-control-md)"
                   >
-                    <option value="PRESENCIAL" class="bg-[#121215] text-white">Presencial en campus</option>
-                    <option value="VIRTUAL" class="bg-[#121215] text-white">Virtual (Teams / Zoom)</option>
-                    <option value="HIBRIDO" class="bg-[#121215] text-white">Híbrido</option>
+                    <option value="PRESENCIAL" class="bg-[var(--surface-input)] text-[var(--foreground)]">Presencial en campus</option>
+                    <option value="VIRTUAL" class="bg-[var(--surface-input)] text-[var(--foreground)]">Virtual (Teams / Zoom)</option>
+                    <option value="HIBRIDO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Híbrido</option>
                   </select>
-                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
+                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
                 </div>
               </label>
             }
           </div>
 
           <!-- Título -->
-          <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
-            <span>Título <span class="text-rose-400">*</span></span>
+          <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
+            <span>Título <span class="text-[var(--accent-orange)]">*</span></span>
             <input
               #titleInput
               type="text"
@@ -152,13 +150,13 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               [value]="title()"
               (input)="title.set(titleInput.value); validationError.set(null)"
               [placeholder]="itemType() === 'PRODUCT' ? 'Ej. Calculadora Científica Casio fx-991LA X' : 'Ej. Asesoría en Cálculo Integral y Ecuaciones'"
-              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2.5 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
               style="border-radius: var(--r-control-md)"
             />
           </label>
 
           <!-- Descripción -->
-          <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+          <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
             <span>Descripción</span>
             <textarea
               #descInput
@@ -167,15 +165,15 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               [value]="description()"
               (input)="description.set(descInput.value)"
               placeholder="Detalla características, horarios disponibles o condiciones de entrega..."
-              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none resize-none transition"
+              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none resize-none transition"
               style="border-radius: var(--r-control-md)"
             ></textarea>
           </label>
 
           <!-- Precio, Unidad y Entrega -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
-              <span>Precio (S/) <span class="text-rose-400">*</span></span>
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
+              <span>Precio (S/) <span class="text-[var(--accent-orange)]">*</span></span>
               <input
                 #priceInput
                 type="number"
@@ -184,12 +182,12 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 [value]="price()"
                 (input)="price.set(priceInput.value); validationError.set(null)"
                 placeholder="25.00"
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
 
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
               <span>Unidad</span>
               <input
                 #unitInput
@@ -198,12 +196,12 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 [value]="unit()"
                 (input)="unit.set(unitInput.value)"
                 [placeholder]="itemType() === 'PRODUCT' ? '/ unidad' : '/ hora'"
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
 
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
               <span>Punto de entrega</span>
               <input
                 #locationInput
@@ -212,7 +210,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 [value]="location()"
                 (input)="location.set(locationInput.value)"
                 placeholder="Torre A, Biblioteca..."
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
@@ -221,13 +219,13 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
           <!-- Imagen Real (Archivo o URL) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-neutral-300">
-                Foto real <span class="text-rose-400">*</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">
+                Foto real <span class="text-[var(--accent-orange)]">*</span>
               </span>
               <button
                 type="button"
                 (click)="toggleUrlMode()"
-                class="text-[11px] font-medium text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0"
+                class="text-[11px] font-medium text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0 rounded-[var(--r-button)]"
               >
                 {{ useManualUrl() ? 'Subir archivo desde dispositivo' : 'Usar enlace URL de imagen' }}
               </button>
@@ -242,20 +240,19 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                   <img
                     [src]="previewUrl()!"
                     alt="Vista previa de publicación"
-                    class="h-16 w-16 object-cover border border-[var(--border-subtle)] shrink-0"
+                    class="h-16 w-16 object-cover shrink-0"
                     style="border-radius: var(--r-control-sm)"
                   />
                   <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold text-white truncate">{{ selectedFileName() || 'Imagen lista' }}</p>
-                    <p class="text-[11px] text-neutral-400 mt-0.5">
+                    <p class="text-xs font-semibold text-[var(--foreground)] truncate">{{ selectedFileName() || 'Imagen lista' }}</p>
+                    <p class="text-[11px] text-[var(--text-muted)] mt-0.5">
                       {{ uploading() ? 'Optimizando a WebP…' : 'Imagen optimizada y lista para publicar' }}
                     </p>
                   </div>
                   <button
                     type="button"
                     (click)="clearSelectedFile()"
-                    class="mkt-btn px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-neutral-300 text-[11px] font-semibold border border-[var(--border-subtle)] cursor-pointer"
-                    style="border-radius: var(--r-control-sm)"
+                    class="mkt-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
                   >
                     Quitar
                   </button>
@@ -274,13 +271,13 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     class="hidden"
                   />
                   <div
-                    class="h-9 w-9 bg-white/5 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-lime)]"
+                    class="h-9 w-9 bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--accent-lime)] border-none"
                     style="border-radius: var(--r-control-md)"
                   >
                     <lucide-icon name="image-plus" class="h-4 w-4"></lucide-icon>
                   </div>
-                  <span class="text-xs font-semibold text-white">Haz clic o arrastra una imagen aquí</span>
-                  <span class="text-[11px] text-neutral-500">PNG, JPG o WebP. Se comprime automáticamente.</span>
+                  <span class="text-xs font-semibold text-[var(--foreground)]">Haz clic o arrastra una imagen aquí</span>
+                  <span class="text-[11px] text-[var(--text-muted)]">PNG, JPG o WebP. Se comprime automáticamente.</span>
                 </label>
               }
             } @else {
@@ -291,7 +288,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                   [value]="manualUrl()"
                   (input)="manualUrl.set(manualUrlInput.value); validationError.set(null)"
                   placeholder="https://..."
-                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-white placeholder:text-neutral-600 outline-none transition"
+                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                   style="border-radius: var(--r-control-md)"
                 />
                 @if (manualUrl().trim().startsWith('http')) {
@@ -299,10 +296,10 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     <img
                       [src]="manualUrl().trim()"
                       alt="Vista previa URL"
-                      class="h-14 w-14 object-cover border border-[var(--border-subtle)] bg-[#0a0a0c]"
+                      class="h-14 w-14 object-cover bg-[var(--surface-input)]"
                       style="border-radius: var(--r-control-sm)"
                     />
-                    <span class="text-[11px] text-neutral-400">Vista previa desde URL externa</span>
+                    <span class="text-[11px] text-[var(--text-muted)]">Vista previa desde URL externa</span>
                   </div>
                 }
               </div>
@@ -312,22 +309,21 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
           <!-- Mensajes de Error -->
           @if (validationError() || error()) {
             <div
-              class="p-3 bg-rose-500/10 border border-rose-500/25 flex items-center gap-2 text-xs text-rose-300"
+              class="p-3 bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center gap-2 text-xs text-[var(--foreground)] shadow-none"
               style="border-radius: var(--r-control-md)"
             >
-              <lucide-icon name="info" class="h-4 w-4 shrink-0 text-rose-400"></lucide-icon>
+              <lucide-icon name="info" class="h-4 w-4 shrink-0 text-[var(--accent-orange)]"></lucide-icon>
               <span>{{ validationError() || error() }}</span>
             </div>
           }
         </div>
 
         <!-- Footer -->
-        <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-subtle)] bg-white/[0.01]">
+        <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             (click)="close.emit()"
-            class="mkt-btn px-4 py-2 bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
-            style="border-radius: var(--r-control-md)"
+            class="mkt-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
           >
             Cancelar
           </button>
@@ -335,8 +331,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
             type="button"
             [disabled]="publishing() || uploading()"
             (click)="submitDraft()"
-            class="mkt-btn px-5 py-2 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black text-xs font-extrabold border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-            style="border-radius: var(--r-control-md)"
+            class="mkt-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none shadow-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 active:scale-[0.97] rounded-[var(--r-button)]"
           >
             @if (publishing()) {
               <span>Publicando…</span>

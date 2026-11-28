@@ -11,19 +11,24 @@ import { SyllabusModalComponent } from '../components/syllabus-modal.component';
   providers: SYLLABUS_CATALOG_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6 text-white font-sans text-left">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-black tracking-tight text-white">Asignaturas Matriculadas ({{ facade.courseCards().length }})</h2>
-          <p class="text-xs text-[var(--utopik-platinum)]/60 mt-1">{{ facade.periodLabel() }} · Sílabos oficiales y fórmulas de evaluación.</p>
+    <div class="space-y-6 text-[var(--foreground)] font-sans text-left pb-10">
+      <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Cursos</h1>
+            <span class="px-3 py-1 rounded-[var(--r-badge)] bg-[var(--surface-subtle)] text-[var(--text-muted)] text-[11px] font-semibold">
+              {{ facade.courseCards().length }} asignaturas
+            </span>
+          </div>
+          <p class="text-xs sm:text-[13px] text-[var(--text-muted)]">{{ facade.periodLabel() }} · Sílabos oficiales y fórmulas de evaluación.</p>
         </div>
         <button type="button" (click)="askAi.emit('Haz un resumen comparativo de todos mis cursos, sus exigencias y fechas de exámenes clave')"
-                class="inline-flex items-center gap-2 r-control-md bg-[var(--utopik-green-yellow)] px-4 py-2 text-xs font-black text-black transition active:scale-95">
-          <lucide-icon name="sparkles" class="h-3.5 w-3.5 text-black"></lucide-icon>Resumen IA
+                class="inline-flex items-center gap-2 rounded-[var(--r-button)] border-none shadow-none bg-[var(--accent-lime)] px-5 py-2 text-xs font-bold text-[var(--bg-main)] hover:bg-[var(--accent-lime-hover)] transition active:scale-[0.97] shrink-0 cursor-pointer">
+          <lucide-icon name="sparkles" class="h-3.5 w-3.5 text-[var(--bg-main)]"></lucide-icon>Resumen IA
         </button>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @for (card of facade.courseCards(); track card.id) {
           <app-catalog-course-card [card]="card" (openSyllabus)="facade.openCourse($event)" (askAi)="onCourseAi($event)" />
         }

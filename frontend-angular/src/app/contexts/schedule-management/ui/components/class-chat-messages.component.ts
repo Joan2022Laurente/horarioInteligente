@@ -13,11 +13,11 @@ import { LucideAngularModule } from 'lucide-angular';
   template: `
     @if (!expanded()) {
       <div class="flex items-center justify-between mb-3">
-        <span class="text-xs font-bold text-neutral-400 flex items-center gap-1.5">
-          <lucide-icon name="sparkles" class="h-3.5 w-3.5 text-[var(--utopik-green-yellow)]"></lucide-icon>
+        <span class="text-xs font-bold text-[var(--text-muted)] flex items-center gap-1.5 tracking-[-0.02em]">
+          <lucide-icon name="sparkles" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
           Copiloto de Clase & Sílabo
         </span>
-        <span class="text-[11px] text-neutral-500">Semana {{ week() }} • Sílabo Oficial</span>
+        <span class="text-[11px] text-[var(--text-muted)]">Semana {{ week() }} • Sílabo Oficial</span>
       </div>
     }
     <div class="space-y-4">
@@ -25,11 +25,11 @@ import { LucideAngularModule } from 'lucide-angular';
         <app-ai-chat-bubble [message]="message" (sendAction)="sendAction.emit($event)" (retry)="retry.emit()" />
       }
       @if (isLoading()) {
-        <div class="flex items-center gap-3 text-xs text-neutral-300 py-3 select-none">
+        <div class="flex items-center gap-3 text-xs text-[var(--foreground)] py-3 select-none">
           <app-ai-thinking-orb [size]="26" />
           <div class="flex flex-col">
-            <span class="font-semibold text-white">Consultando sílabo oficial y razonando...</span>
-            <span class="text-[10px] text-neutral-400">Analizando rúbricas, fórmulas y temario de clase</span>
+            <span class="font-semibold text-[var(--foreground)]">Consultando sílabo oficial y razonando...</span>
+            <span class="text-[10px] text-[var(--text-muted)]">Analizando rúbricas, fórmulas y temario de clase</span>
           </div>
         </div>
       }

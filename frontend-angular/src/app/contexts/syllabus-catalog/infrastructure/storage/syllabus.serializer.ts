@@ -22,13 +22,13 @@ export class SyllabusSerializer {
       careers: Array.isArray(source.careers ?? general.careers) ? [...(source.careers ?? general.careers)] : [],
     };
 
-    const evaluations: Evaluation[] = Array.isArray(source.evaluations)
+    const evaluations: Evaluation[] = (Array.isArray(source.evaluations)
       ? source.evaluations.flatMap((item: any) => this.toEvaluation(item))
-      : [];
+      : []).sort((a, b) => a.week - b.week);
 
-    const weeklyUnits: WeeklyUnit[] = Array.isArray(source.weeklySchedule)
+    const weeklyUnits: WeeklyUnit[] = (Array.isArray(source.weeklySchedule)
       ? source.weeklySchedule.flatMap((item: any) => this.toWeeklyUnit(item))
-      : [];
+      : []).sort((a, b) => a.week - b.week);
 
     const formula = typeof source.formula === 'string' ? source.formula : '';
     return {

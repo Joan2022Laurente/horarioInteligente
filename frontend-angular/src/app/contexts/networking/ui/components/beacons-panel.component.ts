@@ -16,7 +16,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
       <!-- Top Action Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5" style="border-radius: var(--r-card)">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-white">Mesas de Estudio Activas</h3>
+          <h3 class="text-sm sm:text-base font-bold tracking-tight text-[var(--foreground)]">Mesas de Estudio Activas</h3>
           <p class="text-xs text-[var(--text-muted)] mt-0.5">
             Encuentra grupos estudiando hoy en tu sede o convoca una mesa en minutos.
           </p>
@@ -24,8 +24,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
         <button
           type="button"
           (click)="openCreate.emit()"
-          class="net-btn px-4 py-2.5 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
-          style="border-radius: var(--r-control-md)"
+          class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+          style="border-radius: var(--r-button)"
         >
           <lucide-icon name="plus" class="h-3.5 w-3.5"></lucide-icon>
           <span>Crear mesa</span>
@@ -40,13 +40,13 @@ import { NETWORKING_STYLES } from '../networking.styles';
         </div>
       } @else if (error()) {
         <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-8 text-center space-y-3" style="border-radius: var(--r-card)">
-          <p class="text-sm font-bold text-white">No se pudieron cargar las mesas de estudio</p>
+          <p class="text-sm font-bold tracking-tight text-[var(--foreground)]">No se pudieron cargar las mesas de estudio</p>
           <p class="text-xs text-[var(--text-muted)]">{{ error() }}</p>
           <button
             type="button"
             (click)="retry.emit()"
-            class="net-btn px-4 py-2 bg-white/10 text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer inline-flex items-center gap-1.5"
-            style="border-radius: var(--r-control-md)"
+            class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-button)"
           >
             <lucide-icon name="refresh-cw" class="h-3.5 w-3.5"></lucide-icon>
             <span>Reintentar</span>
@@ -54,18 +54,18 @@ import { NETWORKING_STYLES } from '../networking.styles';
         </div>
       } @else if (beacons().length === 0) {
         <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-10 text-center space-y-3" style="border-radius: var(--r-card)">
-          <div class="h-11 w-11 mx-auto bg-[var(--surface-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-lime)]" style="border-radius: var(--r-control-lg)">
+          <div class="h-11 w-11 mx-auto bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--accent-lime)]" style="border-radius: var(--r-control-lg)">
             <lucide-icon name="map-pin" class="h-5 w-5"></lucide-icon>
           </div>
-          <h4 class="text-sm font-bold text-white">Sin mesas activas en este momento</h4>
+          <h4 class="text-sm font-bold tracking-tight text-[var(--foreground)]">Sin mesas activas en este momento</h4>
           <p class="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
             Sé el primero en abrir una mesa de estudio para tu próximo examen o trabajo grupal.
           </p>
           <button
             type="button"
             (click)="openCreate.emit()"
-            class="net-btn px-4 py-2 bg-[var(--accent-lime)] text-black text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
-            style="border-radius: var(--r-control-md)"
+            class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-button)"
           >
             <lucide-icon name="plus" class="h-3.5 w-3.5"></lucide-icon>
             <span>Convocar mesa</span>
@@ -78,29 +78,29 @@ import { NETWORKING_STYLES } from '../networking.styles';
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] border border-[var(--border-medium)] text-[var(--accent-lime)] text-xs font-black flex items-center justify-center shrink-0">
+                    <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
                       {{ beacon.hostAvatar }}
                     </div>
                     <div class="min-w-0">
-                      <p class="text-xs font-bold text-white truncate">{{ beacon.hostName }}</p>
+                      <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ beacon.hostName }}</p>
                       <p class="text-[11px] text-[var(--text-muted)] truncate">{{ beacon.campus }}</p>
                     </div>
                   </div>
 
                   <span
-                    class="px-2 py-0.5 text-[10px] font-extrabold shrink-0"
-                    style="border-radius: var(--r-control-xs)"
+                    class="px-2.5 py-1 text-[11px] font-semibold border-none shrink-0"
+                    style="border-radius: var(--r-badge)"
                     [ngClass]="beacon.isFull
-                      ? 'bg-neutral-800 text-neutral-300 border border-white/10'
-                      : 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)] border border-[var(--accent-lime)]/25'"
+                      ? 'bg-[var(--surface-subtle)] text-[var(--text-muted)]'
+                      : 'bg-[var(--accent-lime)]/10 text-[var(--accent-lime)]'"
                   >
                     {{ beacon.currentCollaborators }}/{{ beacon.maxCollaborators }} cupos
                   </span>
                 </div>
 
                 <div>
-                  <h4 class="text-sm font-extrabold text-white leading-snug">{{ beacon.courseName }}</h4>
-                  <p class="text-xs text-neutral-300 mt-1 leading-relaxed">{{ beacon.objective }}</p>
+                  <h4 class="text-sm font-bold tracking-tight text-[var(--foreground)] leading-snug">{{ beacon.courseName }}</h4>
+                  <p class="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{{ beacon.objective }}</p>
                 </div>
 
                 <p class="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
@@ -114,8 +114,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   <button
                     type="button"
                     (click)="cancel.emit(beacon.id)"
-                    class="net-btn px-3.5 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-bold cursor-pointer"
-                    style="border-radius: var(--r-control-md)"
+                    class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--accent-rose)] border-none text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
+                    style="border-radius: var(--r-button)"
                   >
                     Cancelar mesa
                   </button>
@@ -123,8 +123,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   <button
                     type="button"
                     (click)="leave.emit(beacon.id)"
-                    class="net-btn w-full sm:w-auto px-4 py-2 bg-white/10 hover:bg-white/15 text-white border border-[var(--border-subtle)] text-xs font-bold cursor-pointer"
-                    style="border-radius: var(--r-control-md)"
+                    class="net-btn w-full sm:w-auto px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] border-none text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
+                    style="border-radius: var(--r-button)"
                   >
                     Salir de la mesa
                   </button>
@@ -133,8 +133,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
                     type="button"
                     [disabled]="beacon.isFull"
                     (click)="join.emit(beacon.id)"
-                    class="net-btn w-full sm:w-auto px-4 py-2 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black text-xs font-extrabold border-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="border-radius: var(--r-control-md)"
+                    class="net-btn w-full sm:w-auto px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
+                    style="border-radius: var(--r-button)"
                   >
                     {{ beacon.isFull ? 'Mesa llena' : 'Unirme ahora' }}
                   </button>
@@ -149,46 +149,46 @@ import { NETWORKING_STYLES } from '../networking.styles';
     <!-- Modal Crear Mesa -->
     @if (isCreateOpen()) {
       <div
-        class="net-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+        class="net-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--overlay-scrim)] backdrop-blur-sm"
         (click)="closeCreate.emit()"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="net-modal w-full max-w-md bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-4 shadow-2xl text-left"
+          class="net-modal w-full max-w-md bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-4 shadow-none text-left"
           style="border-radius: var(--r-card)"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <h3 class="text-base font-extrabold text-white">Crear Mesa de Estudio</h3>
+              <h3 class="text-base font-bold tracking-tight text-[var(--foreground)]">Crear Mesa de Estudio</h3>
               <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Activa durante 3 horas para estudiantes de tu sede</p>
             </div>
             <button
               type="button"
               (click)="closeCreate.emit()"
               aria-label="Cerrar modal"
-              class="net-btn h-8 w-8 bg-white/5 text-[var(--text-muted)] border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none flex items-center justify-center cursor-pointer shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-circle)"
             >
               <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
             </button>
           </div>
 
           <div class="space-y-3">
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
-              <span>Curso / Tema <span class="text-rose-400">*</span></span>
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
+              <span>Curso / Tema <span class="text-[var(--accent-rose)]">*</span></span>
               @if (enrolledCourses().length > 0) {
                 <select
                   #courseSelect
                   [value]="courseName()"
                   (change)="courseName.set(courseSelect.value); validationError.set(null)"
-                  class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                  class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                   style="border-radius: var(--r-control-md)"
                 >
-                  <option value="" class="bg-[#121215]">Selecciona un curso matriculado…</option>
+                  <option value="" class="bg-[var(--surface-input)]">Selecciona un curso matriculado…</option>
                   @for (c of enrolledCourses(); track c) {
-                    <option [value]="c" class="bg-[#121215]">{{ c }}</option>
+                    <option [value]="c" class="bg-[var(--surface-input)]">{{ c }}</option>
                   }
                 </select>
               } @else {
@@ -198,14 +198,14 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   [value]="courseName()"
                   (input)="courseName.set(courseInput.value); validationError.set(null)"
                   placeholder="Ej. Servicios Cloud o Cálculo II"
-                  class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                  class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                   style="border-radius: var(--r-control-md)"
                 />
               }
             </label>
 
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
-              <span>Ubicación en campus <span class="text-rose-400">*</span></span>
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
+              <span>Ubicación en campus <span class="text-[var(--accent-rose)]">*</span></span>
               <input
                 #locInput
                 type="text"
@@ -213,12 +213,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
                 [value]="locationName()"
                 (input)="locationName.set(locInput.value); validationError.set(null)"
                 placeholder="Ej. Biblioteca Piso 3 - Mesa 4"
-                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
 
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
               <span>Objetivo</span>
               <input
                 #objInput
@@ -227,12 +227,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
                 [value]="objective()"
                 (input)="objective.set(objInput.value)"
                 placeholder="Ej. Repasar laboratorio calificado o avanzar proyecto"
-                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
 
-            <label class="block space-y-1.5 text-xs font-semibold text-neutral-300">
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
               <span>Aforo máximo (2 a 10 personas)</span>
               <input
                 #maxInput
@@ -241,13 +241,13 @@ import { NETWORKING_STYLES } from '../networking.styles';
                 max="10"
                 [value]="maxCollaborators()"
                 (input)="maxCollaborators.set(+maxInput.value || 4)"
-                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                class="net-input w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
 
             @if (validationError()) {
-              <p class="text-xs text-rose-400">{{ validationError() }}</p>
+              <p class="text-xs text-[var(--accent-rose)]">{{ validationError() }}</p>
             }
           </div>
 
@@ -255,8 +255,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
             <button
               type="button"
               (click)="closeCreate.emit()"
-              class="net-btn px-4 py-2 bg-white/5 text-neutral-300 text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-button)"
             >
               Cancelar
             </button>
@@ -264,8 +264,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
               type="button"
               [disabled]="creating()"
               (click)="submitCreate()"
-              class="net-btn px-5 py-2 bg-[var(--accent-lime)] text-black text-xs font-extrabold border-none cursor-pointer disabled:opacity-40"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn px-5 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97] disabled:opacity-40"
+              style="border-radius: var(--r-button)"
             >
               {{ creating() ? 'Creando…' : 'Activar mesa' }}
             </button>

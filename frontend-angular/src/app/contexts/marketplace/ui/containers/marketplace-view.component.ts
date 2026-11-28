@@ -16,50 +16,44 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [MARKETPLACE_STYLES],
   template: `
-    <div class="w-full grid grid-cols-1 md:grid-cols-4 gap-5 items-start text-white font-sans text-left relative">
+    <div class="w-full grid grid-cols-1 md:grid-cols-4 gap-8 items-start text-[var(--foreground)] font-sans text-left relative pb-12">
 
       <!-- ===================================================================== -->
-      <!-- CENTER CONTINUOUS COLUMN (Elevated Dark Marketplace Stream - 75%)     -->
+      <!-- CENTER CONTINUOUS STREAM (Open Editorial Layout - 75%)                -->
       <!-- ===================================================================== -->
-      <main
-        class="w-full md:col-span-3 border border-[var(--border-subtle)] bg-[#0c0d10] overflow-hidden shadow-xl min-h-[70vh]"
-        style="border-radius: var(--r-card)"
-      >
-        <!-- Top Action / Publish Header Bar -->
-        <div class="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 bg-white/[0.01]">
-          <div>
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <h2 class="text-base sm:text-lg font-black tracking-tight text-white">
-                Marketplace & Emprendimientos UTP
-              </h2>
+      <main class="w-full md:col-span-3 space-y-6">
+        <!-- Top Editorial Header Bar -->
+        <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">
+                Marketplace
+              </h1>
               @if (!facade.loading()) {
                 <span
-                  class="px-2 py-0.5 text-[10px] font-bold text-neutral-300 bg-white/[0.05] border border-[var(--border-subtle)]"
-                  style="border-radius: var(--r-control-sm)"
+                  class="px-3 py-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--surface-subtle)] border-none shadow-none rounded-[var(--r-badge)]"
                 >
                   {{ facade.listings().length }} {{ facade.listings().length === 1 ? 'publicación' : 'publicaciones' }}
                 </span>
               }
             </div>
-            <p class="text-xs text-neutral-400 mt-0.5">Comercio directo y seguro entre estudiantes de campus</p>
+            <p class="text-xs sm:text-[13px] text-[var(--text-muted)]">Comercio directo y seguro entre estudiantes de campus</p>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               (click)="facade.toggleOnlyMine()"
-              class="mkt-btn px-3 py-2 text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5"
-              style="border-radius: var(--r-control-md)"
+              class="mkt-btn px-4 py-2 rounded-[var(--r-button)] text-xs font-bold border-none shadow-none cursor-pointer inline-flex items-center gap-1.5 active:scale-[0.97]"
               [ngClass]="facade.onlyMine()
-                ? 'bg-white/15 text-white border-[var(--border-strong)]'
-                : 'bg-white/[0.03] hover:bg-white/[0.08] text-neutral-300 border-[var(--border-subtle)]'"
+                ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
+                : 'bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)]'"
             >
               <lucide-icon name="user" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
               <span>Mis publicaciones</span>
               @if (facade.myCount() > 0) {
                 <span
-                  class="px-1.5 py-0.2 text-[10px] font-extrabold bg-[var(--accent-lime)] text-black"
-                  style="border-radius: var(--r-control-xs)"
+                  class="px-2 py-0.5 text-[10.5px] font-bold bg-[var(--accent-lime)]/15 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)]"
                 >
                   {{ facade.myCount() }}
                 </span>
@@ -69,17 +63,16 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
             <button
               type="button"
               (click)="facade.openPublish()"
-              class="mkt-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black font-extrabold text-xs border-none cursor-pointer shadow-sm inline-flex items-center gap-1.5"
-              style="border-radius: var(--r-control-md)"
+              class="mkt-btn px-5 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] font-bold text-xs border-none shadow-none cursor-pointer inline-flex items-center gap-1.5 active:scale-[0.97] rounded-[var(--r-button)]"
             >
               <lucide-icon name="plus" class="h-3.5 w-3.5"></lucide-icon>
               <span>Publicar</span>
             </button>
           </div>
-        </div>
+        </header>
 
         <!-- Mobile Search & Filter Toolbar (< md screens) -->
-        <div class="block md:hidden p-3 border-b border-[var(--border-subtle)]">
+        <div class="block md:hidden">
           <app-marketplace-filters-panel
             [filter]="facade.filter()"
             [categories]="facade.categories"
@@ -120,18 +113,18 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
     <!-- ===================================================================== -->
     @if (facade.selected(); as item) {
       <div
-        class="mkt-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+        class="mkt-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--bg-main)] backdrop-blur-sm"
         (click)="facade.closeDetail()"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="mkt-modal relative flex flex-col md:flex-row w-full max-w-3xl bg-[#0c0d10] text-white shadow-2xl border border-[var(--border-subtle)] overflow-hidden max-h-[90vh] text-left"
-          style="border-radius: var(--r-card)"
+          class="mkt-modal relative flex flex-col md:flex-row w-full max-w-3xl bg-[var(--surface-card)] text-[var(--foreground)] shadow-none border border-[var(--border-subtle)] overflow-hidden max-h-[90vh] text-left"
+          style="border-radius: var(--r-overlay)"
           (click)="$event.stopPropagation()"
         >
           <!-- Left Modal Image Frame -->
-          <div class="md:w-5/12 bg-[#08090b] relative flex items-center justify-center overflow-hidden">
+          <div class="md:w-5/12 bg-[var(--bg-main)] relative flex items-center justify-center overflow-hidden">
             <img
               [src]="item.imageUrl || item.thumbnailUrl || defaultItemImage"
               [alt]="item.title"
@@ -141,20 +134,18 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
             @if (item.status && item.status !== 'AVAILABLE') {
               <span
-                class="absolute top-4 left-4 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider shadow-md"
-                style="border-radius: var(--r-control-sm)"
+                class="absolute top-4 left-4 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider border-none shadow-none rounded-[var(--r-badge)]"
                 [ngClass]="{
-                  'bg-purple-600 text-white': item.status === 'SOLD',
-                  'bg-neutral-800 text-neutral-200 border border-white/15': item.status === 'PAUSED',
-                  'bg-amber-500 text-black': item.status === 'RESERVED'
+                  'bg-[var(--surface-subtle)] text-[var(--text-muted)]': item.status === 'SOLD',
+                  'bg-[var(--surface-subtle)] text-[var(--foreground)]': item.status === 'PAUSED',
+                  'bg-[var(--accent-orange)]/10 text-[var(--accent-orange)]': item.status === 'RESERVED'
                 }"
               >
                 {{ item.status === 'SOLD' ? 'VENDIDO' : (item.status === 'PAUSED' ? 'PAUSADO' : 'APARTADO') }}
               </span>
             } @else if (item.isMine) {
               <span
-                class="absolute top-4 left-4 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider bg-[var(--accent-lime)] text-black shadow-md"
-                style="border-radius: var(--r-control-sm)"
+                class="absolute top-4 left-4 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider bg-[var(--accent-lime)]/15 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)]"
               >
                 Mía
               </span>
@@ -163,20 +154,19 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
           <!-- Right Modal Details & Action Info -->
           <div class="md:w-7/12 p-5 sm:p-6 space-y-4 overflow-y-auto no-scrollbar flex flex-col justify-between">
-            <div class="space-y-3">
+            <div class="space-y-4">
               <!-- Header Badges & Close -->
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2 flex-wrap">
                   @if (item.condition) {
                     <span
-                      class="px-2.5 py-0.5 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
-                      style="border-radius: var(--r-control-sm)"
+                      class="px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--surface-subtle)] border-none shadow-none rounded-[var(--r-badge)]"
                     >
                       {{ item.condition }}
                     </span>
                   }
                   @if (item.location && item.location !== '—') {
-                    <span class="text-xs text-neutral-300 font-medium inline-flex items-center gap-1">
+                    <span class="text-xs text-[var(--text-muted)] font-medium inline-flex items-center gap-1">
                       <lucide-icon name="map-pin" class="h-3 w-3 inline text-[var(--accent-lime)]"></lucide-icon>
                       {{ item.location }}
                     </span>
@@ -187,7 +177,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                   type="button"
                   (click)="facade.closeDetail()"
                   aria-label="Cerrar detalle"
-                  class="mkt-btn h-8 w-8 bg-white/5 hover:bg-white/10 flex items-center justify-center text-neutral-400 hover:text-white border border-[var(--border-subtle)] cursor-pointer shrink-0"
+                  class="mkt-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none cursor-pointer shrink-0"
                   style="border-radius: var(--r-control-md)"
                 >
                   <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
@@ -196,66 +186,56 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
               <!-- Title & Category -->
               <div>
-                <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
                   {{ categoryLabel(item.category) }}
                 </p>
-                <h3 class="text-base sm:text-lg font-bold text-white leading-snug">{{ item.title }}</h3>
+                <h3 class="text-base sm:text-lg font-bold tracking-tight text-[var(--foreground)] leading-snug">{{ item.title }}</h3>
               </div>
 
               <!-- Price Row -->
               <div class="flex items-baseline gap-2">
-                <span class="text-xl sm:text-2xl font-black text-[var(--accent-lime)]">{{ item.priceLabel }}</span>
+                <span class="text-xl sm:text-2xl font-bold tracking-[-0.03em] text-[var(--accent-lime)]">{{ item.priceLabel }}</span>
                 @if (item.unit && item.unit !== '/ unidad') {
-                  <span class="text-xs text-neutral-400">{{ item.unit }}</span>
+                  <span class="text-xs text-[var(--text-muted)]">{{ item.unit }}</span>
                 }
               </div>
 
-              <!-- Seller Profile Card -->
-              <div
-                class="flex items-center gap-3 p-3 bg-[#14151a] border border-[var(--border-subtle)]"
-                style="border-radius: var(--r-control-lg)"
-              >
-                <div class="h-9 w-9 circle bg-neutral-800 text-white font-black text-xs flex items-center justify-center shrink-0 border border-white/10">
+              <!-- Seller Profile -->
+              <div class="flex items-center gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                <div class="h-9 w-9 circle bg-[var(--surface-subtle)] text-[var(--foreground)] font-bold text-xs flex items-center justify-center shrink-0 border-none">
                   {{ item.sellerName.charAt(0) }}
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs font-bold text-white flex items-center gap-1.5 truncate">
+                  <p class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5 truncate">
                     <span class="truncate">{{ item.sellerName }}</span>
                     <span
-                      class="px-1.5 py-0.2 text-[9px] bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] font-mono border border-[var(--accent-lime)]/20 shrink-0"
-                      style="border-radius: var(--r-control-xs)"
+                      class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)] shrink-0"
                     >
                       UTP
                     </span>
                   </p>
-                  <p class="text-[10px] text-neutral-400 truncate mt-0.5">
+                  <p class="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
                     {{ item.sellerCareer || 'Estudiante Pregrado' }} @if (item.sellerCycleLabel) { · {{ item.sellerCycleLabel }} }
                   </p>
                 </div>
               </div>
 
               <!-- Clean Description -->
-              <div
-                class="bg-[#14151a] p-3 border border-[var(--border-subtle)] text-xs text-neutral-300 leading-relaxed max-h-36 overflow-y-auto no-scrollbar"
-                style="border-radius: var(--r-control-lg)"
-              >
+              <div class="border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)] leading-relaxed max-h-36 overflow-y-auto no-scrollbar">
                 <p>{{ item.description || 'Sin descripción adicional especificada.' }}</p>
               </div>
 
               <!-- Campus Trust & Direct Channel Info -->
-              <div
-                class="bg-black/40 p-2.5 border border-[var(--border-subtle)] flex items-center gap-2"
-                style="border-radius: var(--r-control-lg)"
-              >
+              <div class="border-t border-[var(--border-subtle)] pt-4 flex items-center gap-2">
                 <lucide-icon name="shield-check" class="h-4 w-4 text-[var(--accent-lime)] shrink-0"></lucide-icon>
                 <div class="min-w-0 flex-1">
-                  <p class="text-[10px] uppercase font-bold tracking-wider text-neutral-400">Punto de entrega en campus • Teams institucional</p>
-                  <p class="text-xs text-white truncate font-mono mt-0.5">{{ facade.contactChannel() || 'Coordinación directa entre estudiantes UTP' }}</p>
+                  <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Punto de entrega en campus • Teams institucional</p>
+                  <p class="text-xs text-[var(--foreground)] truncate font-mono mt-0.5">{{ facade.contactChannel() || 'Coordinación directa entre estudiantes UTP' }}</p>
                 </div>
               </div>
 
               @if (facade.detailError()) {
-                <p class="text-xs text-rose-400">{{ facade.detailError() }}</p>
+                <p class="text-xs text-[var(--accent-orange)]">{{ facade.detailError() }}</p>
               }
             </div>
 
@@ -267,8 +247,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     <button
                       type="button"
                       (click)="facade.changeStatus('AVAILABLE')"
-                      class="mkt-btn flex-1 py-2 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black text-xs font-extrabold border-none cursor-pointer"
-                      style="border-radius: var(--r-control-md)"
+                      class="mkt-btn flex-1 px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
                     >
                       Reactivar
                     </button>
@@ -276,8 +255,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     <button
                       type="button"
                       (click)="facade.changeStatus('PAUSED')"
-                      class="mkt-btn flex-1 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
-                      style="border-radius: var(--r-control-md)"
+                      class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
                     >
                       Pausar
                     </button>
@@ -287,8 +265,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     <button
                       type="button"
                       (click)="facade.changeStatus('SOLD')"
-                      class="mkt-btn flex-1 py-2 bg-purple-600/20 hover:bg-purple-600/35 text-purple-300 border border-purple-500/30 text-xs font-bold cursor-pointer"
-                      style="border-radius: var(--r-control-md)"
+                      class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
                     >
                       Marcar Vendido
                     </button>
@@ -297,8 +274,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                   <button
                     type="button"
                     (click)="facade.removeSelected()"
-                    class="mkt-btn px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold border border-rose-500/20 cursor-pointer"
-                    style="border-radius: var(--r-control-md)"
+                    class="mkt-btn px-4 py-2 bg-[var(--accent-orange)]/10 hover:bg-[var(--accent-orange)]/20 text-[var(--accent-orange)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
                   >
                     Eliminar
                   </button>
@@ -307,8 +283,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 <button
                   type="button"
                   (click)="facade.contactSeller()"
-                  class="mkt-btn w-full py-2.5 bg-[var(--accent-lime)] hover:bg-[#c8f76e] text-black font-extrabold text-xs border-none cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-                  style="border-radius: var(--r-control-md)"
+                  class="mkt-btn w-full px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] font-bold text-xs border-none shadow-none cursor-pointer flex items-center justify-center gap-2 active:scale-[0.97] rounded-[var(--r-button)]"
                 >
                   <lucide-icon name="message-square" class="h-4 w-4"></lucide-icon>
                   <span>{{ item.itemType === 'PRODUCT' ? 'Pedir / Contactar' : 'Coordinar Asesoría' }}</span>

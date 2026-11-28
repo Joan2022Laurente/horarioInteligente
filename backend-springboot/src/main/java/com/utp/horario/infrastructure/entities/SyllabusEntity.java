@@ -83,11 +83,13 @@ public class SyllabusEntity {
 
     /** Evaluaciones del sílabo en tablas relacionales (cascade + orphanRemoval en cada snapshot). */
     @OneToMany(mappedBy = "syllabus", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @jakarta.persistence.OrderBy("weekNumber ASC")
     @Builder.Default
     private Set<SyllabusEvaluationEntity> evaluations = new LinkedHashSet<>();
 
     /** Cronograma semanal del sílabo en tablas relacionales (cascade + orphanRemoval en cada snapshot). */
     @OneToMany(mappedBy = "syllabus", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @jakarta.persistence.OrderBy("weekNumber ASC")
     @Builder.Default
     private Set<SyllabusWeeklySessionEntity> weeklySessions = new LinkedHashSet<>();
 }

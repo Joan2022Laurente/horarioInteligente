@@ -26,27 +26,27 @@ const SUGGESTED_SKILLS = [
   template: `
     @if (open()) {
       <div
-        class="net-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm"
+        class="net-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[var(--overlay-scrim)] backdrop-blur-sm"
         (click)="close.emit()"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="net-sheet w-full max-w-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto text-left"
+          class="net-sheet w-full max-w-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-5 shadow-none max-h-[90vh] overflow-y-auto text-left"
           style="border-radius: var(--r-card)"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <h3 class="text-base font-extrabold text-white">Preferencias de Study Match</h3>
+              <h3 class="text-base font-bold tracking-tight text-[var(--foreground)]">Preferencias de Study Match</h3>
               <p class="text-xs text-[var(--text-muted)] mt-0.5">Define qué buscas y tus habilidades visibles</p>
             </div>
             <button
               type="button"
               (click)="close.emit()"
               aria-label="Cerrar preferencias"
-              class="net-btn h-8 w-8 bg-white/5 text-[var(--text-muted)] border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none flex items-center justify-center cursor-pointer shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-circle)"
             >
               <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
             </button>
@@ -54,19 +54,19 @@ const SUGGESTED_SKILLS = [
 
           <!-- Intención de Match -->
           <div class="space-y-2">
-            <span class="block text-xs font-bold uppercase tracking-wider text-neutral-400">Qué estás buscando</span>
+            <span class="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Qué estás buscando</span>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               @for (opt of intentOptions; track opt.id) {
                 <button
                   type="button"
                   (click)="selectedIntent.set(opt.id)"
-                  class="net-btn p-3 text-left border cursor-pointer"
-                  style="border-radius: var(--r-control-lg)"
+                  class="net-btn w-full px-4 py-2 text-left border-none cursor-pointer shadow-none active:scale-[0.97]"
+                  style="border-radius: var(--r-button)"
                   [ngClass]="selectedIntent() === opt.id
-                    ? 'bg-[var(--accent-lime)]/12 border-[var(--accent-lime)] text-white'
-                    : 'bg-[var(--surface-input)] border-[var(--border-subtle)] text-neutral-300 hover:border-[var(--border-medium)]'"
+                    ? 'bg-[var(--accent-lime)]/10 text-[var(--accent-lime)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--foreground)] hover:bg-[var(--surface-card-hover)]'"
                 >
-                  <p class="text-xs font-extrabold">{{ opt.label }}</p>
+                  <p class="text-xs font-bold tracking-tight">{{ opt.label }}</p>
                   <p class="text-[11px] text-[var(--text-muted)] mt-0.5">{{ opt.hint }}</p>
                 </button>
               }
@@ -75,7 +75,7 @@ const SUGGESTED_SKILLS = [
 
           <!-- Habilidades -->
           <div class="space-y-2.5">
-            <span class="block text-xs font-bold uppercase tracking-wider text-neutral-400">
+            <span class="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Tus habilidades ({{ selectedSkills().length }}/6)
             </span>
             <div class="flex flex-wrap gap-1.5">
@@ -83,11 +83,11 @@ const SUGGESTED_SKILLS = [
                 <button
                   type="button"
                   (click)="toggleSkill(skill)"
-                  class="net-btn px-3 py-1.5 text-xs font-bold border cursor-pointer"
-                  style="border-radius: var(--r-control-sm)"
+                  class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shadow-none active:scale-[0.97]"
+                  style="border-radius: var(--r-badge)"
                   [ngClass]="selectedSkills().includes(skill)
-                    ? 'bg-[var(--accent-lime)] text-black border-[var(--accent-lime)]'
-                    : 'bg-[var(--surface-input)] text-neutral-300 border-[var(--border-subtle)]'"
+                    ? 'bg-[var(--accent-lime)]/10 text-[var(--accent-lime)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
                 >
                   {{ skill }}
                 </button>
@@ -101,14 +101,14 @@ const SUGGESTED_SKILLS = [
                 maxlength="24"
                 placeholder="Otra habilidad (ej. TypeScript)"
                 (keydown.enter)="addCustomSkill(customSkill.value, customSkill); $event.preventDefault()"
-                class="net-input flex-1 bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-white outline-none"
+                class="net-input flex-1 bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                 style="border-radius: var(--r-control-md)"
               />
               <button
                 type="button"
                 (click)="addCustomSkill(customSkill.value, customSkill)"
-                class="net-btn px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
-                style="border-radius: var(--r-control-md)"
+                class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer shadow-none active:scale-[0.97]"
+                style="border-radius: var(--r-button)"
               >
                 Agregar
               </button>
@@ -116,19 +116,19 @@ const SUGGESTED_SKILLS = [
           </div>
 
           <!-- Modo Invisible -->
-          <div class="flex items-center justify-between gap-3 p-3.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]" style="border-radius: var(--r-control-lg)">
+          <div class="flex items-center justify-between gap-3 py-3 border-t border-[var(--border-subtle)]">
             <div>
-              <p class="text-xs font-bold text-white">Modo Invisible</p>
+              <p class="text-xs font-bold tracking-tight text-[var(--foreground)]">Modo Invisible</p>
               <p class="text-[11px] text-[var(--text-muted)]">Oculta tu tarjeta del deck de otros estudiantes</p>
             </div>
             <button
               type="button"
               (click)="ghostMode.set(!ghostMode())"
-              class="net-btn px-3 py-1.5 text-xs font-extrabold border cursor-pointer shrink-0"
-              style="border-radius: var(--r-control-sm)"
+              class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-button)"
               [ngClass]="ghostMode()
-                ? 'bg-[var(--utopik-sandy-brown)] text-[#1a0f05] border-transparent'
-                : 'bg-white/5 text-neutral-300 border-[var(--border-subtle)]'"
+                ? 'bg-[var(--utopik-sandy-brown)]/15 text-[var(--utopik-sandy-brown)]'
+                : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
             >
               {{ ghostMode() ? 'Activado' : 'Desactivado' }}
             </button>
@@ -138,8 +138,8 @@ const SUGGESTED_SKILLS = [
             <button
               type="button"
               (click)="close.emit()"
-              class="net-btn px-4 py-2 bg-white/5 text-neutral-300 text-xs font-bold border border-[var(--border-subtle)] cursor-pointer"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-button)"
             >
               Cancelar
             </button>
@@ -147,8 +147,8 @@ const SUGGESTED_SKILLS = [
               type="button"
               [disabled]="saving()"
               (click)="onSave()"
-              class="net-btn px-5 py-2 bg-[var(--accent-lime)] text-black text-xs font-extrabold border-none cursor-pointer disabled:opacity-40"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn px-5 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97] disabled:opacity-40"
+              style="border-radius: var(--r-button)"
             >
               {{ saving() ? 'Guardando…' : 'Guardar y sincronizar' }}
             </button>

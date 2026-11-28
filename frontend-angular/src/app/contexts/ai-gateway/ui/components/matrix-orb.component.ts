@@ -1,8 +1,8 @@
-﻿import { Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export type OrbState = 'idle' | 'thinking' | 'streaming';
-export type OrbColorMode = 'monochrome' | 'lime' | 'orange' | 'cyan';
+export type OrbColorMode = 'monochrome' | 'dark' | 'lime' | 'orange' | 'cyan';
 
 const GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '8', '5', '0', '3', '7', '1'];
 
@@ -378,6 +378,14 @@ export class MatrixOrbComponent implements OnInit, OnChanges, OnDestroy {
  ctx.fillStyle = `rgba(187, 244, 81, ${Math.min(1, pt.alpha * 1.05)})`;
  } else {
  ctx.fillStyle = `rgba(90, 140, 50, ${pt.alpha * 0.65})`;
+ }
+ } else if (this.colorMode === 'dark') {
+ if (pt.brightness > 0.7) {
+ ctx.fillStyle = `rgba(7, 7, 9, ${Math.min(1, pt.alpha * 1.15)})`;
+ } else if (pt.brightness > 0.35) {
+ ctx.fillStyle = `rgba(24, 24, 30, ${Math.min(1, pt.alpha * 0.95)})`;
+ } else {
+ ctx.fillStyle = `rgba(65, 65, 75, ${pt.alpha * 0.65})`;
  }
  } else if (this.colorMode === 'orange') {
  if (pt.brightness > 0.7) {

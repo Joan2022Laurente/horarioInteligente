@@ -12,7 +12,7 @@ import { MatchVm } from '../../application/view-models/match.view-model';
     @if (loading()) {
       <p class="text-sm text-[var(--text-muted)]">Cargando matches reales…</p>
     } @else if (error()) {
-      <p class="text-sm text-rose-400">{{ error() }}</p>
+      <p class="text-sm text-[var(--accent-rose)]">{{ error() }}</p>
     } @else if (matches().length === 0) {
       <p class="text-sm text-[var(--text-muted)]">No hay compatibilidades disponibles todavía.</p>
     } @else {
@@ -20,13 +20,13 @@ import { MatchVm } from '../../application/view-models/match.view-model';
         @for (match of matches(); track match.id) {
           <article (click)="open.emit(match.id)" class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 cursor-pointer hover:border-[var(--border-medium)] transition">
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 r-control-md bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0">{{ match.avatarLetter }}</div>
+              <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0">{{ match.avatarLetter }}</div>
               <div class="min-w-0">
-                <h3 class="text-sm font-bold text-[var(--foreground)] truncate">{{ match.name }}</h3>
+                <h3 class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">{{ match.name }}</h3>
                 <p class="text-[11px] text-[var(--text-muted)] truncate">{{ match.courseName }}</p>
               </div>
               @if (match.compatibility !== null) {
-                <span class="ml-auto text-xs font-black text-[var(--accent-lime)] shrink-0">{{ match.compatibility }}%</span>
+                <span class="ml-auto text-xs font-bold tracking-tight text-[var(--accent-lime)] shrink-0">{{ match.compatibility }}%</span>
               }
             </div>
             <p class="text-[11px] text-[var(--text-muted)] mt-3 inline-flex items-center gap-1.5">
@@ -38,7 +38,7 @@ import { MatchVm } from '../../application/view-models/match.view-model';
             @if (match.skills.length) {
               <div class="flex flex-wrap gap-1 mt-2">
                 @for (skill of match.skills.slice(0, 3); track skill) {
-                  <span class="r-control-xs border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">{{ skill }}</span>
+                  <span class="rounded-[var(--r-badge)] border-none bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">{{ skill }}</span>
                 }
               </div>
             }

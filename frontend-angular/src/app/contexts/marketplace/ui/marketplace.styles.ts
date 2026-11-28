@@ -101,9 +101,9 @@ export const MARKETPLACE_STYLES = `
   .mkt-skeleton {
     background: linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.03) 25%,
-      rgba(255, 255, 255, 0.07) 50%,
-      rgba(255, 255, 255, 0.03) 75%
+      var(--surface-card) 25%,
+      var(--surface-subtle) 50%,
+      var(--surface-card) 75%
     );
     background-size: 200% 100%;
     animation: mktShimmer 1.4s infinite linear;

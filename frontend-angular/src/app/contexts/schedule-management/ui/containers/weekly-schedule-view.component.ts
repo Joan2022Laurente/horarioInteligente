@@ -19,7 +19,7 @@ import { ContextClassDetailModalComponent } from './class-detail-modal.component
   providers: [...SCHEDULE_MANAGEMENT_PROVIDERS, ScheduleStore, ScheduleFacade],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-8 text-white font-sans text-left">
+    <div class="space-y-8 text-[var(--foreground)] font-sans text-left">
       <app-context-schedule-controls
         [currentWeek]="facade.currentWeek" [totalWeeks]="facade.totalWeeks"
         [selectedWeek]="facade.selectedWeek" [selectedModality]="facade.selectedModality"

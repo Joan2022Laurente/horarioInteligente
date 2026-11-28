@@ -85,7 +85,7 @@ import { TODAY_STYLES } from '../today.styles';
                 @if (item.zoomLink) {
                   <a [href]="item.zoomLink!" target="_blank" rel="noopener noreferrer"
                      title="Unirse a Zoom" (click)="$event.stopPropagation()"
-                     class="inline-flex items-center gap-1 px-2 py-0.5 r-control-xs bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold cursor-pointer ml-auto no-underline">
+                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--r-badge)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold cursor-pointer ml-auto no-underline transition">
                     <lucide-icon name="video" class="i"></lucide-icon><span>Zoom</span>
                   </a>
                 }

@@ -17,7 +17,7 @@ import { PROFILE_STYLES } from '../profile.styles';
       </div>
       <p class="text-xs text-[var(--text-muted)]">Conecta Claude, ChatGPT o Gemini al servidor MCP institucional usando tu sesión UTP.</p>
       <button (click)="openGuide.emit()"
-              class="btn-primary-action w-full py-2 text-xs font-bold cursor-pointer">
+              class="btn-primary-action w-full px-4 py-2 text-xs font-bold cursor-pointer">
         Ver guía de vinculación
       </button>
     </div>

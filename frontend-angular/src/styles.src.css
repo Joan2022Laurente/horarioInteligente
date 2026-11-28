@@ -45,6 +45,7 @@
   --surface-muted: #24242c;
   --surface-elevated: #2c2c36;
   --surface-input: #121215;
+  --overlay-scrim: rgba(10, 10, 12, 0.86); /* velo neutro de modales */
 
   /* ───────────────────────────────────────────────────────────────────────────
      ESCALA SEMÁNTICA DE RADIOS (ARQUITECTURA DE TRES CAPAS - SQUIRCLES SOBRIOS)
@@ -69,14 +70,16 @@
   --h-control-lg: 40px;
 
   /* Roles Semánticos Públicos */
-  --r-control-xs: var(--_r-4);   /* micro-badges, tags mínimos */
-  --r-control-sm: var(--_r-6);   /* badges compactos, tabs compactas interiores */
-  --r-control-md: var(--_r-8);   /* chips, botones compactos, inputs */
-  --r-control-lg: var(--_r-10);  /* botones estándar, segmented controls contenedor */
-  --r-panel:      var(--_r-14);  /* sub-paneles, cards pequeñas */
-  --r-card:       var(--_r-18);  /* cards principales, contenedores grandes */
+  --r-control-xs: var(--_r-6);   /* micro-badges, tags mínimos */
+  --r-control-sm: var(--_r-8);   /* badges compactos, tabs compactas interiores */
+  --r-control-md: var(--_r-12);  /* chips, botones compactos, inputs */
+  --r-control-lg: var(--_r-14);  /* botones estándar, segmented controls contenedor */
+  --r-panel:      var(--_r-18);  /* sub-paneles, cards pequeñas */
+  --r-card:       var(--_r-24);  /* cards principales, contenedores grandes */
   --r-overlay:    var(--_r-24);  /* modales, dashboards y heroes */
   --r-circle:     9999px;        /* exclusivo para avatares y dots 1:1 */
+  --r-badge:      var(--r-circle); /* badges y chips pill sin bordes duros */
+  --r-button:     var(--r-pill);   /* botones: pastilla butter.video, sin sombra */
 
   /* Aliases de compatibilidad transitoria */
   --r-xs: var(--r-control-xs);
@@ -317,49 +320,44 @@ h1, h2, h3, h4, h5, h6 {
   --aurora-anim-2: aurora-harmonic-orbit-2;
   position: relative;
   overflow: hidden;
-  background-color: #141519;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: var(--surface-card);
+  border: 1px solid rgba(187, 244, 81, 0.28);
   box-shadow: none;
   isolation: isolate;
 }
 
-/* Layer 1: Expanded Volumetric Nebula (Pure Monochromatic Lime on Light Carbon) */
+/* Layer 1: Diffused Volumetric Lime Orb on Deep Carbon */
 .aurora-ambient-card::before {
   content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(145%, 850px);
-  height: max(145%, 850px);
+  width: 130%;
+  height: 130%;
   aspect-ratio: 1 / 1;
   background:
-    radial-gradient(circle 460px at 25% 30%, rgba(187, 244, 81, 0.32) 0%, rgba(163, 230, 53, 0.12) 50%, transparent 75%),
-    radial-gradient(circle 420px at 75% 70%, rgba(163, 230, 53, 0.28) 0%, rgba(132, 204, 22, 0.08) 50%, transparent 75%),
-    radial-gradient(circle 380px at 70% 25%, rgba(217, 249, 157, 0.22) 0%, transparent 68%),
-    radial-gradient(circle 360px at 30% 75%, rgba(132, 204, 22, 0.20) 0%, transparent 70%),
-    radial-gradient(circle 300px at 50% 50%, rgba(187, 244, 81, 0.15) 0%, transparent 65%);
-  filter: blur(56px);
+    radial-gradient(circle 110px at 25% 25%, rgba(187, 244, 81, 0.24) 0%, rgba(163, 230, 53, 0.08) 55%, transparent 80%),
+    radial-gradient(circle 100px at 80% 75%, rgba(132, 204, 22, 0.16) 0%, transparent 75%);
+  filter: blur(32px);
   animation: var(--aurora-anim-1) var(--aurora-dur-1) var(--aurora-delay-1) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   pointer-events: none;
   z-index: -2;
   will-change: transform, border-radius;
 }
 
-/* Layer 2: Counter-rotating Volumetric Lime Fluid Dispersion with Screen Blend */
+/* Layer 2: Counter-rotating Subtle Lime Glow */
 .aurora-ambient-card::after {
   content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(135%, 780px);
-  height: max(135%, 780px);
+  width: 120%;
+  height: 120%;
   aspect-ratio: 1 / 1;
   background:
-    radial-gradient(circle 440px at 68% 35%, rgba(187, 244, 81, 0.25) 0%, transparent 70%),
-    radial-gradient(circle 400px at 32% 65%, rgba(163, 230, 53, 0.20) 0%, transparent 70%),
-    radial-gradient(circle 360px at 50% 20%, rgba(217, 249, 157, 0.18) 0%, transparent 65%),
-    radial-gradient(circle 320px at 50% 80%, rgba(132, 204, 22, 0.15) 0%, transparent 65%);
-  filter: blur(64px);
+    radial-gradient(circle 95px at 72% 30%, rgba(187, 244, 81, 0.18) 0%, transparent 72%),
+    radial-gradient(circle 90px at 30% 75%, rgba(163, 230, 53, 0.14) 0%, transparent 72%);
+  filter: blur(36px);
   mix-blend-mode: screen;
   animation: var(--aurora-anim-2) var(--aurora-dur-2) var(--aurora-delay-2) cubic-bezier(0.37, 0, 0.63, 1) infinite;
   pointer-events: none;
@@ -603,10 +601,10 @@ button, [role="button"] {
   gap: 12px;
   min-width: 0;
   flex: none;
-  padding: 12px 14px 12px 16px;
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--chat-line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  padding: 14px 18px;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: none;
 }
 
 .chat-identity {
@@ -668,11 +666,11 @@ button, [role="button"] {
   align-items: center;
   gap: 5px;
   flex: none;
-  height: 18px;
-  padding: 0 7px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--chat-line);
-  background: var(--chat-raised);
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-badge);
+  border: none;
+  background: var(--surface-subtle);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -767,7 +765,7 @@ button, [role="button"] {
   width: 30px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--r-control-sm);
+  border-radius: var(--r-circle);
   background: transparent;
   color: var(--chat-fg-dim);
   cursor: pointer;
@@ -808,9 +806,9 @@ button, [role="button"] {
   align-items: center;
   gap: 6px;
   flex: none;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--r-control-sm);
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--chat-line);
   background: var(--chat-raised);
   color: var(--chat-fg-soft);
@@ -1064,10 +1062,10 @@ button, [role="button"] {
 
 .chat-welcome-title {
   margin: 4px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   color: var(--chat-fg);
 }
 
@@ -1082,13 +1080,13 @@ button, [role="button"] {
 .suggestion-list {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: 8px;
 }
 
 @media (min-width: 640px) {
   .suggestion-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
 }
 
@@ -1097,10 +1095,10 @@ button, [role="button"] {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--chat-line);
-  border-radius: var(--r-control-md);
-  background: var(--chat-raised);
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--r-panel);
+  background: var(--surface-card);
   color: var(--chat-fg-soft);
   font-family: inherit;
   font-size: 12px;
@@ -1109,8 +1107,7 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out),
-    background 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
 .suggestion-card:active {
@@ -1119,14 +1116,12 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   .suggestion-card:hover {
-    border-color: var(--chat-line-strong);
-    background: var(--chat-hover);
+    background: var(--surface-card-hover);
     color: var(--chat-fg);
   }
 
   .suggestion-card:hover .suggestion-icon {
     color: var(--accent-lime);
-    background: rgba(187, 244, 81, 0.1);
   }
 
   .suggestion-card:hover .suggestion-arrow {
@@ -1140,12 +1135,8 @@ button, [role="button"] {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--r-control-xs);
-  background: rgba(255, 255, 255, 0.05);
   color: var(--chat-fg-dim);
-  transition: color 150ms var(--ease-out), background 150ms var(--ease-out);
+  transition: color 150ms var(--ease-out);
 }
 
 .suggestion-text {
@@ -1688,23 +1679,22 @@ button, [role="button"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 5px 5px 13px;
-  border: 1px solid var(--chat-line-strong);
-  border-radius: var(--r-control-lg);
+  padding: 6px 6px 6px 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-pill);
   background: var(--surface-input);
-  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out),
-    background 160ms var(--ease-out);
+  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .chat-input-shell:hover {
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--border-medium);
   }
 }
 
 .chat-input-shell:focus-within {
-  border-color: var(--accent-lime);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: none;
   background: var(--surface-card);
 }
 
@@ -1719,6 +1709,13 @@ button, [role="button"] {
   font-size: 12.5px;
   line-height: 1.4;
   outline: none;
+  box-shadow: none;
+}
+
+.chat-input-field:focus,
+.chat-input-field:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .chat-input-field::placeholder {
@@ -1737,11 +1734,11 @@ button, [role="button"] {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: none;
-  border-radius: var(--r-control-md);
+  border-radius: var(--r-circle);
   background: var(--accent-lime);
   color: #0a0a0c;
   cursor: pointer;
@@ -1824,7 +1821,7 @@ button, [role="button"] {
 
 /* --- Accesibilidad y movimiento ------------------------------------ */
 
-.chat-modal-dialog :is(button, input, select, a):focus-visible {
+.chat-modal-dialog :is(button, select, a):focus-visible {
   outline: 2px solid var(--accent-lime);
   outline-offset: 2px;
 }
@@ -1929,4 +1926,65 @@ button, [role="button"] {
   .chat-status {
     display: none;
   }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   UTILIDADES LIMPIAS DE PRESENTACIÓN (fuente única de verdad)
+   Solo estructura: color y superficie se componen con tokens de :root en cada
+   template. Definidas aquí para sobrevivir a `npm run build:css`.
+   ─────────────────────────────────────────────────────────────────────────── */
+.r-control-xs { --nest-r: var(--r-control-xs); border-radius: var(--nest-r); }
+.r-control-sm { --nest-r: var(--r-control-sm); border-radius: var(--nest-r); }
+.r-control-md { --nest-r: var(--r-control-md); border-radius: var(--nest-r); }
+.r-control-lg { --nest-r: var(--r-control-lg); border-radius: var(--nest-r); }
+.r-panel      { --nest-r: var(--r-panel);      border-radius: var(--nest-r); box-shadow: none; }
+.r-card       { --nest-r: var(--r-card);       border-radius: var(--nest-r); box-shadow: none; }
+.r-overlay    { --nest-r: var(--r-overlay);    border-radius: var(--nest-r); box-shadow: none; }
+.r-inner      { border-radius: max(0px, calc(var(--nest-r, 8px) - var(--nest-pad, 4px))); }
+.nest-1       { padding: 0.25rem; --nest-pad: 0.25rem; }
+.circle       { border-radius: var(--r-circle); }
+
+/* Badge / chip pill: borde cero,Radio --r-badge, padding aireado. */
+.r-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--r-badge);
+  box-shadow: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Botón butter.video: pastilla, sin sombra, feedback táctil inmediato. */
+.r-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px; /* px-4 py-2 */
+  border: none;
+  border-radius: var(--r-button);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.r-button:active:not(:disabled) { transform: scale(0.97); }
+.r-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .r-button { transition: none !important; }
+  .r-button:active:not(:disabled) { transform: none; }
 }

@@ -40,11 +40,18 @@ import { TODAY_STYLES } from '../today.styles';
       } @else {
         <ul class="task-grid">
           @for (item of tasks(); track item.id) {
-            <li class="card flex flex-col justify-between hover:border-[var(--border-medium)] transition-all">
+            <li class="card flex flex-col justify-between transition-colors">
               <div>
-                <div class="row items-center mb-2">
-                  <span [class]="'urg-badge ' + item.urgencyCode">{{ item.urgencyLabel }}</span>
-                  <div class="flex items-center gap-1.5">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    @if (item.urgencyCode !== 'none' && item.urgencyLabel && item.urgencyLabel !== '—') {
+                      <span [class]="'urg-badge ' + item.urgencyCode">{{ item.urgencyLabel }}</span>
+                    }
+                    <span class="text-[11.5px] font-medium text-[var(--text-muted)] truncate">
+                      Semana {{ item.week }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
                     @if (item.delivered) {
                       <span class="chip on text-[10.5px]">
                         <lucide-icon name="check" class="i text-[var(--accent-lime)]"></lucide-icon>
@@ -55,13 +62,12 @@ import { TODAY_STYLES } from '../today.styles';
                   </div>
                 </div>
 
-                <h3 class="text-sm font-bold text-white tracking-tight leading-snug line-clamp-2 my-2">{{ item.title }}</h3>
+                <h3 class="text-[15px] font-bold text-[var(--foreground)] tracking-tight leading-snug line-clamp-2 mb-2">{{ item.title }}</h3>
 
                 <div class="facts">
                   <span><lucide-icon name="file-text" class="i"></lucide-icon>{{ item.courseLabel }}</span>
-                  <span>Semana {{ item.week }}</span>
                   @if (item.evaluationChip) {
-                    <span class="chip nx text-[10.5px] py-0 px-1.5">{{ item.evaluationChip }}</span>
+                    <span class="chip nx text-[10.5px]">{{ item.evaluationChip }}</span>
                   }
                 </div>
               </div>

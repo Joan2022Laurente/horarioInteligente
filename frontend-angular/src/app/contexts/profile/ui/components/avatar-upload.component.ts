@@ -11,7 +11,7 @@ import { PROFILE_STYLES } from '../profile.styles';
   styles: [PROFILE_STYLES],
   template: `
     <div class="relative h-24 w-24 flex-none">
-      <div class="profile-avatar h-24 w-24 text-3xl font-extrabold select-none">
+      <div class="profile-avatar h-24 w-24 text-3xl font-bold select-none">
         @if (avatarUrl()) {
           <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover transition-opacity duration-200" />
         } @else {
@@ -23,7 +23,7 @@ import { PROFILE_STYLES } from '../profile.styles';
         @if (uploading()) {
           <lucide-icon name="loader-2" class="h-4 w-4 animate-spin text-[var(--accent-lime)]"></lucide-icon>
         } @else {
-          <lucide-icon name="camera" class="h-4 w-4 text-white"></lucide-icon>
+          <lucide-icon name="camera" class="h-4 w-4 text-[var(--foreground)]"></lucide-icon>
         }
       </button>
       <input #input type="file" accept="image/*" class="hidden" (change)="onFile($event)" />

@@ -51,16 +51,16 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
       </div>
     } @else if (error()) {
       <div class="max-w-md mx-auto bg-[var(--surface-card)] border border-[var(--border-subtle)] p-8 text-center space-y-3" style="border-radius: var(--r-card)">
-        <div class="h-11 w-11 mx-auto bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-400" style="border-radius: var(--r-control-lg)">
+        <div class="h-11 w-11 mx-auto bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--accent-rose)]" style="border-radius: var(--r-control-lg)">
           <lucide-icon name="info" class="h-5 w-5"></lucide-icon>
         </div>
-        <h3 class="text-sm font-bold text-white">No se pudo cargar Study Match</h3>
+        <h3 class="text-sm font-bold tracking-tight text-[var(--foreground)]">No se pudo cargar Study Match</h3>
         <p class="text-xs text-[var(--text-muted)] leading-relaxed">{{ error() }}</p>
         <button
           type="button"
           (click)="retry.emit()"
-          class="net-btn px-4 py-2 bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer inline-flex items-center gap-1.5"
-          style="border-radius: var(--r-control-md)"
+          class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+          style="border-radius: var(--r-button)"
         >
           <lucide-icon name="refresh-cw" class="h-3.5 w-3.5"></lucide-icon>
           <span>Reintentar</span>
@@ -68,11 +68,11 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
       </div>
     } @else if (!topCard()) {
       <div class="max-w-md mx-auto bg-[var(--surface-card)] border border-[var(--border-subtle)] p-8 text-center space-y-4" style="border-radius: var(--r-card)">
-        <div class="h-12 w-12 mx-auto bg-[var(--surface-input)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-lime)]" style="border-radius: var(--r-control-lg)">
+        <div class="h-12 w-12 mx-auto bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--accent-lime)]" style="border-radius: var(--r-control-lg)">
           <lucide-icon name="users" class="h-6 w-6"></lucide-icon>
         </div>
         <div class="space-y-1.5">
-          <h3 class="text-base font-extrabold text-white">
+          <h3 class="text-base font-bold tracking-tight text-[var(--foreground)]">
             {{ hasPassed() ? 'Revisaste todos los perfiles' : 'No hay perfiles disponibles ahora' }}
           </h3>
           <p class="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -86,8 +86,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
             <button
               type="button"
               (click)="resetDeck.emit()"
-              class="net-btn px-4 py-2.5 bg-[var(--accent-lime)] text-black text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
-              style="border-radius: var(--r-control-md)"
+              class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-button)"
             >
               <lucide-icon name="rotate-ccw" class="h-3.5 w-3.5"></lucide-icon>
               <span>Reiniciar pila</span>
@@ -96,8 +96,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
           <button
             type="button"
             (click)="openBeacons.emit()"
-            class="net-btn px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white text-xs font-bold border border-[var(--border-subtle)] cursor-pointer inline-flex items-center gap-1.5"
-            style="border-radius: var(--r-control-md)"
+            class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-button)"
           >
             <lucide-icon name="map-pin" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
             <span>Ver Mesas en Campus</span>
@@ -111,17 +111,17 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
           @if (nextCard(); as behind) {
             <div class="swipe-card-behind p-5 flex flex-col justify-between">
               <div class="flex items-center justify-between">
-                <span class="px-2.5 py-1 text-[11px] font-black bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]" style="border-radius: var(--r-control-sm)">
+                <span class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none" style="border-radius: var(--r-badge)">
                   {{ behind.compatibility ?? '—' }}% compatible
                 </span>
                 <span class="text-[11px] text-[var(--text-muted)]">{{ behind.campus || 'UTP' }}</span>
               </div>
               <div class="flex items-center gap-3.5 my-auto opacity-80">
-                <div class="h-14 w-14 circle bg-[var(--surface-input)] border border-[var(--border-subtle)] text-[var(--accent-lime)] font-black text-xl flex items-center justify-center">
+                <div class="h-14 w-14 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold text-xl flex items-center justify-center">
                   {{ behind.avatarLetter }}
                 </div>
                 <div class="min-w-0">
-                  <h4 class="text-base font-extrabold text-white truncate">{{ behind.name }}</h4>
+                  <h4 class="text-base font-bold tracking-tight text-[var(--foreground)] truncate">{{ behind.name }}</h4>
                   <p class="text-xs text-[var(--text-muted)] truncate">{{ behind.career || 'Estudiante UTP' }}</p>
                 </div>
               </div>
@@ -132,7 +132,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
           @if (topCard(); as card) {
             <article
               #activeCard
-              class="swipe-card p-5 sm:p-6 shadow-xl cursor-grab"
+              class="swipe-card p-5 sm:p-6 shadow-none cursor-grab"
               [class.is-dragging]="isDragging()"
               (pointerdown)="onPointerDown($event)"
               (pointermove)="onPointerMove($event)"
@@ -147,8 +147,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
               <div class="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
                 @if (card.compatibility !== null) {
                   <span
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black bg-[var(--accent-lime)] text-black"
-                    style="border-radius: var(--r-control-sm)"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none"
+                    style="border-radius: var(--r-badge)"
                   >
                     <lucide-icon name="zap" class="h-3.5 w-3.5"></lucide-icon>
                     <span>{{ card.compatibility }}% Match</span>
@@ -158,8 +158,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
                 }
 
                 <span
-                  class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-neutral-300 bg-[var(--surface-input)] border border-[var(--border-subtle)]"
-                  style="border-radius: var(--r-control-sm)"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--surface-subtle)] border-none"
+                  style="border-radius: var(--r-badge)"
                 >
                   <lucide-icon name="map-pin" class="h-3 w-3 text-[var(--accent-lime)]"></lucide-icon>
                   <span>{{ card.campus || 'Campus UTP' }}</span>
@@ -168,37 +168,37 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
 
               <!-- Identidad del estudiante -->
               <div class="flex items-center gap-4 py-5">
-                <div class="h-16 w-16 sm:h-[72px] sm:w-[72px] circle bg-[var(--utopik-carbon-black)] border-2 border-[var(--accent-lime)]/35 text-[var(--accent-lime)] font-black text-2xl flex items-center justify-center shrink-0">
+                <div class="h-16 w-16 sm:h-[72px] sm:w-[72px] circle bg-[var(--surface-card)] border-2 border-[var(--accent-lime)]/35 text-[var(--accent-lime)] font-bold text-2xl flex items-center justify-center shrink-0">
                   {{ card.avatarLetter }}
                 </div>
                 <div class="min-w-0 flex-1">
-                  <h3 class="text-lg sm:text-xl font-black text-white leading-tight break-words">
+                  <h3 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] leading-tight break-words">
                     {{ card.name }}
                   </h3>
                   <p class="text-xs text-[var(--text-muted)] mt-1 truncate">
                     {{ card.career || 'Pregrado UTP' }}
-                    @if (card.cycleLabel) { · <span class="text-neutral-200 font-semibold">{{ card.cycleLabel }}</span> }
+                    @if (card.cycleLabel) { · <span class="text-[var(--foreground)] font-semibold">{{ card.cycleLabel }}</span> }
                   </p>
                   <div class="flex items-center gap-2 mt-2 flex-wrap">
                     @if (card.whatsappPhone) {
-                      <span class="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border border-[var(--accent-lime)]/25 px-2 py-0.5" style="border-radius: var(--r-control-xs)">
+                      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border-none px-2.5 py-1" style="border-radius: var(--r-badge)">
                         <lucide-icon name="message-square" class="h-2.5 w-2.5"></lucide-icon>
                         <span>WhatsApp activo</span>
                       </span>
                     }
-                    <span class="text-[10px] font-mono text-neutral-500">{{ card.studentCode }}</span>
+                    <span class="text-[10px] font-mono text-[var(--text-muted)]">{{ card.studentCode }}</span>
                   </div>
                 </div>
               </div>
 
               <!-- Contexto de compatibilidad (Curso + Ventana libre) -->
-              <div class="space-y-2.5 p-3.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]" style="border-radius: var(--r-control-lg)">
+              <div class="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
                 @if (card.courseName) {
                   <div class="flex items-start gap-2.5">
                     <lucide-icon name="book-open" class="h-4 w-4 text-[var(--accent-lime)] mt-0.5 shrink-0"></lucide-icon>
                     <div class="min-w-0">
                       <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Curso destacado</p>
-                      <p class="text-xs font-bold text-white leading-snug">{{ card.courseName }}</p>
+                      <p class="text-xs font-bold text-[var(--foreground)] leading-snug">{{ card.courseName }}</p>
                     </div>
                   </div>
                 }
@@ -207,7 +207,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
                   <lucide-icon name="calendar" class="h-4 w-4 text-[var(--utopik-sandy-brown)] mt-0.5 shrink-0"></lucide-icon>
                   <div class="min-w-0">
                     <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Ventana libre</p>
-                    <p class="text-xs font-semibold text-neutral-200">
+                    <p class="text-xs font-semibold text-[var(--foreground)]">
                       {{ card.sharedWindow }}
                       @if (card.windowLocation) { · {{ card.windowLocation }} }
                     </p>
@@ -215,7 +215,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
                 </div>
 
                 @if (card.goal) {
-                  <p class="text-[11px] text-neutral-400 pt-1 border-t border-[var(--border-subtle)]">
+                  <p class="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
                     {{ card.goal }}
                   </p>
                 }
@@ -227,8 +227,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
                   <div class="flex flex-wrap gap-1.5">
                     @for (skill of card.skills.slice(0, 5); track skill) {
                       <span
-                        class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] border border-[var(--border-subtle)] text-neutral-200"
-                        style="border-radius: var(--r-control-sm)"
+                        class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] border-none text-[var(--foreground)]"
+                        style="border-radius: var(--r-badge)"
                       >
                         {{ skill }}
                       </span>
@@ -249,7 +249,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
             (click)="triggerButtonSwipe('left')"
             aria-label="Pasar perfil"
             title="Pasar (Flecha izquierda)"
-            class="deck-action-circle h-14 w-14 bg-[var(--surface-card)] border border-[var(--border-medium)] text-neutral-300 hover:text-white hover:border-white/30 shadow-md"
+            class="deck-action-circle h-14 w-14 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none"
           >
             <lucide-icon name="x" class="h-6 w-6"></lucide-icon>
           </button>
@@ -260,7 +260,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
             [disabled]="!canUndo()"
             aria-label="Deshacer último swipe"
             title="Deshacer (Tecla Z)"
-            class="deck-action-circle h-11 w-11 bg-[var(--surface-card)] border border-[var(--border-subtle)] text-neutral-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed"
+            class="deck-action-circle h-11 w-11 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <lucide-icon name="rotate-ccw" class="h-4 w-4"></lucide-icon>
           </button>
@@ -270,7 +270,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
             (click)="triggerButtonSwipe('right')"
             aria-label="Conectar con este estudiante"
             title="Conectar (Flecha derecha)"
-            class="deck-action-circle h-16 w-16 bg-[var(--accent-lime)] border-none text-black shadow-md"
+            class="deck-action-circle h-16 w-16 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] border-none shadow-none"
           >
             <lucide-icon name="heart" class="h-7 w-7"></lucide-icon>
           </button>

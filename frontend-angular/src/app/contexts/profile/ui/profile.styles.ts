@@ -59,7 +59,7 @@ export const PROFILE_STYLES = `
 
   .profile-avatar {
     border-radius: var(--r-circle);
-    background: #1d2a14;
+    background: var(--surface-subtle);
     color: var(--accent-lime);
     display: grid;
     place-items: center;
@@ -75,12 +75,12 @@ export const PROFILE_STYLES = `
     width: 32px;
     height: 32px;
     border-radius: var(--r-circle);
-    background: var(--surface-card-hover);
+    background: var(--surface-card);
     border: 1px solid var(--border-medium);
     display: grid;
     place-items: center;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    box-shadow: none;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
@@ -92,7 +92,7 @@ export const PROFILE_STYLES = `
   }
   @media (hover: hover) and (pointer: fine) {
     .avatar-btn:hover:not(:disabled) {
-      background: #24242e;
+      background: var(--surface-card-hover);
     }
   }
 
@@ -101,7 +101,7 @@ export const PROFILE_STYLES = `
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 6px;
-    color: #fff;
+    color: var(--foreground);
     user-select: none;
   }
 
@@ -122,11 +122,13 @@ export const PROFILE_STYLES = `
   }
   .field-wrapper:focus-within {
     border-color: var(--accent-lime);
-    box-shadow: 0 0 0 1px rgba(187, 244, 81, 0.25);
+    outline: 1px solid var(--accent-lime);
+    outline-offset: -1px;
+    box-shadow: none;
   }
   .field-wrapper.bad {
-    border-color: rgba(251, 113, 133, 0.7);
-    box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.25);
+    border-color: var(--border-strong);
+    box-shadow: none;
   }
 
   .field-input {
@@ -135,13 +137,13 @@ export const PROFILE_STYLES = `
     background: transparent !important;
     border: 0 !important;
     outline: 0 !important;
-    color: #fff !important;
+    color: var(--foreground) !important;
     font: inherit;
     font-size: 14px;
     padding: 11px 0;
   }
   .field-input::placeholder {
-    color: #5c5c62;
+    color: var(--text-muted);
   }
   @media (pointer: coarse) {
     .field-input {
@@ -152,9 +154,10 @@ export const PROFILE_STYLES = `
   /* Botón Principal (Guardar / Acción Primaria) */
   .btn-primary-action {
     background: var(--accent-lime);
-    color: #0a0a0c;
+    color: var(--bg-main);
     border: none;
-    border-radius: var(--r-control-lg);
+    border-radius: var(--r-button);
+    box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
     user-select: none;
@@ -168,16 +171,17 @@ export const PROFILE_STYLES = `
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-primary-action:hover:not(:disabled) {
-      background: #c8f76e;
+      background: var(--accent-lime-hover);
     }
   }
 
   /* Botón WhatsApp */
   .btn-wa-action {
-    background: var(--utopik-sandy-brown);
-    color: #1a0f05;
+    background: var(--accent-orange);
+    color: var(--bg-main);
     border: none;
-    border-radius: var(--r-control-lg);
+    border-radius: var(--r-button);
+    box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
     user-select: none;
@@ -197,9 +201,10 @@ export const PROFILE_STYLES = `
 
   /* Botón Secundario / Outline */
   .btn-outline-action {
-    background: transparent;
-    border: 1px solid var(--border-medium);
-    border-radius: var(--r-control-md);
+    background: var(--surface-subtle);
+    border: none;
+    border-radius: var(--r-button);
+    box-shadow: none;
     color: var(--foreground);
     touch-action: manipulation;
     user-select: none;
@@ -213,8 +218,7 @@ export const PROFILE_STYLES = `
   }
   @media (hover: hover) and (pointer: fine) {
     .btn-outline-action:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.25);
+      background: var(--surface-card-hover);
     }
   }
 
@@ -227,7 +231,7 @@ export const PROFILE_STYLES = `
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(0, 0, 0, 0.85);
+    background: var(--overlay-scrim);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     animation: modalFadeIn 200ms var(--ease-out) forwards;
@@ -241,7 +245,7 @@ export const PROFILE_STYLES = `
     width: 100%;
     transform-origin: center;
     animation: modalPopIn 200ms var(--ease-out) forwards;
-    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    box-shadow: none;
   }
 
   @keyframes modalFadeIn {

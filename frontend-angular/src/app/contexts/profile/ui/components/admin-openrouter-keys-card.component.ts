@@ -14,19 +14,18 @@ import { PROFILE_STYLES } from '../profile.styles';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [PROFILE_STYLES],
   template: `
-    <section class="profile-card stagger-3 p-5 sm:p-7 shadow-sm space-y-5" aria-labelledby="admin-openrouter-title">
+    <section class="profile-card stagger-3 p-5 sm:p-7 space-y-5" aria-labelledby="admin-openrouter-title">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border border-[var(--accent-lime)]/25"
-              style="border-radius: var(--r-control-sm)"
+              class="inline-flex items-center gap-1.5 rounded-[var(--r-badge)] border-none bg-[var(--accent-lime)]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-lime)]"
             >
               <lucide-icon name="lock" class="h-3 w-3"></lucide-icon>
               <span>Solo Admin · AES-256-GCM</span>
             </span>
           </div>
-          <h2 id="admin-openrouter-title" class="text-base sm:text-lg font-extrabold text-white tracking-tight pt-1">
+          <h2 id="admin-openrouter-title" class="text-base sm:text-lg font-bold tracking-[-0.03em] text-[var(--foreground)] pt-1">
             Bóveda de API Keys OpenRouter
           </h2>
           <p class="text-xs text-[var(--text-muted)] leading-relaxed max-w-2xl">
@@ -39,7 +38,7 @@ import { PROFILE_STYLES } from '../profile.styles';
           type="button"
           (click)="loadKeys()"
           [disabled]="loading()"
-          class="btn-outline-action px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+          class="btn-outline-action px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
         >
           <lucide-icon name="refresh-cw" class="h-3.5 w-3.5" [class.animate-spin]="loading()"></lucide-icon>
           <span>Actualizar</span>
@@ -48,8 +47,7 @@ import { PROFILE_STYLES } from '../profile.styles';
 
       <form
         (ngSubmit)="onAddKey($event)"
-        class="p-4 bg-[var(--surface-input)] border border-[var(--border-subtle)] space-y-3.5"
-        style="border-radius: var(--r-panel)"
+        class="space-y-3.5 border-t border-[var(--border-subtle)] pt-5"
       >
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-4 space-y-1">
@@ -64,7 +62,7 @@ import { PROFILE_STYLES } from '../profile.styles';
               [ngModel]="label()"
               (ngModelChange)="label.set($event)"
               placeholder="Ej. Cuenta Principal UTP"
-              class="w-full px-3 py-2 text-xs text-white bg-[var(--surface-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] focus:outline-none transition-colors"
+              class="w-full px-3 py-2 text-xs text-[var(--foreground)] bg-[var(--surface-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] focus:outline-none transition-colors"
               style="border-radius: var(--r-control-md)"
             />
           </div>
@@ -83,14 +81,14 @@ import { PROFILE_STYLES } from '../profile.styles';
                 placeholder="sk-or-v1-..."
                 autocomplete="off"
                 spellcheck="false"
-                class="w-full pl-3 pr-9 py-2 text-xs font-mono text-white bg-[var(--surface-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] focus:outline-none transition-colors"
+                class="w-full pl-3 pr-9 py-2 text-xs font-mono text-[var(--foreground)] bg-[var(--surface-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] focus:outline-none transition-colors"
                 style="border-radius: var(--r-control-md)"
               />
               <button
                 type="button"
                 (click)="showSecret.set(!showSecret())"
                 [attr.aria-label]="showSecret() ? 'Ocultar API key' : 'Mostrar API key'"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-white cursor-pointer"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--foreground)] cursor-pointer"
               >
                 <lucide-icon [name]="showSecret() ? 'eye-off' : 'eye'" class="h-3.5 w-3.5"></lucide-icon>
               </button>
@@ -101,7 +99,7 @@ import { PROFILE_STYLES } from '../profile.styles';
             <button
               type="submit"
               [disabled]="saving() || !apiKey().trim()"
-              class="btn-primary-action w-full py-2 px-3 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              class="btn-primary-action w-full px-4 py-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <lucide-icon name="plus" class="h-3.5 w-3.5"></lucide-icon>
               <span>{{ saving() ? 'Cifrando...' : 'Guardar' }}</span>
@@ -112,12 +110,12 @@ import { PROFILE_STYLES } from '../profile.styles';
 
       @if (errorMsg()) {
         <div
-          class="px-3.5 py-2.5 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 flex items-center justify-between gap-2"
+          class="px-3.5 py-2.5 text-xs text-[var(--accent-rose)] bg-[var(--accent-rose)]/10 border border-[var(--accent-rose)]/25 flex items-center justify-between gap-2"
           style="border-radius: var(--r-control-md)"
           role="alert"
         >
           <span>{{ errorMsg() }}</span>
-          <button type="button" (click)="errorMsg.set(null)" class="text-rose-200 hover:text-white font-bold cursor-pointer">
+          <button type="button" (click)="errorMsg.set(null)" class="text-[var(--accent-rose)] hover:text-[var(--foreground)] font-semibold cursor-pointer">
             Cerrar
           </button>
         </div>
@@ -144,7 +142,7 @@ import { PROFILE_STYLES } from '../profile.styles';
           style="border-radius: var(--r-panel)"
         >
           <lucide-icon name="key-round" class="h-6 w-6 mx-auto text-[var(--text-muted)]"></lucide-icon>
-          <p class="text-xs font-semibold text-white">No hay API keys registradas en la base de datos</p>
+          <p class="text-xs font-semibold text-[var(--foreground)]">No hay API keys registradas en la base de datos</p>
           <p class="text-[11px] text-[var(--text-muted)]">
             Agrega tu primera llave OpenRouter arriba para dejar de depender de variables de entorno.
           </p>
@@ -159,18 +157,16 @@ import { PROFILE_STYLES } from '../profile.styles';
               <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-sm font-bold text-white truncate">{{ k.label }}</span>
+                    <span class="text-sm font-bold text-[var(--foreground)] truncate">{{ k.label }}</span>
                     <span
-                      class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border"
-                      style="border-radius: var(--r-control-xs)"
+                      class="inline-flex items-center rounded-[var(--r-badge)] border-none px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
                       [ngClass]="statusBadgeClass(k.status)"
                     >
                       {{ statusLabel(k.status) }}
                     </span>
                     @if (k.lastErrorCode) {
                       <span
-                        class="px-2 py-0.5 text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/25"
-                        style="border-radius: var(--r-control-xs)"
+                        class="inline-flex items-center rounded-[var(--r-badge)] border-none bg-[var(--accent-orange)]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-orange)]"
                       >
                         HTTP {{ k.lastErrorCode }}
                       </span>
@@ -195,8 +191,7 @@ import { PROFILE_STYLES } from '../profile.styles';
                       type="button"
                       (click)="onDelete(k.id)"
                       [disabled]="busyId() === k.id"
-                      class="px-3 py-1.5 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-500 border border-rose-500 transition cursor-pointer"
-                      style="border-radius: var(--r-control-md)"
+                      class="rounded-[var(--r-button)] border-none bg-[var(--accent-rose)]/15 px-4 py-2 text-[11px] font-bold text-[var(--accent-rose)] shadow-none transition hover:bg-[var(--accent-rose)]/25 active:scale-[0.97] cursor-pointer"
                     >
                       Confirmar borrado
                     </button>
@@ -213,7 +208,7 @@ import { PROFILE_STYLES } from '../profile.styles';
                       (click)="confirmDeleteId.set(k.id)"
                       [disabled]="busyId() === k.id"
                       aria-label="Eliminar API key"
-                      class="btn-outline-action px-2.5 py-1.5 text-[11px] font-bold text-rose-400 hover:text-rose-300 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      class="btn-outline-action px-4 py-2 text-[11px] font-semibold text-[var(--accent-rose)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <lucide-icon name="trash-2" class="h-3.5 w-3.5"></lucide-icon>
                       <span>Eliminar</span>
@@ -222,31 +217,28 @@ import { PROFILE_STYLES } from '../profile.styles';
                 </div>
               </div>
 
-              <dl
-                class="grid grid-cols-1 sm:grid-cols-3 gap-px overflow-hidden bg-[var(--border-subtle)] border border-[var(--border-subtle)]"
-                style="border-radius: var(--r-control-md)"
-              >
-                <div class="bg-[var(--surface-card)] px-3 py-2.5">
+              <dl class="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-3">
+                <div>
                   <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Usos en racha actual
                   </dt>
-                  <dd class="text-sm font-extrabold text-[var(--accent-lime)] font-mono mt-0.5">
+                  <dd class="text-sm font-bold text-[var(--accent-lime)] font-mono mt-0.5">
                     {{ k.currentStreakUses }}
                   </dd>
                 </div>
-                <div class="bg-[var(--surface-card)] px-3 py-2.5">
+                <div>
                   <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Última racha pre-rotación
                   </dt>
-                  <dd class="text-sm font-extrabold text-white font-mono mt-0.5">
+                  <dd class="text-sm font-bold text-[var(--foreground)] font-mono mt-0.5">
                     {{ k.lastStreakUses }}
                   </dd>
                 </div>
-                <div class="bg-[var(--surface-card)] px-3 py-2.5">
+                <div>
                   <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Total usos / Rotaciones
                   </dt>
-                  <dd class="text-sm font-extrabold text-white font-mono mt-0.5">
+                  <dd class="text-sm font-bold text-[var(--foreground)] font-mono mt-0.5">
                     {{ k.totalUses }} <span class="text-xs font-normal text-[var(--text-muted)]">· {{ k.rotationCount }} rot.</span>
                   </dd>
                 </div>
@@ -357,12 +349,12 @@ export class AdminOpenRouterKeysCardComponent implements OnInit {
 
   statusBadgeClass(status: string): string {
     if (status === 'ACTIVE') {
-      return 'text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border-[var(--accent-lime)]/25';
+      return 'text-[var(--accent-lime)] bg-[var(--accent-lime)]/10';
     }
     if (status === 'ROTATED_COOLDOWN') {
-      return 'text-amber-300 bg-amber-500/10 border-amber-500/25';
+      return 'text-[var(--accent-orange)] bg-[var(--accent-orange)]/10';
     }
-    return 'text-[var(--text-muted)] bg-[var(--surface-subtle)] border-[var(--border-subtle)]';
+    return 'text-[var(--text-muted)] bg-[var(--surface-subtle)]';
   }
 
   private extractError(err: unknown, fallback: string): string {

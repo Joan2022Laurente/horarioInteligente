@@ -41,8 +41,8 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
 
             <!-- Copilot Button -->
             <button class="copilot-btn" (click)="openAiModal.emit()">
-              <app-matrix-orb [size]="14" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
-              <span>COPILOTO</span>
+              <app-matrix-orb [size]="14" [state]="'idle'" [colorMode]="'dark'"></app-matrix-orb>
+              <span>Copiloto</span>
             </button>
           </nav>
 
@@ -121,11 +121,11 @@ export class NavbarComponent {
   @Output() openSettings = new EventEmitter<void>();
 
   navTabs: { id: NavigationTab; label: string; mobileLabel?: string; dot?: boolean }[] = [
-    { id: 'today',       label: 'HOY' },
-    { id: 'weekly',      label: 'HORARIO' },
-    { id: 'courses',     label: 'CURSOS' },
-    { id: 'networking',  label: 'MATCH' },
-    { id: 'marketplace', label: 'MARKETPLACE', mobileLabel: 'TIENDA' },
+    { id: 'today',       label: 'Hoy' },
+    { id: 'weekly',      label: 'Horario' },
+    { id: 'courses',     label: 'Cursos' },
+    { id: 'networking',  label: 'Match' },
+    { id: 'marketplace', label: 'Marketplace', mobileLabel: 'Tienda' },
   ];
 
   /** Ãšnico consumo reactivo de identidad: signal del AuthService. */
