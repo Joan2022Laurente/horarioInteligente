@@ -287,6 +287,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
         List<Map<String, Object>> messages = buildMessages(message, history, currentWeek, null);
 
         try {
+            int lengthContinuations = 0;
             for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
                 Map<String, Object> payload = buildPayload(effectiveModel, messages, true, studentCode);
                 StreamIterationResult result = streamOneIteration(payload, onToken, onToolEvent);
@@ -332,6 +333,15 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         }
                     }
                     // Continuar el loop para que el modelo genere la respuesta con los tool results
+                } else if ("length".equals(result.finishReason())
+                        && lengthContinuations < 2
+                        && !result.contentSoFar().isBlank()) {
+                    lengthContinuations++;
+                    log.info("[AgentOrchestrator] ⏩ Respuesta truncada por max_tokens (finish_reason=length). Continuando automáticamente ({}/2)...",
+                            lengthContinuations);
+                    messages.add(Map.of("role", "assistant", "content", result.contentSoFar()));
+                    messages.add(Map.of("role", "user",
+                            "content", "Continúa exactamente desde la última palabra o carácter donde se cortó tu respuesta, sin repetir lo anterior ni añadir saludos."));
                 } else {
                     // finish_reason: stop → streaming completado
                     log.info("[AgentOrchestrator] ✅ Stream completado tras {} iteración(es)", iteration + 1);
@@ -370,7 +380,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         .header("Authorization", "Bearer " + key)
                         .header("HTTP-Referer", "https://horario-inteligente.utp.edu.pe")
                         .header("X-Title", "Horario Inteligente UTP")
-                        .timeout(Duration.ofSeconds(60))
+                        .timeout(Duration.ofSeconds(90))
                         .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                         .build();
 
@@ -478,7 +488,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         .map(ToolCallAccumulator::toAssistantToolCall).toList();
 
                 boolean wasToolCall = "tool_calls".equals(finishReason) || (!isToolCall == false && !toolCalls.isEmpty());
-                return new StreamIterationResult(wasToolCall || !toolCalls.isEmpty(), contentBuilder.toString(), toolCalls, toolCallNodes);
+                return new StreamIterationResult(wasToolCall || !toolCalls.isEmpty(), contentBuilder.toString(), toolCalls, toolCallNodes, finishReason);
 
             } catch (Exception e) {
                 lastEx = e;
@@ -492,7 +502,8 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
             boolean isToolCall,
             String contentSoFar,
             List<ToolCallAccumulator> toolCalls,
-            List<Map<String, Object>> toolCallNodes) {}
+            List<Map<String, Object>> toolCallNodes,
+            String finishReason) {}
 
     // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -637,7 +648,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
         payload.put("tools", AcademicToolRegistry.getOpenAiToolDefinitions());
         payload.put("tool_choice", "auto");
         payload.put("temperature", 0.3);
-        payload.put("max_tokens", 3200);
+        payload.put("max_tokens", 8192);
         payload.put("frequency_penalty", 0.25);
         payload.put("repetition_penalty", 1.08);
         payload.put("stream", stream);

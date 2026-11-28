@@ -5818,6 +5818,10 @@ button, [role="button"] {
     border-radius: var(--r-3xl);
   }
 
+  .sm\:rounded-\[var\(--r-pill\)\]{
+    border-radius: var(--r-pill);
+  }
+
   .sm\:rounded-b-\[var\(--r-card\)\]{
     border-bottom-right-radius: var(--r-card);
     border-bottom-left-radius: var(--r-card);

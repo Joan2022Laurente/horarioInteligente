@@ -168,14 +168,14 @@ const PROMPTS: readonly string[] = [
 
           <!-- ---------- PESTAÑAS ---------- -->
           <nav
-            class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 bg-[var(--surface-card)] rounded-[var(--r-pill)]"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 bg-[var(--surface-card)] rounded-[var(--r-panel)] sm:rounded-[var(--r-pill)]"
             role="tablist"
           >
             <button
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'chatgpt'"
               (click)="tab.set('chatgpt')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-pill)]"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-control-md)] sm:rounded-[var(--r-pill)]"
               [class]="tab() === 'chatgpt'
                 ? 'bg-[var(--surface-elevated)] text-[var(--accent-lime)]'
                 : 'text-white/50 hover:text-white/85'"
@@ -188,7 +188,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'claude'"
               (click)="tab.set('claude')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-pill)]"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-control-md)] sm:rounded-[var(--r-pill)]"
               [class]="tab() === 'claude'
                 ? 'bg-[var(--surface-elevated)] text-[var(--accent-lime)]'
                 : 'text-white/50 hover:text-white/85'"
@@ -201,7 +201,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'gemini'"
               (click)="tab.set('gemini')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-pill)]"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-control-md)] sm:rounded-[var(--r-pill)]"
               [class]="tab() === 'gemini'
                 ? 'bg-[var(--surface-elevated)] text-[var(--accent-lime)]'
                 : 'text-white/50 hover:text-white/85'"
@@ -214,7 +214,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'tools'"
               (click)="tab.set('tools')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-pill)]"
+              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-medium transition-colors rounded-[var(--r-control-md)] sm:rounded-[var(--r-pill)]"
               [class]="tab() === 'tools'
                 ? 'bg-[var(--surface-elevated)] text-[var(--accent-lime)]'
                 : 'text-white/50 hover:text-white/85'"
