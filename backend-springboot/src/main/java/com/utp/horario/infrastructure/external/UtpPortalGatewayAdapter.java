@@ -104,11 +104,13 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
         log.info("[UtpPortalGatewayAdapter] Autenticando contra la pasarela institucional: {}", username);
         try {
             String jsonBody = objectMapper.writeValueAsString(new LoginPayload(username, password));
+            String rateKey = (username != null && !username.isBlank()) ? username.trim().toLowerCase() : "anonymous";
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(gatewayBaseUrl + "/auth/login"))
                     .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
+                    .header("X-Client-IP", rateKey)
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
 
