@@ -10,10 +10,10 @@ import { LucideAngularModule } from 'lucide-angular';
   template: `
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 text-[var(--foreground)] font-sans text-left">
       <div class="flex items-center gap-2">
-        <div class="flex items-center bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-panel)] p-1">
+        <div class="flex items-center bg-[var(--surface-card)] rounded-none p-0">
           <button type="button" (click)="changeWeek(selectedWeek() - 1)" [disabled]="selectedWeek() <= 1"
                   aria-label="Semana anterior"
-                  class="flex h-7 w-7 items-center justify-center rounded-[var(--r-control-sm)] bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] shadow-none transition active:scale-[0.97] disabled:opacity-20 cursor-pointer">
+                  class="flex h-8 w-8 items-center justify-center rounded-none bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] shadow-none transition active:scale-[0.97] disabled:opacity-20 cursor-pointer">
             <lucide-icon name="chevron-left" class="h-4 w-4"></lucide-icon>
           </button>
           <div class="flex items-center gap-2 px-3">
@@ -29,23 +29,23 @@ import { LucideAngularModule } from 'lucide-angular';
           </div>
           <button type="button" (click)="changeWeek(selectedWeek() + 1)" [disabled]="selectedWeek() >= totalWeeks()"
                   aria-label="Semana siguiente"
-                  class="flex h-7 w-7 items-center justify-center rounded-[var(--r-control-sm)] bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] shadow-none transition active:scale-[0.97] disabled:opacity-20 cursor-pointer">
+                  class="flex h-8 w-8 items-center justify-center rounded-none bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-subtle)] shadow-none transition active:scale-[0.97] disabled:opacity-20 cursor-pointer">
             <lucide-icon name="chevron-right" class="h-4 w-4"></lucide-icon>
           </button>
         </div>
         @if (selectedWeek() === currentWeek() && currentWeek() > 0) {
-          <span class="inline-flex items-center gap-1.5 rounded-[var(--r-badge)] border-none bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] font-semibold px-3 py-1 text-[11px] shadow-none">
+          <span class="inline-flex items-center gap-1.5 rounded-none border-none bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-semibold px-3 py-1.5 text-[11px] shadow-none">
             <span class="h-1.5 w-1.5 circle bg-[var(--accent-lime)] animate-pulse"></span>En curso
           </span>
         }
       </div>
-      <div class="inline-flex items-center gap-0.5 p-[3px] bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-panel)] overflow-x-auto no-scrollbar max-w-full text-xs">
+      <div class="inline-flex items-center gap-0 p-0 bg-[var(--surface-card)] rounded-none overflow-x-auto no-scrollbar max-w-full text-xs">
         @for (option of modalities; track option.id) {
           <button type="button" (click)="modalityChange.emit(option.id)"
                   [class]="selectedModality() === option.id
                     ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)] font-bold'
                     : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
-                  class="inline-flex items-center gap-1.5 whitespace-nowrap transition-all shadow-none border-none shrink-0 cursor-pointer px-3.5 py-1.5 rounded-[var(--r-control-sm)] font-semibold active:scale-[0.97]">
+                  class="inline-flex items-center gap-1.5 whitespace-nowrap transition-all shadow-none border-none shrink-0 cursor-pointer px-4 py-2 rounded-none font-semibold active:scale-[0.97]">
             {{ option.label }}
           </button>
         }

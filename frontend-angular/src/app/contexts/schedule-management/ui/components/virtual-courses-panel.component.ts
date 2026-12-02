@@ -30,9 +30,9 @@ export interface VirtualCourseVm {
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           @for (course of courses(); track course.id) {
             <div (click)="openCourse.emit(course)"
-                 class="group relative rounded-[var(--r-card)] p-4 transition-all duration-300 space-y-3 shadow-none cursor-pointer hover:-translate-y-0.5 active:translate-y-0 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-medium)]">
+                 class="group relative rounded-none p-4 transition-colors duration-200 space-y-3 shadow-none cursor-pointer bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border-0">
               <div class="flex items-center justify-between gap-1.5">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--r-badge)] border-none text-[11px] font-semibold bg-[var(--badge-solid-virtual-bg)] text-[var(--badge-solid-virtual-text)]">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none border-none text-[11px] font-semibold bg-[var(--badge-solid-virtual-bg)] text-[var(--badge-solid-virtual-text)]">
                   <lucide-icon name="wifi" class="h-3 w-3"></lucide-icon>24/7 Asíncrono
                 </span>
               </div>

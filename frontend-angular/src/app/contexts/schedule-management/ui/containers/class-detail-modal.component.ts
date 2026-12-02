@@ -21,7 +21,7 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
            [ngClass]="facade.isExpanded() ? 'p-0 bg-[var(--bg-main)]' : 'p-3 sm:p-4 md:p-6 bg-[var(--overlay-scrim)] backdrop-blur-md'"
            (click)="onBackdrop($event)">
         <div class="relative flex flex-col transition-all duration-300 ease-out overflow-hidden shadow-none"
-             [ngClass]="facade.isExpanded() ? 'w-full h-full rounded-none bg-[var(--bg-main)] text-[var(--foreground)]' : 'w-full max-w-3xl h-[82vh] sm:h-[85vh] r-overlay bg-[var(--surface-card)] border border-[var(--border-medium)] text-[var(--foreground)]'"
+             [ngClass]="facade.isExpanded() ? 'w-full h-full rounded-none bg-[var(--bg-main)] text-[var(--foreground)]' : 'w-full max-w-3xl h-[82vh] sm:h-[85vh] rounded-none bg-[var(--surface-card)] text-[var(--foreground)]'"
              (click)="$event.stopPropagation()">
           <div class="transition-all duration-300 shrink-0 bg-[var(--surface-card)] border-b border-[var(--border-subtle)]"
                [ngClass]="facade.isExpanded() ? 'px-3 sm:px-8 py-2.5 sm:py-3' : 'px-4 sm:px-6 py-3.5 sm:py-4'">
@@ -29,15 +29,15 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
               <div class="space-y-0.5 min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   @if (facade.detail().isPresencial) {
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--r-badge)] border-none text-[11px] font-semibold bg-[var(--badge-solid-presencial-bg)] text-[var(--badge-solid-presencial-text)] shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none border-none text-[11px] font-semibold bg-[var(--badge-solid-presencial-bg)] text-[var(--badge-solid-presencial-text)] shrink-0">
                       <lucide-icon name="map-pin" class="h-2.5 w-2.5 sm:h-3 sm:w-3"></lucide-icon>Presencial
                     </span>
                   } @else if (facade.detail().isRemoteZoom) {
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--r-badge)] border-none text-[11px] font-semibold bg-[var(--badge-solid-zoom-bg)] text-[var(--badge-solid-zoom-text)] shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none border-none text-[11px] font-semibold bg-[var(--badge-solid-zoom-bg)] text-[var(--badge-solid-zoom-text)] shrink-0">
                       <lucide-icon name="video" class="h-2.5 w-2.5 sm:h-3 sm:w-3"></lucide-icon>Zoom
                     </span>
                   } @else {
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--r-badge)] border-none text-[11px] font-semibold bg-[var(--badge-solid-virtual-bg)] text-[var(--badge-solid-virtual-text)] shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none border-none text-[11px] font-semibold bg-[var(--badge-solid-virtual-bg)] text-[var(--badge-solid-virtual-text)] shrink-0">
                       <lucide-icon name="wifi" class="h-2.5 w-2.5 sm:h-3 sm:w-3"></lucide-icon>Virtual
                     </span>
                   }
@@ -52,16 +52,16 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
               </div>
               <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 @if (facade.isExpanded()) {
-                  <button (click)="facade.restore()" class="inline-flex items-center gap-1 rounded-[var(--r-button)] border-none shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] px-4 py-2 text-xs font-semibold transition active:scale-[0.97] cursor-pointer">
+                  <button (click)="facade.restore()" class="inline-flex items-center gap-1 rounded-none border-none shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] px-4 py-2 text-xs font-semibold transition active:scale-[0.97] cursor-pointer">
                     <lucide-icon name="chevron-down" class="h-3.5 w-3.5"></lucide-icon><span>Ver aula</span>
                   </button>
                 } @else if (facade.messages().length > 1) {
-                  <button (click)="facade.expand()" class="inline-flex items-center gap-1 rounded-[var(--r-button)] border-none shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer">
+                  <button (click)="facade.expand()" class="inline-flex items-center gap-1 rounded-none border-none shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer">
                     <lucide-icon name="maximize-2" class="h-3.5 w-3.5"></lucide-icon><span class="hidden sm:inline">Pantalla completa</span>
                   </button>
                 }
                 <button (click)="close.emit()" aria-label="Cerrar modal"
-                        class="flex h-8 w-8 items-center justify-center rounded-[var(--r-button)] border border-[var(--border-subtle)] shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer shrink-0">
+                        class="flex h-8 w-8 items-center justify-center rounded-none border-none shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer shrink-0">
                   <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
                 </button>
               </div>

@@ -31,14 +31,14 @@ export interface WeekDayVm {
                 <span class="text-xs font-semibold tracking-[-0.01em] text-[var(--text-muted)] truncate">{{ day.dayName }}</span>
               }
               @if (day.isToday) {
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded-[var(--r-badge)] text-[10px] font-bold bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]">Hoy</span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]">Hoy</span>
               }
             </div>
             <span class="studio-meta">{{ day.sessions.length }}</span>
           </div>
-          <div class="flex flex-col gap-4 flex-1">
+          <div class="flex flex-col gap-3 flex-1">
             @if (day.sessions.length === 0) {
-              <div class="h-28 rounded-[var(--r-card)] border border-[var(--border-subtle)] bg-[var(--surface-card)] flex items-center justify-center text-center text-xs text-[var(--text-muted)] font-medium select-none">Sin clases</div>
+              <div class="h-28 rounded-none bg-[var(--surface-card)] flex items-center justify-center text-center text-xs text-[var(--text-muted)] font-medium select-none">Sin clases</div>
             } @else {
               @for (event of day.sessions; track event.id) {
                 <app-context-schedule-card
