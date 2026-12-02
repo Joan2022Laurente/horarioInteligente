@@ -21,37 +21,52 @@ export function calculateStudentFreeWindows(events: UTPEvent[], campus = ''): Fr
   }
 
   for (const [dayNum, dayEvts] of eventsByDay.entries()) {
-    dayEvts.sort((a, b) => ms(a.startAt) - ms(b.startAt));
+    const slotMap = new Map<string, { startMin: number; finishMin: number; evt: UTPEvent }>();
+    for (const evt of dayEvts) {
+      const s = parseDate(evt.startAt);
+      const f = parseDate(evt.finishAt);
+      if (!s || !f) continue;
+      const startMin = s.getHours() * 60 + s.getMinutes();
+      const finishMin = f.getHours() * 60 + f.getMinutes();
+      if (finishMin <= startMin) continue;
+      const key = `${startMin}-${finishMin}`;
+      if (!slotMap.has(key)) slotMap.set(key, { startMin, finishMin, evt });
+    }
 
-    const firstEvt = dayEvts[0];
-    const firstStart = parseDate(firstEvt.startAt);
-    if (firstStart && firstStart.getHours() >= 16) {
-      const preStartH = Math.max(14, firstStart.getHours() - 2);
+    const slots = Array.from(slotMap.values()).sort((a, b) => a.startMin - b.startMin);
+    if (slots.length === 0) continue;
+
+    const firstSlot = slots[0];
+    const firstHour = Math.floor(firstSlot.startMin / 60);
+    const firstMin = firstSlot.startMin % 60;
+    if (firstHour >= 16) {
+      const preStartH = Math.max(14, firstHour - 2);
       windows.push({
         dayNumber: dayNum,
         dayName: DAYS_OF_WEEK[dayNum],
         startTime: `${preStartH.toString().padStart(2, '0')}:00`,
-        endTime: `${firstStart.getHours().toString().padStart(2, '0')}:${firstStart.getMinutes().toString().padStart(2, '0')}`,
+        endTime: `${firstHour.toString().padStart(2, '0')}:${firstMin.toString().padStart(2, '0')}`,
         campus,
-        building: firstEvt.metadata?.building || '',
-        floor: firstEvt.metadata?.floor || '',
+        building: firstSlot.evt.metadata?.building || '',
+        floor: firstSlot.evt.metadata?.floor || '',
       });
     }
 
-    for (let i = 0; i < dayEvts.length - 1; i++) {
-      const currFinish = parseDate(dayEvts[i].finishAt);
-      const nextStart = parseDate(dayEvts[i + 1].startAt);
-      if (!currFinish || !nextStart) continue;
-      const diffMinutes = Math.floor((nextStart.getTime() - currFinish.getTime()) / 60_000);
+    for (let i = 0; i < slots.length - 1; i++) {
+      const diffMinutes = slots[i + 1].startMin - slots[i].finishMin;
       if (diffMinutes >= 45) {
+        const sH = Math.floor(slots[i].finishMin / 60);
+        const sM = slots[i].finishMin % 60;
+        const eH = Math.floor(slots[i + 1].startMin / 60);
+        const eM = slots[i + 1].startMin % 60;
         windows.push({
           dayNumber: dayNum,
           dayName: DAYS_OF_WEEK[dayNum],
-          startTime: `${currFinish.getHours().toString().padStart(2, '0')}:${currFinish.getMinutes().toString().padStart(2, '0')}`,
-          endTime: `${nextStart.getHours().toString().padStart(2, '0')}:${nextStart.getMinutes().toString().padStart(2, '0')}`,
+          startTime: `${sH.toString().padStart(2, '0')}:${sM.toString().padStart(2, '0')}`,
+          endTime: `${eH.toString().padStart(2, '0')}:${eM.toString().padStart(2, '0')}`,
           campus,
-          building: dayEvts[i].metadata?.building || '',
-          floor: dayEvts[i].metadata?.floor || '',
+          building: slots[i].evt.metadata?.building || '',
+          floor: slots[i].evt.metadata?.floor || '',
         });
       }
     }

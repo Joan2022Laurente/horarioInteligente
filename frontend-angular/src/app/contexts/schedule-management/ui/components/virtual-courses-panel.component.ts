@@ -17,17 +17,16 @@ export interface VirtualCourseVm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
  @if (courses().length > 0) {
- <div class="pt-6 space-y-4">
- <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
+ <div class="pt-4 sm:pt-6 space-y-5">
+ <div class="studio-panel-head pb-3 border-b border-[var(--border-subtle)]">
  <h3 class="studio-section-label">
- <span class="studio-dot studio-dot-platinum"></span>
  <span>Asignaturas Virtuales 24/7</span>
  </h3>
  <span class="studio-meta">
  {{ courses().length }} {{ courses().length === 1 ? 'curso' : 'cursos' }}
  </span>
  </div>
- <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+ <div class="gap-4 sm:gap-5" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));">
  @for (course of courses(); track course.id) {
  <div (click)="openCourse.emit(course)"
  class="group relative rounded-[var(--r-card)] p-4 transition-all duration-300 space-y-3 shadow-none cursor-pointer hover:-translate-y-0.5 active:translate-y-0 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] ">

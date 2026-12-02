@@ -8,11 +8,14 @@ export function buildMatchFromCandidate(
   ): StudyBuddyMatch {
     const score = computeDualMatchScore(myProf, candidate);
 
+    const validWindows = (candidate.free_windows || []).filter(
+      win => win.startTime && win.endTime && win.startTime < win.endTime
+    );
     const firstWindow: FreeWindow | null =
-      (candidate.free_windows || []).find(win =>
+      validWindows.find(win =>
         (myProf.free_windows || []).some(myWin => myWin.dayNumber === win.dayNumber)
       )
-      || candidate.free_windows?.[0]
+      || validWindows[0]
       || null;
 
     const matchedCourse = candidate.enrolled_courses?.[0] || '';
@@ -22,6 +25,8 @@ export function buildMatchFromCandidate(
       name: candidate.full_name,
       studentCode: candidate.student_code,
       avatarLetter: candidate.avatar_letter || candidate.full_name.charAt(0),
+      avatarUrl: candidate.avatar_url,
+      bio: candidate.bio,
       career: candidate.career,
       cycle: candidate.cycle,
       campus: candidate.campus,

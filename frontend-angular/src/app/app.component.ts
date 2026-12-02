@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '@data/services/auth.service';
 import { ScheduleService } from '@data/services/schedule.service';
@@ -106,25 +106,29 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
  }
  `
 })
-export class AppComponent implements OnInit {
+export class AppComponent {
   showPrivacy = false;
   activeTab: NavigationTab = 'today';
   isAiModalOpen = false;
   isSettingsModalOpen = false;
   aiPrompt = '';
   selectedCourseForSyllabus = '';
+  private scheduleRequestedForSession = false;
 
   constructor(
     public authService: AuthService,
     public scheduleService: ScheduleService,
     public feedbackService: UiFeedbackService
-  ) {}
-
-  ngOnInit(): void {
-    // Cargar y verificar horario del estudiante autenticado
-    if (this.authService.isAuthenticated()) {
-      this.scheduleService.getSchedule().subscribe();
-    }
+  ) {
+    effect(() => {
+      const authenticated = this.authService.isAuthenticated();
+      if (authenticated && !this.scheduleRequestedForSession) {
+        this.scheduleRequestedForSession = true;
+        this.scheduleService.getSchedule().subscribe();
+      } else if (!authenticated) {
+        this.scheduleRequestedForSession = false;
+      }
+    });
   }
 
   openAiWithPrompt(prompt: string): void {

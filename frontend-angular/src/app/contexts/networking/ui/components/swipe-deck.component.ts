@@ -143,12 +143,11 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <span #likeStamp class="stamp-badge stamp-like">Conectar</span>
  <span #passStamp class="stamp-badge stamp-pass">Pasar</span>
 
- <!-- Cabecera de afinidad -->
- <div class="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
+ <!-- Cabecera limpia -->
+ <div class="flex items-center justify-between gap-2">
  @if (card.compatibility !== null) {
  <span
- class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold tabular-nums bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none"
- style="border-radius: var(--r-badge)"
+ class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold tabular-nums bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]"
  >
  <lucide-icon name="zap" class="h-3.5 w-3.5"></lucide-icon>
  <span>{{ card.compatibility }}% Match</span>
@@ -157,48 +156,50 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <span class="text-xs font-bold text-[var(--accent-lime)]">Estudiante UTP</span>
  }
 
- <span
- class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--surface-subtle)] border-none"
- style="border-radius: var(--r-badge)"
- >
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] bg-[var(--surface-subtle)]">
  <lucide-icon name="map-pin" class="h-3 w-3 text-[var(--accent-lime)]"></lucide-icon>
  <span>{{ card.campus || 'Campus UTP' }}</span>
  </span>
  </div>
 
- <!-- Identidad del estudiante -->
- <div class="flex items-center gap-4 py-5">
- <div class="h-16 w-16 sm:h-[72px] sm:w-[72px] circle bg-[var(--surface-card)] border-2 text-[var(--accent-lime)] font-bold text-2xl flex items-center justify-center shrink-0">
+ <!-- Identidad protagonista -->
+ <div class="flex items-center gap-4 pt-5 pb-4">
+ <div class="h-20 w-20 sm:h-[84px] sm:w-[84px] circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-extrabold text-2xl sm:text-3xl flex items-center justify-center shrink-0 overflow-hidden">
+ @if (card.avatarUrl) {
+ <img [src]="card.avatarUrl" [alt]="card.name" class="w-full h-full object-cover" />
+ } @else {
  {{ card.avatarLetter }}
+ }
  </div>
  <div class="min-w-0 flex-1">
- <h3 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] leading-tight break-words">
+ <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--utopik-platinum)] leading-tight break-words">
  {{ card.name }}
  </h3>
- <p class="text-xs text-[var(--text-muted)] mt-1 truncate">
- {{ card.career || 'Pregrado UTP' }}
- @if (card.cycleLabel) { · <span class="text-[var(--foreground)] font-semibold">{{ card.cycleLabel }}</span> }
- </p>
- <div class="flex items-center gap-2 mt-2 flex-wrap">
- @if (card.whatsappPhone) {
- <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border-none px-2.5 py-1" style="border-radius: var(--r-badge)">
- <lucide-icon name="message-square" class="h-2.5 w-2.5"></lucide-icon>
- <span>WhatsApp activo</span>
- </span>
+ <p class="text-xs sm:text-[13px] text-[var(--text-muted)] mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+ <span>{{ card.career || 'Pregrado UTP' }}</span>
+ @if (card.cycleLabel) {
+ <span aria-hidden="true">·</span>
+ <span class="text-[var(--utopik-platinum)] font-semibold shrink-0">{{ card.cycleLabel }}</span>
  }
- <span class="text-[10px] font-sans tabular-nums text-[var(--text-muted)]">{{ card.studentCode }}</span>
- </div>
+ </p>
  </div>
  </div>
 
- <!-- Contexto de compatibilidad (Curso + Ventana libre) -->
- <div class="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
+ <!-- Presentación personal (solo si el estudiante escribió una) -->
+ @if (card.bio) {
+ <p class="text-[13px] leading-relaxed text-[var(--utopik-platinum)]/90 pb-4 break-words">
+ {{ card.bio }}
+ </p>
+ }
+
+ <!-- Bloque de afinidad en común -->
+ <div class="bg-[var(--utopik-carbon-black)] p-4 space-y-2.5">
  @if (card.courseName) {
  <div class="flex items-start gap-2.5">
  <lucide-icon name="book-open" class="h-4 w-4 text-[var(--accent-lime)] mt-0.5 shrink-0"></lucide-icon>
  <div class="min-w-0">
- <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Curso destacado</p>
- <p class="text-xs font-bold text-[var(--foreground)] leading-snug">{{ card.courseName }}</p>
+ <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Curso en común</p>
+ <p class="text-xs font-bold text-[var(--utopik-platinum)] leading-snug">{{ card.courseName }}</p>
  </div>
  </div>
  }
@@ -206,38 +207,24 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <div class="flex items-start gap-2.5">
  <lucide-icon name="calendar" class="h-4 w-4 text-[var(--utopik-sandy-brown)] mt-0.5 shrink-0"></lucide-icon>
  <div class="min-w-0">
- <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Ventana libre</p>
- <p class="text-xs font-semibold text-[var(--foreground)]">
+ <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Horario libre</p>
+ <p class="text-xs font-semibold text-[var(--utopik-platinum)] tabular-nums">
  {{ card.sharedWindow }}
- @if (card.windowLocation) { · {{ card.windowLocation }} }
  </p>
  </div>
  </div>
-
- @if (card.goal) {
- <p class="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
- {{ card.goal }}
- </p>
- }
  </div>
 
  <!-- Skills -->
- <div class="pt-4">
  @if (card.skills.length) {
- <div class="flex flex-wrap gap-1.5">
+ <div class="pt-4 flex flex-wrap gap-1.5">
  @for (skill of card.skills.slice(0, 5); track skill) {
- <span
- class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] border-none text-[var(--foreground)]"
- style="border-radius: var(--r-badge)"
- >
+ <span class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--utopik-platinum)]">
  {{ skill }}
  </span>
  }
  </div>
- } @else {
- <p class="text-[11px] text-[var(--text-muted)]">Sin habilidades específicas declaradas.</p>
  }
- </div>
  </article>
  }
  </div>

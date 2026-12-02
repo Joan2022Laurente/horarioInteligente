@@ -95,6 +95,8 @@ public class NetworkingProfileMapper {
                 .studentCode(domain.getStudentCode())
                 .fullName(domain.getFullName())
                 .avatarLetter(domain.getAvatarLetter())
+                .avatarUrl(domain.getAvatarUrl())
+                .bio(domain.getBio())
                 .career(domain.getCareer())
                 .campus(domain.getCampus())
                 .cycle(domain.getCycle())

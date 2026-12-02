@@ -20,6 +20,8 @@ public class StudentNetworkingProfile {
     private String studentCode;
     private String fullName;
     private String avatarLetter;
+    private String avatarUrl;
+    private String bio;
     private String career;
     private String campus;
     private Integer cycle;

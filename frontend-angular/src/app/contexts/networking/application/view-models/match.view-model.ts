@@ -5,6 +5,8 @@ export interface MatchVm {
   readonly studentCode: string;
   readonly name: string;
   readonly avatarLetter: string;
+  readonly avatarUrl: string | null;
+  readonly bio: string | null;
   readonly career: string | null;
   readonly cycleLabel: string | null;
   readonly campus: string | null;
@@ -52,15 +54,34 @@ export interface BeaconVm {
   readonly status: string;
 }
 
+const LOWER_CONNECTORS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'en']);
+
+function toEditorialCase(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .split(/\s+/)
+    .map((word, idx) => {
+      const lower = word.toLowerCase();
+      if (idx > 0 && LOWER_CONNECTORS.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
 export function toMatchVm(match: StudyBuddyMatch): MatchVm {
   const sharedWindow = match.sharedWindow;
-  const hasWindow = Boolean(sharedWindow?.dayName && sharedWindow.start !== '00:00');
+  const hasWindow = Boolean(
+    sharedWindow?.dayName && sharedWindow.start !== '00:00' && sharedWindow.start < sharedWindow.end
+  );
   const cleanPhone = (match.whatsappPhone || '').replace(/\D/g, '');
   const validPhone = /^9\d{8}$/.test(cleanPhone) ? cleanPhone : null;
   const studentCode = (match.studentCode || '').toUpperCase();
   const institutionalEmail = match.email || (studentCode ? `${studentCode.toLowerCase()}@utp.edu.pe` : null);
+  const displayName = toEditorialCase(match.name);
+  const displayCareer = toEditorialCase(match.career) || null;
   const greeting = encodeURIComponent(
-    `Hola ${match.name}, hicimos match en Study Match de Horario UTP` +
+    `Hola ${displayName}, hicimos match en Study Match de Horario UTP` +
     (match.courseName ? ` para ${match.courseName}` : '') +
     `. ¿Coordinamos una sesión de estudio?`
   );
@@ -68,9 +89,11 @@ export function toMatchVm(match: StudyBuddyMatch): MatchVm {
   return {
     id: match.id,
     studentCode,
-    name: match.name || '',
-    avatarLetter: match.avatarLetter || (match.name || '?').charAt(0).toUpperCase(),
-    career: match.career || null,
+    name: displayName,
+    avatarLetter: match.avatarLetter || (displayName || '?').charAt(0).toUpperCase(),
+    avatarUrl: match.avatarUrl || null,
+    bio: match.bio?.trim() || null,
+    career: displayCareer,
     cycleLabel: match.cycle > 0 ? `Ciclo ${match.cycle}` : null,
     campus: match.campus || null,
     courseName: match.courseName || '',
@@ -93,8 +116,8 @@ export function toProfileVm(profile: StudentNetworkingProfile | null): ProfileVm
   if (!profile) return null;
   return {
     studentCode: (profile.student_code || '').toUpperCase(),
-    name: profile.full_name || '',
-    career: profile.career || null,
+    name: toEditorialCase(profile.full_name),
+    career: toEditorialCase(profile.career) || null,
     campus: profile.campus || null,
     cycleLabel: profile.cycle > 0 ? `Ciclo ${profile.cycle}` : null,
     skills: profile.skills || [],

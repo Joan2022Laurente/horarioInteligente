@@ -5,9 +5,11 @@ import { LucideAngularModule, icons } from 'lucide-angular';
 import { AppComponent } from './app/app.component';
 import { authInterceptor } from './app/core/interceptors/auth.interceptor';
 import { httpTraceInterceptor } from './app/core/interceptors/http-trace.interceptor';
+import { KERNEL_PROVIDERS } from './app/kernel/kernel.providers';
 
 bootstrapApplication(AppComponent, {
   providers: [
+    ...KERNEL_PROVIDERS,
     provideHttpClient(
       withFetch(),
       // Orden: la trazabilidad envuelve la autenticación para medir la latencia

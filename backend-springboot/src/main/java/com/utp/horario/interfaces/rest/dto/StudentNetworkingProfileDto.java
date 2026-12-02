@@ -31,6 +31,11 @@ public class StudentNetworkingProfileDto {
     @JsonProperty("avatar_letter")
     private String avatarLetter;
 
+    @JsonProperty("avatar_url")
+    private String avatarUrl;
+
+    private String bio;
+
     private String career;
 
     private String campus;

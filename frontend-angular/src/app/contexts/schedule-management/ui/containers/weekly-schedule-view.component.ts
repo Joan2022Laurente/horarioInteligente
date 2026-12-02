@@ -19,15 +19,15 @@ import { ContextClassDetailModalComponent } from './class-detail-modal.component
   providers: [...SCHEDULE_MANAGEMENT_PROVIDERS, ScheduleStore, ScheduleFacade],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-8 text-[var(--foreground)] font-sans text-left">
-      <app-context-schedule-controls
+    <div class="flex flex-col pt-2 sm:pt-3 text-[var(--foreground)] font-sans text-left">
+      <app-context-schedule-controls class="block"
         [currentWeek]="facade.currentWeek" [totalWeeks]="facade.totalWeeks"
         [selectedWeek]="facade.selectedWeek" [selectedModality]="facade.selectedModality"
         (weekChange)="facade.setWeek($event)" (modalityChange)="facade.setModality($event)" />
-      <app-schedule-status-banners [banner]="facade.statusBanner()" [retrying]="facade.isLoading"
+      <app-schedule-status-banners class="block" [banner]="facade.statusBanner()" [retrying]="facade.isLoading"
                                    (retry)="facade.retrySchedule()" />
-      <app-week-grid [days]="facade.days()" (openEvent)="facade.selectEvent($event)" (openZoom)="openZoom($event)" />
-      <app-virtual-courses-panel [courses]="facade.virtualCourses()" (openCourse)="facade.openVirtualCourse($event)" />
+      <app-week-grid class="block mt-6 sm:mt-8" [days]="facade.days()" (openEvent)="facade.selectEvent($event)" (openZoom)="openZoom($event)" />
+      <app-virtual-courses-panel class="block mt-6 sm:mt-8" [courses]="facade.virtualCourses()" (openCourse)="facade.openVirtualCourse($event)" />
       <app-context-class-detail-modal
         [isOpen]="!!facade.selectedEvent" [event]="facade.selectedEvent"
         [weekNumber]="facade.selectedWeek" [interval]="interval()"

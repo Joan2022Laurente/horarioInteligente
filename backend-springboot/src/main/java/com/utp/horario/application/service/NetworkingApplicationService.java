@@ -275,6 +275,12 @@ public class NetworkingApplicationService {
             } catch (Exception ignored) {
             }
         }
+        if (persisted != null && !isBlank(persisted.getBio())) {
+            target.setBio(persisted.getBio().trim());
+        }
+        if (persisted != null && !isBlank(persisted.getAvatarUrl())) {
+            target.setAvatarUrl(persisted.getAvatarUrl().trim());
+        }
         if (persisted != null && !isBlank(persisted.getPhoneWhatsapp()) && isBlank(channels.get("whatsapp"))) {
             channels.put("whatsapp", persisted.getPhoneWhatsapp().trim());
         }

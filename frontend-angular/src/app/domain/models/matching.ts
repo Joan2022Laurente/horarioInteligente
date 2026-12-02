@@ -27,6 +27,8 @@ export interface StudentNetworkingProfile {
   student_code: string;
   full_name: string;
   avatar_letter?: string;
+  avatar_url?: string;
+  bio?: string;
   career: string;
   campus: string;
   cycle: number;
@@ -88,6 +90,8 @@ export interface StudyBuddyMatch {
   name: string;
   studentCode: string;
   avatarLetter: string;
+  avatarUrl?: string;
+  bio?: string;
   career: string;
   cycle: number;
   campus: string;

@@ -50,9 +50,8 @@ function sendClientErrorTelemetry(
       durationMs,
     };
 
-    const apiBase = endpoint.startsWith('http')
-      ? new URL(endpoint).origin
-      : '';
+    const httpMatch = endpoint.match(/https?:\/\/[^\s]+/);
+    const apiBase = httpMatch ? new URL(httpMatch[0]).origin : '';
     void fetch(`${apiBase}/api/v1/telemetry/client-error`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
