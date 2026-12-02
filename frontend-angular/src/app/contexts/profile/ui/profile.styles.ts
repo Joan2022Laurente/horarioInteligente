@@ -1,14 +1,5 @@
 /**
- * Estilos encapsulados de la vista de Perfil y configuración de comercio/contacto.
- * Consumidos por ProfileViewComponent, ContactFormComponent, AvatarUploadComponent,
- * SessionCardComponent y McpLinkCardComponent.
- *
- * Implementa la filosofía de Craft y Design Engineering de Emil Kowalski:
- * - Curvas de aceleración intencionales (cubic-bezier(0.23, 1, 0.32, 1)).
- * - Microinteracciones con feedback táctil inmediato en :active (scale(0.97)).
- * - Apertura de modales centrada y natural (escala inicial desde 0.95, nunca desde 0).
- * - Entradas escalonadas breves (stagger) para armonía perceptiva de carga.
- * - Prevención de artefactos móviles: tap highlight, zoom involuntario en iOS y sticky hover.
+ * Estilos encapsulados de la vista de Perfil (Pro Dark Studio · UTOPIK).
  */
 export const PROFILE_STYLES = `
   :host {
@@ -18,7 +9,6 @@ export const PROFILE_STYLES = `
     width: 100%;
   }
 
-  /* Entradas escalonadas sutiles (Stagger) */
   @keyframes profileReveal {
     from {
       opacity: 0;
@@ -52,9 +42,9 @@ export const PROFILE_STYLES = `
 
   .profile-card {
     background: var(--surface-card);
-    border: none;
-    border-radius: var(--r-panel);
-    transition: background 160ms var(--ease-out);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-card);
+    transition: background 160ms var(--ease-out), border-color 160ms var(--ease-out);
   }
 
   .profile-avatar {
@@ -110,8 +100,8 @@ export const PROFILE_STYLES = `
     align-items: center;
     gap: 8px;
     background: var(--surface-input);
-    border: 1px solid transparent;
-    border-radius: var(--r-control-lg);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-control-md);
     padding: 0 14px;
     transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
   }
@@ -121,7 +111,7 @@ export const PROFILE_STYLES = `
     }
   }
   .field-wrapper:focus-within {
-    border-color: rgba(255, 255, 255, 0.22);
+    border-color: var(--utopik-green-yellow);
     background: var(--surface-subtle);
     outline: none;
     box-shadow: none;
@@ -147,16 +137,15 @@ export const PROFILE_STYLES = `
   }
   @media (pointer: coarse) {
     .field-input {
-      font-size: 16px !important; /* Previene el auto-zoom disruptivo en Safari iOS */
+      font-size: 16px !important;
     }
   }
 
-  /* Botón Principal (Guardar / Acción Primaria) */
   .btn-primary-action {
     background: var(--accent-lime);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-pill);
+    border-radius: var(--r-button);
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -175,12 +164,11 @@ export const PROFILE_STYLES = `
     }
   }
 
-  /* Botón WhatsApp */
   .btn-wa-action {
-    background: var(--accent-orange);
+    background: var(--utopik-sandy-brown);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-pill);
+    border-radius: var(--r-button);
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -199,11 +187,10 @@ export const PROFILE_STYLES = `
     }
   }
 
-  /* Botón Secundario / Outline */
   .btn-outline-action {
     background: var(--surface-subtle);
-    border: none;
-    border-radius: var(--r-pill);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-button);
     box-shadow: none;
     color: var(--foreground);
     touch-action: manipulation;
@@ -219,10 +206,10 @@ export const PROFILE_STYLES = `
   @media (hover: hover) and (pointer: fine) {
     .btn-outline-action:hover:not(:disabled) {
       background: var(--surface-card-hover);
+      border-color: var(--border-medium);
     }
   }
 
-  /* Modal de Vinculación MCP (Apertura Natural: Opacidad + Escala Centrada) */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -238,8 +225,8 @@ export const PROFILE_STYLES = `
   }
   .modal-dialog {
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-card);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--r-overlay);
     padding: 24px;
     max-width: 500px;
     width: 100%;

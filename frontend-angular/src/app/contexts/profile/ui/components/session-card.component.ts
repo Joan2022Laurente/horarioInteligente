@@ -12,9 +12,9 @@ import { PROFILE_STYLES } from '../profile.styles';
   template: `
     <div class="profile-card p-6 space-y-3.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-bold text-[var(--foreground)]">Sesión institucional</span>
+        <span class="studio-section-label"><span class="studio-dot studio-dot-platinum"></span><span>Sesión institucional</span></span>
         <span
-          class="inline-flex items-center rounded-[var(--r-badge)] bg-[var(--surface-subtle)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-lime)]"
+          class="inline-flex items-center rounded-[var(--r-badge)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--accent-lime)]"
         >
           {{ studentCode() || '—' }}
         </span>

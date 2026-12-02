@@ -121,7 +121,13 @@ import { PROFILE_STYLES } from '../profile.styles';
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
           <section class="profile-card stagger-2 p-6 sm:p-8 min-w-0">
             <div class="space-y-1">
-              <h2 class="text-lg font-bold tracking-tight text-[var(--foreground)]">Contacto y comercio en el campus</h2>
+              <div class="studio-panel-head pb-3 mb-2 border-b border-[var(--border-subtle)]">
+                <h2 class="inline-flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-[var(--utopik-platinum)]">
+                  <span class="studio-dot"></span>
+                  <span>Contacto y comercio en el campus</span>
+                </h2>
+                <span class="studio-meta">Marketplace</span>
+              </div>
               <p class="text-[var(--text-muted)] text-sm leading-relaxed">
                 Configura tu WhatsApp y punto de entrega para recibir mensajes desde el Marketplace.
               </p>
@@ -154,7 +160,7 @@ import { PROFILE_STYLES } from '../profile.styles';
                     <span>{{ initials(profile.fullName) }}</span>
                   }
                 </div>
-                <span class="rounded-[var(--r-badge)] bg-[var(--surface-subtle)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <span class="rounded-[var(--r-badge)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Vista previa
                 </span>
               </div>
@@ -217,7 +223,7 @@ import { PROFILE_STYLES } from '../profile.styles';
                 <h3 id="mcp-title" class="text-base font-bold tracking-tight text-[var(--foreground)]">Vinculación MCP Institucional</h3>
               </div>
               <button type="button" (click)="facade.closeMcpGuide()" aria-label="Cerrar modal"
-                      class="btn-outline-action h-7 w-7 flex items-center justify-center p-0 border-none">
+                      class="btn-outline-action h-7 w-7 flex items-center justify-center p-0">
                 <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
               </button>
             </div>

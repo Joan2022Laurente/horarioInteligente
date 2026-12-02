@@ -11,8 +11,9 @@ import { PROFILE_STYLES } from '../profile.styles';
   styles: [PROFILE_STYLES],
   template: `
     <div class="profile-card p-6 space-y-3.5">
-      <div class="text-xs font-bold text-[var(--foreground)]">
-        Copiloto y agentes externos
+      <div class="studio-panel-head pb-2 border-b border-[var(--border-subtle)]">
+        <span class="studio-section-label"><span class="studio-dot studio-dot-sandy"></span><span>Copiloto y agentes externos</span></span>
+        <span class="studio-meta">MCP</span>
       </div>
       <p class="text-xs text-[var(--text-muted)] leading-relaxed">
         Conecta Claude, ChatGPT o Gemini al servidor MCP institucional usando tu sesión UTP.
