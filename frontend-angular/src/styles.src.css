@@ -37,28 +37,28 @@
   --duration-normal: 200ms;
   --duration-overlay: 240ms;
 
-  /* Pure Solid Dark Surfaces (Zero Transparency) */
+  /* Pure Solid Dark Surfaces (Zero Transparency — separación por plano de color) */
   --bg-main: #0a0a0c;
   --surface-card: #141417;
   --surface-card-hover: #19191e;
   --surface-subtle: #1c1c22;
   --surface-muted: #24242c;
   --surface-elevated: #2c2c36;
-  --surface-input: #121215;
+  --surface-input: #101013;
   --overlay-scrim: rgba(10, 10, 12, 0.86);
 
   /* ───────────────────────────────────────────────────────────────────────────
-     ESCALA SEMÁNTICA DE RADIOS (PRO DARK STUDIO: GEOMETRÍA AFILADA 4px–8px)
+     ESCALA SEMÁNTICA DE RADIOS (PRO DARK STUDIO — ESQUINAS RECTAS 0px)
      9999px reservado únicamente para avatares y dots circulares 1:1.
      ─────────────────────────────────────────────────────────────────────────── */
-  --_r-4: 4px;
-  --_r-6: 6px;
-  --_r-8: 8px;
-  --_r-10: 10px;
-  --_r-12: 12px;
-  --_r-14: 14px;
-  --_r-18: 18px;
-  --_r-24: 24px;
+  --_r-4: 0px;
+  --_r-6: 0px;
+  --_r-8: 0px;
+  --_r-10: 0px;
+  --_r-12: 0px;
+  --_r-14: 0px;
+  --_r-18: 0px;
+  --_r-24: 0px;
 
   /* Alturas de control fijas */
   --h-control-xs: 24px;
@@ -66,82 +66,82 @@
   --h-control-md: 32px;
   --h-control-lg: 40px;
 
-  /* Roles Semánticos Públicos (Pro Dark Studio: 4px-8px) */
-  --r-control-xs: var(--_r-4);   /* micro-badges, tags mínimos (4px) */
-  --r-control-sm: var(--_r-4);   /* badges compactos, tabs interiores (4px) */
-  --r-control-md: var(--_r-6);   /* chips, botones compactos, inputs (6px) */
-  --r-control-lg: var(--_r-6);   /* botones estándar, segmented controls (6px) */
-  --r-panel:      var(--_r-6);   /* sub-paneles, cards pequeñas (6px) */
-  --r-card:       var(--_r-8);   /* cards principales, contenedores grandes (8px) */
-  --r-overlay:    var(--_r-8);   /* modales, dashboards y heroes (8px) */
+  /* Roles Semánticos Públicos (0px recto, cero redondeo en cajas y controles) */
+  --r-control-xs: 0px;
+  --r-control-sm: 0px;
+  --r-control-md: 0px;
+  --r-control-lg: 0px;
+  --r-panel:      0px;
+  --r-card:       0px;
+  --r-overlay:    0px;
   --r-circle:     9999px;        /* exclusivo para avatares y dots 1:1 */
-  --r-badge:      var(--_r-4);   /* badges y chips técnicos afilados (4px) */
-  --r-button:     var(--_r-6);   /* botones de estudio afilados (6px) */
+  --r-badge:      0px;
+  --r-button:     0px;
 
   /* Aliases de compatibilidad transitoria */
-  --r-xs: var(--r-control-xs);
-  --r-sm: var(--r-control-sm);
-  --r-md: var(--r-control-md);
-  --r-lg: var(--r-control-lg);
-  --r-xl: var(--r-panel);
-  --r-2xl: var(--r-card);
-  --r-3xl: var(--r-overlay);
-  --r-pill: var(--_r-6);
+  --r-xs: 0px;
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
+  --r-xl: 0px;
+  --r-2xl: 0px;
+  --r-3xl: 0px;
+  --r-pill: 0px;
 
-  /* Solid Neutral Borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-medium: rgba(255, 255, 255, 0.16);
-  --border-strong: rgba(255, 255, 255, 0.24);
+  /* Divisores sutiles de sección (no usar en cajas/tarjetas) */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-medium: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.20);
 
   /* Minimalist Badges */
   --badge-orange-bg: rgba(238, 150, 75, 0.14);
   --badge-orange-text: #ee964b;
-  --badge-orange-border: rgba(238, 150, 75, 0.32);
+  --badge-orange-border: transparent;
 
   --badge-emerald-bg: rgba(0, 200, 83, 0.14);
   --badge-emerald-text: #00e676;
-  --badge-emerald-border: rgba(0, 200, 83, 0.32);
+  --badge-emerald-border: transparent;
 
   --badge-purple-bg: rgba(112, 117, 255, 0.14);
   --badge-purple-text: #a5a8ff;
-  --badge-purple-border: rgba(112, 117, 255, 0.32);
+  --badge-purple-border: transparent;
 
   --badge-yellow-bg: rgba(255, 183, 3, 0.14);
   --badge-yellow-text: #ffb703;
-  --badge-yellow-border: rgba(255, 183, 3, 0.32);
+  --badge-yellow-border: transparent;
 
   --badge-blue-bg: rgba(58, 134, 255, 0.14);
   --badge-blue-text: #60a5fa;
-  --badge-blue-border: rgba(58, 134, 255, 0.32);
+  --badge-blue-border: transparent;
 
   --badge-lime-bg: rgba(187, 244, 81, 0.14);
   --badge-lime-text: #bbf451;
-  --badge-lime-border: rgba(187, 244, 81, 0.32);
+  --badge-lime-border: transparent;
 
   /* Badges de Modalidad con Fondos Sólidos (Paleta Oficial UTOPIK) */
   --badge-solid-presencial-bg: #142009;
-  --badge-solid-presencial-border: #304a14;
+  --badge-solid-presencial-border: transparent;
   --badge-solid-presencial-text: #bbf451;
 
   --badge-solid-zoom-bg: #26180a;
-  --badge-solid-zoom-border: #543214;
+  --badge-solid-zoom-border: transparent;
   --badge-solid-zoom-text: #ee964b;
 
-  --badge-solid-virtual-bg: #17171c;
-  --badge-solid-virtual-border: #2c2c36;
+  --badge-solid-virtual-bg: #1c1c22;
+  --badge-solid-virtual-border: transparent;
   --badge-solid-virtual-text: #e8e9eb;
 
   --badge-neutral-bg: rgba(255, 255, 255, 0.06);
   --badge-neutral-text: #d4d4d8;
-  --badge-neutral-border: rgba(255, 255, 255, 0.12);
+  --badge-neutral-border: transparent;
 
   --badge-cyan-bg: rgba(0, 188, 212, 0.14);
   --badge-cyan-text: #22d3ee;
-  --badge-cyan-border: rgba(0, 188, 212, 0.32);
+  --badge-cyan-border: transparent;
 
   --badge-red-bg: rgba(230, 57, 70, 0.14);
   --badge-red-text: #f87171;
-  --badge-red-border: rgba(230, 57, 70, 0.32);
+  --badge-red-border: transparent;
 
   /* Solid Action Colors (Paleta Oficial UTOPIK) */
   --accent-orange: #ee964b;
@@ -192,7 +192,7 @@ h1, h2, h3, h4, h5, h6 {
 
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -209,12 +209,12 @@ h1, h2, h3, h4, h5, h6 {
   scrollbar-width: none;
 }
 
-/* ─── Active Day / Special Highlight Card (Carbon-Black Editorial Surface, Zero Neon Glow) ─── */
+/* ─── Active Day / Special Highlight Card (Carbon-Black Solid Surface, Zero Borders) ─── */
 .aurora-ambient-card {
   position: relative;
   overflow: hidden;
   background-color: var(--utopik-carbon-black);
-  border: 1px solid rgba(187, 244, 81, 0.32);
+  border: none;
   box-shadow: none;
   isolation: isolate;
 }
@@ -255,8 +255,8 @@ h1, h2, h3, h4, h5, h6 {
 
 .utp-instructions-content figure {
   background-color: rgba(238, 150, 75, 0.12) !important;
-  border: 1px solid rgba(238, 150, 75, 0.28);
-  border-radius: var(--r-panel);
+  border: none;
+  border-radius: 0px;
   padding: 1rem;
   margin: 1rem 0;
   color: var(--utopik-sandy-brown) !important;
@@ -313,22 +313,22 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
 }
 
-/* Badges de Modalidad Flat (Paleta Oficial UTOPIK) */
+/* Badges de Modalidad Flat (Cero bordes, 0px, Paleta Oficial UTOPIK) */
 .badge-solid-presencial {
   background-color: rgba(187, 244, 81, 0.12) !important;
-  border: 1px solid rgba(187, 244, 81, 0.25) !important;
+  border: none !important;
   color: var(--utopik-green-yellow) !important;
 }
 
 .badge-solid-zoom {
   background-color: rgba(238, 150, 75, 0.14) !important;
-  border: 1px solid rgba(238, 150, 75, 0.28) !important;
+  border: none !important;
   color: var(--utopik-sandy-brown) !important;
 }
 
 .badge-solid-virtual {
-  background-color: rgba(232, 233, 235, 0.08) !important;
-  border: 1px solid rgba(232, 233, 235, 0.16) !important;
+  background-color: var(--surface-subtle) !important;
+  border: none !important;
   color: var(--utopik-platinum) !important;
 }
 
@@ -370,7 +370,7 @@ button, [role="button"] {
 }
 
 /* ====================================================================
-   COPILOTO ACADÉMICO — SISTEMA VISUAL PRO DARK STUDIO (UI)
+   COPILOTO ACADÉMICO — SISTEMA VISUAL PRO DARK STUDIO (0px, SIN BORDES)
    ==================================================================== */
 
 :root {
@@ -379,8 +379,8 @@ button, [role="button"] {
   --chat-fg-dim: var(--text-muted);
   --chat-line: var(--border-subtle);
   --chat-line-strong: var(--border-medium);
-  --chat-raised: rgba(255, 255, 255, 0.035);
-  --chat-hover: rgba(255, 255, 255, 0.06);
+  --chat-raised: #141417;
+  --chat-hover: #1c1c22;
 }
 
 .chat-modal-backdrop {
@@ -407,21 +407,20 @@ button, [role="button"] {
   height: min(88vh, 880px);
   height: min(88dvh, 880px);
   max-height: 100dvh;
-  border-radius: var(--r-overlay);
+  border-radius: 0px;
   background: var(--bg-main);
-  border: 1px solid var(--chat-line-strong);
+  border: none;
   box-shadow: none;
   overflow: hidden;
   transform-origin: center;
   animation: chatModalPop 220ms var(--ease-out) forwards;
-  transition: max-width 260ms var(--ease-out), height 260ms var(--ease-out),
-    border-radius 260ms var(--ease-out);
+  transition: max-width 260ms var(--ease-out), height 260ms var(--ease-out);
 }
 
 .chat-modal-dialog.expanded {
   max-width: 100%;
   height: 100%;
-  border-radius: var(--r-panel);
+  border-radius: 0px;
 }
 
 @keyframes chatBackdropFade {
@@ -448,7 +447,7 @@ button, [role="button"] {
   flex: none;
   padding: 14px 18px;
   background: var(--surface-card);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: none;
   box-shadow: none;
 }
 
@@ -514,8 +513,8 @@ button, [role="button"] {
   flex: none;
   height: 20px;
   padding: 0 8px;
-  border-radius: var(--r-badge);
-  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+  border: none;
   background: var(--surface-subtle);
   font-size: 10px;
   font-weight: 700;
@@ -534,8 +533,7 @@ button, [role="button"] {
 
 .chat-status[data-state='working'] {
   color: var(--accent-lime);
-  border-color: rgba(187, 244, 81, 0.25);
-  background: rgba(187, 244, 81, 0.08);
+  background: rgba(187, 244, 81, 0.1);
 }
 
 .chat-status[data-state='working'] .chat-status-dot {
@@ -557,19 +555,19 @@ button, [role="button"] {
 
 .chat-divider {
   width: 1px;
-  height: 18px;
+  height: 16px;
   margin: 0 3px;
-  background: var(--chat-line-strong);
+  background: var(--chat-line);
 }
 
 .quota-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  height: 28px;
   padding: 0 9px;
-  border-radius: var(--r-badge);
-  border: 1px solid var(--chat-line);
+  border-radius: 0px;
+  border: none;
   background: var(--surface-input);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
@@ -585,20 +583,17 @@ button, [role="button"] {
 
 .quota-pill.is-unlimited {
   color: var(--accent-lime);
-  border-color: rgba(187, 244, 81, 0.25);
-  background: rgba(187, 244, 81, 0.08);
+  background: var(--utopik-carbon-black);
 }
 
 .quota-pill.is-low {
   color: var(--utopik-sandy-brown);
-  border-color: rgba(238, 150, 75, 0.28);
-  background: rgba(238, 150, 75, 0.1);
+  background: rgba(238, 150, 75, 0.12);
 }
 
 .quota-pill.is-empty {
   color: #fb7185;
-  border-color: rgba(251, 113, 133, 0.25);
-  background: rgba(251, 113, 133, 0.08);
+  background: rgba(251, 113, 133, 0.1);
 }
 
 .btn-header-action {
@@ -609,8 +604,8 @@ button, [role="button"] {
   height: 30px;
   width: 30px;
   padding: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-button);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-input);
   color: var(--chat-fg-dim);
   cursor: pointer;
@@ -619,7 +614,7 @@ button, [role="button"] {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 160ms var(--ease-out), background 160ms var(--ease-out),
-    color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    color 160ms var(--ease-out);
 }
 
 .btn-header-action:not(:disabled):active {
@@ -634,14 +629,12 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .btn-header-action:hover:not(:disabled) {
     background: var(--surface-subtle);
-    border-color: var(--border-medium);
     color: var(--chat-fg);
   }
 }
 
 .btn-header-action.is-close:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.1);
-  border-color: rgba(244, 63, 94, 0.25);
+  background: rgba(244, 63, 94, 0.14);
   color: #fda4af;
 }
 
@@ -652,8 +645,8 @@ button, [role="button"] {
   flex: none;
   height: 30px;
   padding: 0 11px;
-  border-radius: var(--r-button);
-  border: 1px solid var(--chat-line);
+  border-radius: 0px;
+  border: none;
   background: var(--surface-input);
   color: var(--chat-fg-soft);
   font-size: 11px;
@@ -664,7 +657,7 @@ button, [role="button"] {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 160ms var(--ease-out), background 160ms var(--ease-out),
-    border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    color 160ms var(--ease-out);
 }
 
 .btn-mcp-action:not(:disabled):active {
@@ -674,7 +667,6 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .btn-mcp-action:hover:not(:disabled) {
     background: var(--surface-subtle);
-    border-color: var(--chat-line-strong);
     color: var(--chat-fg);
   }
 }
@@ -703,7 +695,7 @@ button, [role="button"] {
 
 .chat-body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: 0px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -731,15 +723,10 @@ button, [role="button"] {
 
 .ctx {
   flex: none;
-  border: 1px solid var(--chat-line);
-  border-radius: var(--r-panel);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-card);
   overflow: hidden;
-  transition: border-color 160ms var(--ease-out);
-}
-
-.ctx:hover {
-  border-color: var(--chat-line-strong);
 }
 
 .ctx-trigger {
@@ -747,8 +734,8 @@ button, [role="button"] {
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
-  padding: 0 11px;
+  height: 36px;
+  padding: 0 12px;
   border: none;
   background: transparent;
   color: var(--chat-fg-soft);
@@ -758,11 +745,12 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: color 160ms var(--ease-out);
+  transition: color 160ms var(--ease-out), background 160ms var(--ease-out);
 }
 
 .ctx-trigger:hover {
   color: var(--chat-fg);
+  background: var(--surface-card-hover);
 }
 
 .ctx-inline {
@@ -792,9 +780,8 @@ button, [role="button"] {
 .ctx-panel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--chat-line);
-  border-top: 1px solid var(--chat-line);
+  gap: 2px;
+  background: var(--bg-main);
   animation: chatPanelIn 180ms var(--ease-out) both;
 }
 
@@ -805,8 +792,8 @@ button, [role="button"] {
 
 .ctx-cell {
   min-width: 0;
-  padding: 9px 11px 10px;
-  background: var(--surface-card);
+  padding: 9px 12px 10px;
+  background: var(--surface-input);
 }
 
 .ctx-label {
@@ -932,8 +919,8 @@ button, [role="button"] {
   gap: 10px;
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-panel);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-card);
   color: var(--chat-fg-soft);
   font-family: inherit;
@@ -943,7 +930,7 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
 .suggestion-card:active {
@@ -953,7 +940,6 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .suggestion-card:hover {
     background: var(--surface-card-hover);
-    border-color: var(--border-medium);
     color: var(--chat-fg);
   }
 
@@ -1046,9 +1032,9 @@ button, [role="button"] {
   align-items: flex-start;
   gap: 10px;
   padding: 11px 12px;
-  border: 1px solid rgba(244, 63, 94, 0.24);
-  border-radius: var(--r-panel);
-  background: rgba(244, 63, 94, 0.06);
+  border: none;
+  border-radius: 0px;
+  background: rgba(244, 63, 94, 0.08);
   animation: chatReveal 200ms var(--ease-out) both;
 }
 
@@ -1085,9 +1071,9 @@ button, [role="button"] {
   flex: none;
   height: 26px;
   padding: 0 10px;
-  border: 1px solid rgba(244, 63, 94, 0.32);
-  border-radius: var(--r-control-sm);
-  background: transparent;
+  border: none;
+  border-radius: 0px;
+  background: rgba(244, 63, 94, 0.16);
   color: #fecdd3;
   font-family: inherit;
   font-size: 11px;
@@ -1095,8 +1081,7 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out),
-    border-color 150ms var(--ease-out);
+  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out);
 }
 
 .chat-error-retry:active {
@@ -1105,8 +1090,7 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   .chat-error-retry:hover {
-    background: rgba(244, 63, 94, 0.12);
-    border-color: rgba(244, 63, 94, 0.42);
+    background: rgba(244, 63, 94, 0.24);
   }
 }
 
@@ -1123,8 +1107,8 @@ button, [role="button"] {
   width: auto;
   max-width: 150px;
   max-height: 150px;
-  border-radius: var(--r-panel);
-  border: 1px solid var(--chat-line);
+  border-radius: 0px;
+  border: none;
   object-fit: cover;
   user-select: none;
 }
@@ -1132,8 +1116,8 @@ button, [role="button"] {
 .msg-user-bubble {
   max-width: min(82%, 560px);
   padding: 9px 13px;
-  border: 1px solid var(--chat-line-strong);
-  border-radius: var(--r-panel);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-subtle);
   color: var(--chat-fg);
   font-size: 12.5px;
@@ -1319,8 +1303,8 @@ button, [role="button"] {
   gap: 5px;
   height: 22px;
   padding: 0 8px;
-  border: 1px solid var(--chat-line);
-  border-radius: var(--r-badge);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-card);
   font-size: 10.5px;
   color: var(--chat-fg-soft);
@@ -1343,8 +1327,8 @@ button, [role="button"] {
   align-self: flex-start;
   height: 32px;
   padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: var(--r-button);
+  border: none;
+  border-radius: 0px;
   background: var(--accent-lime);
   color: #0a0a0c;
   font-size: 11.5px;
@@ -1378,8 +1362,8 @@ button, [role="button"] {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid var(--chat-line);
-  border-radius: var(--r-button);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-card);
   color: var(--chat-fg-soft);
   font-family: inherit;
@@ -1389,7 +1373,7 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out),
+  transition: transform 150ms var(--ease-out),
     background 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
@@ -1405,7 +1389,6 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   .chip-suggestion:hover {
-    border-color: var(--chat-line-strong);
     background: var(--surface-card-hover);
     color: var(--chat-fg);
   }
@@ -1429,8 +1412,8 @@ button, [role="button"] {
   gap: 5px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-control-sm);
+  border: none;
+  border-radius: 0px;
   background: transparent;
   color: var(--chat-fg-dim);
   font-family: inherit;
@@ -1439,7 +1422,7 @@ button, [role="button"] {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform 150ms var(--ease-out), background 150ms var(--ease-out),
-    border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    color 150ms var(--ease-out);
 }
 
 .msg-action:active {
@@ -1453,7 +1436,6 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .msg-action:hover {
     background: var(--chat-hover);
-    border-color: var(--chat-line);
     color: var(--chat-fg);
   }
 }
@@ -1474,7 +1456,7 @@ button, [role="button"] {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: var(--r-control-xs);
+  border-radius: 0px;
   background: transparent;
   color: var(--chat-fg-dim);
   cursor: pointer;
@@ -1493,7 +1475,7 @@ button, [role="button"] {
 .chat-composer-area {
   flex: none;
   padding: 10px 16px 12px;
-  border-top: 1px solid var(--chat-line);
+  border-top: none;
   background: var(--surface-card);
 }
 
@@ -1509,22 +1491,15 @@ button, [role="button"] {
   align-items: center;
   gap: 8px;
   padding: 5px 5px 5px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-control-lg);
+  border: none;
+  border-radius: 0px;
   background: var(--surface-input);
-  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .chat-input-shell:hover {
-    border-color: var(--border-medium);
-  }
+  transition: background 160ms var(--ease-out);
 }
 
 .chat-input-shell:focus-within {
-  border-color: var(--utopik-green-yellow);
   box-shadow: none;
-  background: var(--bg-main);
+  background: #18181d;
 }
 
 .chat-input-field {
@@ -1567,7 +1542,7 @@ button, [role="button"] {
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: var(--r-button);
+  border-radius: 0px;
   background: var(--accent-lime);
   color: #0a0a0c;
   cursor: pointer;
@@ -1624,9 +1599,9 @@ button, [role="button"] {
   align-items: center;
   height: 16px;
   padding: 0 5px;
-  border: 1px solid var(--chat-line-strong);
-  border-radius: var(--r-control-xs);
-  background: var(--chat-raised);
+  border: none;
+  border-radius: 0px;
+  background: var(--surface-subtle);
   color: var(--chat-fg-soft);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 9.5px;
@@ -1648,7 +1623,7 @@ button, [role="button"] {
 }
 
 .chat-modal-dialog :is(button, select, a):focus-visible {
-  outline: 2px solid var(--accent-lime);
+  outline: 1px solid var(--utopik-platinum);
   outline-offset: 2px;
 }
 
@@ -1752,17 +1727,17 @@ button, [role="button"] {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   UTILIDADES LIMPIAS DE PRESENTACIÓN (fuente única de verdad)
+   UTILIDADES LIMPIAS DE PRESENTACIÓN (0px RECTO, SIN BORDES)
    ─────────────────────────────────────────────────────────────────────────── */
-.r-control-xs { --nest-r: var(--r-control-xs); border-radius: var(--nest-r); }
-.r-control-sm { --nest-r: var(--r-control-sm); border-radius: var(--nest-r); }
-.r-control-md { --nest-r: var(--r-control-md); border-radius: var(--nest-r); }
-.r-control-lg { --nest-r: var(--r-control-lg); border-radius: var(--nest-r); }
-.r-panel      { --nest-r: var(--r-panel);      border-radius: var(--nest-r); box-shadow: none; }
-.r-card       { --nest-r: var(--r-card);       border-radius: var(--nest-r); box-shadow: none; }
-.r-overlay    { --nest-r: var(--r-overlay);    border-radius: var(--nest-r); box-shadow: none; }
-.r-inner      { border-radius: max(0px, calc(var(--nest-r, 6px) - var(--nest-pad, 4px))); }
-.nest-1       { padding: 0.25rem; --nest-pad: 0.25rem; }
+.r-control-xs { --nest-r: 0px; border-radius: 0px; }
+.r-control-sm { --nest-r: 0px; border-radius: 0px; }
+.r-control-md { --nest-r: 0px; border-radius: 0px; }
+.r-control-lg { --nest-r: 0px; border-radius: 0px; }
+.r-panel      { --nest-r: 0px; border-radius: 0px; box-shadow: none; }
+.r-card       { --nest-r: 0px; border-radius: 0px; box-shadow: none; }
+.r-overlay    { --nest-r: 0px; border-radius: 0px; box-shadow: none; }
+.r-inner      { border-radius: 0px; }
+.nest-1       { padding: 0; --nest-pad: 0px; }
 .circle       { border-radius: var(--r-circle); }
 
 .r-badge {
@@ -1771,8 +1746,8 @@ button, [role="button"] {
   gap: 6px;
   min-height: 22px;
   padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-badge);
+  border: none;
+  border-radius: 0px;
   box-shadow: none;
   font-size: 11px;
   font-weight: 600;
@@ -1787,7 +1762,7 @@ button, [role="button"] {
   gap: 8px;
   padding: 7px 14px;
   border: none;
-  border-radius: var(--r-button);
+  border-radius: 0px;
   box-shadow: none;
   font-size: 12px;
   font-weight: 600;
