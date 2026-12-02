@@ -4,12 +4,14 @@ import com.utp.horario.application.command.AuthenticateStudentCommand;
 import com.utp.horario.application.dtos.SessionBootstrapDto.SessionBootstrapResult;
 import com.utp.horario.application.handle.AuthenticateStudentCommandHandler;
 import com.utp.horario.application.service.SessionBootstrapService;
+import com.utp.horario.application.service.TelemetryService;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.infrastructure.security.SecurityIdentityResolver;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.AuthRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,15 +25,49 @@ public class AuthController {
     private final SecurityIdentityResolver identityResolver;
     private final SessionBootstrapService sessionBootstrapService;
 
+    @Autowired(required = false)
+    private TelemetryService telemetryService;
+
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<StudentProfile>> login(@RequestBody AuthRequest request) {
-        StudentProfile profile;
-        if (request.getToken() != null && !request.getToken().isBlank()) {
-            profile = authCommandHandler.authenticateWithToken(request.getToken());
-        } else {
-            profile = authCommandHandler.handle(new AuthenticateStudentCommand(request.getUsername(), request.getPassword()));
+        long startedAt = System.currentTimeMillis();
+        try {
+            StudentProfile profile;
+            if (request.getToken() != null && !request.getToken().isBlank()) {
+                profile = authCommandHandler.authenticateWithToken(request.getToken());
+            } else {
+                profile = authCommandHandler.handle(new AuthenticateStudentCommand(request.getUsername(), request.getPassword()));
+            }
+            if (telemetryService != null) {
+                telemetryService.recordAsync(
+                        profile.getStudentCode(),
+                        "AUTH_LOGIN",
+                        "INFO",
+                        200,
+                        null,
+                        "/api/v1/auth/login",
+                        "Autenticación exitosa",
+                        null,
+                        System.currentTimeMillis() - startedAt
+                );
+            }
+            return ResponseEntity.ok(ApiResponse.ok("Autenticación exitosa", profile));
+        } catch (RuntimeException ex) {
+            if (telemetryService != null) {
+                telemetryService.recordAsync(
+                        request.getUsername(),
+                        "AUTH_LOGIN",
+                        "ERROR",
+                        401,
+                        ex.getClass().getSimpleName(),
+                        "/api/v1/auth/login",
+                        ex.getMessage(),
+                        null,
+                        System.currentTimeMillis() - startedAt
+                );
+            }
+            throw ex;
         }
-        return ResponseEntity.ok(ApiResponse.ok("Autenticación exitosa", profile));
     }
 
     @GetMapping("/me")

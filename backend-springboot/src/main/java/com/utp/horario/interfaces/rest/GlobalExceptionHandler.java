@@ -1,5 +1,6 @@
 package com.utp.horario.interfaces.rest;
 
+import com.utp.horario.application.service.TelemetryService;
 import com.utp.horario.domain.model.exceptions.AuthenticationException;
 import com.utp.horario.domain.model.exceptions.ResourceNotFoundException;
 import com.utp.horario.domain.model.exceptions.ScheduleUnavailableException;
@@ -7,6 +8,8 @@ import com.utp.horario.domain.model.exceptions.StudentNotFoundException;
 import com.utp.horario.domain.model.exceptions.UpstreamServiceException;
 import com.utp.horario.domain.model.exceptions.SyllabusUnavailableException;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,12 +26,29 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @Autowired(required = false)
+    private TelemetryService telemetryService;
+
+    private void record(HttpServletRequest request, int status, Throwable e) {
+        if (telemetryService == null) return;
+        String uri = request != null ? request.getRequestURI() : null;
+        String studentCode = request != null ? request.getHeader("x-user-id") : null;
+        telemetryService.recordExceptionAsync(
+                studentCode,
+                TelemetryService.resolveFlowFromUri(uri),
+                status,
+                uri,
+                e
+        );
+    }
+
     /**
      * Regla de honestidad de datos: la ausencia de sílabo oficial se declara como
      * indisponibilidad reintentable (503) y nunca se enmascara con datos inventados.
      */
     @ExceptionHandler(SyllabusUnavailableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleSyllabusUnavailable(SyllabusUnavailableException e) {
+    public ResponseEntity<ApiResponse<Void>> handleSyllabusUnavailable(SyllabusUnavailableException e, HttpServletRequest request) {
+        record(request, HttpStatus.SERVICE_UNAVAILABLE.value(), e);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.fail(e.getMessage()));
     }
 
@@ -37,13 +57,15 @@ public class GlobalExceptionHandler {
      * indisponibilidad reintentable (503) y nunca se enmascara con datos inventados.
      */
     @ExceptionHandler(ScheduleUnavailableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleScheduleUnavailable(ScheduleUnavailableException e) {
+    public ResponseEntity<ApiResponse<Void>> handleScheduleUnavailable(ScheduleUnavailableException e, HttpServletRequest request) {
+        record(request, HttpStatus.SERVICE_UNAVAILABLE.value(), e);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ApiResponse.fail(e.getMessage()));
     }
 
     /** Credenciales rechazadas por la pasarela: 401 honesto, sin datos sustitutos. */
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException e) {
+    public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException e, HttpServletRequest request) {
+        record(request, HttpStatus.UNAUTHORIZED.value(), e);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.fail(e.getMessage()));
     }
 
@@ -61,8 +83,9 @@ public class GlobalExceptionHandler {
 
     /** Caída de la pasarela institucional: 502 honesto, nunca 200 vacío. */
     @ExceptionHandler(UpstreamServiceException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUpstream(UpstreamServiceException e) {
+    public ResponseEntity<ApiResponse<Void>> handleUpstream(UpstreamServiceException e, HttpServletRequest request) {
         log.error("[GlobalExceptionHandler] Pasarela institucional no disponible: {}", e.getMessage());
+        record(request, HttpStatus.BAD_GATEWAY.value(), e);
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.fail(e.getMessage()));
     }
 
@@ -101,8 +124,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException e) {
+    public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException e, HttpServletRequest request) {
         log.error("[GlobalExceptionHandler] RuntimeException capturada: {}", e.getMessage(), e);
+        record(request, HttpStatus.BAD_REQUEST.value(), e);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(e.getMessage() != null ? e.getMessage() : "Error en la solicitud"));
     }
 
@@ -117,7 +141,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleException(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleException(Exception e, HttpServletRequest request) {
+        record(request, HttpStatus.INTERNAL_SERVER_ERROR.value(), e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.fail("Error interno del servidor: " + e.getMessage()));
     }

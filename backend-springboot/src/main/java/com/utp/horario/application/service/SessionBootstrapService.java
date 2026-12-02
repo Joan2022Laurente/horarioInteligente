@@ -84,6 +84,9 @@ public class SessionBootstrapService {
     private final IUtpPortalGateway utpPortalGateway;
     private final IStudentRepository studentRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TelemetryService telemetryService;
+
     @org.springframework.beans.factory.annotation.Autowired
     public SessionBootstrapService(
             GenerateScheduleCommandHandler scheduleSyncHandler,
@@ -109,6 +112,7 @@ public class SessionBootstrapService {
         if (studentCode == null || studentCode.isBlank() || "current-student".equalsIgnoreCase(studentCode)) {
             throw new IllegalArgumentException("Identidad de estudiante inválida para el bootstrap de sesión");
         }
+        long startedAt = System.currentTimeMillis();
         String effectivePeriod = (period == null || period.isBlank()) ? null : period.trim();
 
         // Paso 1: horario local-first — si MySQL ya tiene snapshot oficial sincronizado
@@ -121,6 +125,10 @@ public class SessionBootstrapService {
         } catch (ScheduleUnavailableException ex) {
             log.warn("[SessionBootstrap] ⚠️ Horario no disponible en pasarela para [{}/{}]: {}",
                     studentCode, effectivePeriod, safeMessage(ex));
+            if (telemetryService != null) {
+                telemetryService.recordExceptionAsync(
+                        studentCode, "SCHEDULE_SYNC", 503, "/api/v1/auth/bootstrap#schedule", ex);
+            }
         }
 
         // Paso 2: cursos matriculados únicos (declarativos + horario)
@@ -143,6 +151,10 @@ public class SessionBootstrapService {
                 }
             } catch (Exception ex) {
                 log.debug("[SessionBootstrap] No se pudo recuperar cursos de summary: {}", ex.getMessage());
+                if (telemetryService != null) {
+                    telemetryService.recordExceptionAsync(
+                            studentCode, "AUTH_BOOTSTRAP", 502, "/api/v1/auth/bootstrap#courses-summary", ex);
+                }
             }
         }
 
@@ -171,8 +183,23 @@ public class SessionBootstrapService {
         launchActivitiesPrimer(studentCode, token);
 
         boolean scheduleSynced = schedule != null;
+        long durationMs = System.currentTimeMillis() - startedAt;
         log.info("[SessionBootstrap] Bootstrap de [{}]: horario={} sílabos {}/{}",
                 studentCode, scheduleSynced, synced, targets.size());
+        if (telemetryService != null) {
+            boolean incomplete = !scheduleSynced || synced < targets.size();
+            telemetryService.recordAsync(
+                    studentCode,
+                    "AUTH_BOOTSTRAP",
+                    incomplete ? "WARN" : "INFO",
+                    200,
+                    null,
+                    "/api/v1/auth/bootstrap",
+                    "Bootstrap: horario=" + scheduleSynced + ", cursos=" + targets.size() + ", silabos=" + synced + "/" + targets.size(),
+                    null,
+                    durationMs
+            );
+        }
         return new SessionBootstrapResult(scheduleSynced, targets.size(), synced, targets.size());
     }
 
