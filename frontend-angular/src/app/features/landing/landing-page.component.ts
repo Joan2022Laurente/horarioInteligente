@@ -21,7 +21,7 @@ import { LandingLoginFormComponent } from './landing-login-form.component';
       <!-- BLOQUE SCROLLYTELLING: 2 COLUMNAS (IZQUIERDA SCROLLABLE + DERECHA STICKY) -->
       <div class="relative w-full flex flex-col lg:flex-row">
 
-        <!-- Header sticky en móvil con barra de progreso GPU (2px) y absoluto en desktop -->
+        <!-- Header sticky en móvil con riel de progreso GPU (2px) y absoluto en desktop -->
         <header class="sticky top-0 lg:absolute lg:top-0 lg:left-0 w-full lg:w-1/2 px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between z-30 bg-[var(--utopik-onyx)]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-[var(--border-subtle)] lg:border-b-0">
           <button
             type="button"
@@ -66,45 +66,42 @@ import { LandingLoginFormComponent } from './landing-login-form.component';
         <!-- COLUMNA IZQUIERDA: 4 SECTORES NARRATIVOS (0 AL 3) -->
         <div class="w-full lg:w-1/2 flex flex-col relative z-10">
           
-          <!-- Sector 0: Hero -->
+          <!-- Sector 0: Inicio / Hoy -->
           <app-landing-story-sector 
             [isHero]="true"
-            chapterIndex="01"
+            eyebrow="Hoy"
             mobileStage="hero"
             title="Tu vida universitaria organizada en un solo lugar." 
-            subtitle="Llega a tiempo a tus clases, encuentra compañeros de estudio en tu campus y accede al marketplace de la comunidad sin fricciones." 
+            subtitle="Revisa tu próxima clase, encuentra compañeros de estudio en tu campus y accede al marketplace estudiantil sin fricciones." 
             cta="Comenzar" 
             color="lime"
             (ctaClick)="scrollToLogin()">
           </app-landing-story-sector>
 
-          <!-- Sector 1: Horario Inteligente -->
+          <!-- Sector 1: Horario -->
           <app-landing-story-sector 
             eyebrow="Horario"
-            chapterIndex="02"
             mobileStage="schedule"
             title="Llega directo a tu aula a tiempo y sin estrés." 
-            subtitle="Consulta tu horario actualizado en tiempo real. Se acabaron los PDFs borrosos y la incertidumbre de esperar a que cargue el portal cuando estás a punto de entrar al aula." 
+            subtitle="Consulta tu horario semanal actualizado con aulas, modalidades, enlaces Zoom y sílabos de cada curso." 
             color="lime">
           </app-landing-story-sector>
 
-          <!-- Sector 2: Networking & Study Beacons -->
+          <!-- Sector 2: Study Match -->
           <app-landing-story-sector 
-            eyebrow="Networking"
-            chapterIndex="03"
+            eyebrow="Study Match"
             mobileStage="networking"
             title="Conecta con compañeros de tu facultad hoy mismo." 
-            subtitle="¿Necesitas armar grupo para un proyecto o resolver dudas antes del examen? Activa un Study Beacon o encuentra quién está estudiando en la biblioteca de tu campus." 
+            subtitle="Encuentra estudiantes que llevan tus mismos cursos y coinciden con tus ventanas libres para repasar o armar grupo." 
             color="sandy">
           </app-landing-story-sector>
 
-          <!-- Sector 3: Marketplace Estudiantil -->
+          <!-- Sector 3: Marketplace -->
           <app-landing-story-sector 
             eyebrow="Marketplace"
-            chapterIndex="04"
             mobileStage="marketplace"
             title="El marketplace hecho por y para estudiantes." 
-            subtitle="Vende o compra libros, calculadoras, guías y materiales de ciclos pasados directamente con otros alumnos de tu universidad con total confianza." 
+            subtitle="Compra o vende libros, calculadoras, apuntes y tutorías directamente con otros alumnos de tu universidad." 
             color="platinum">
           </app-landing-story-sector>
 
@@ -146,7 +143,7 @@ import { LandingLoginFormComponent } from './landing-login-form.component';
       <!-- SECTOR 4: LOGIN SECTION -->
       <section 
         #loginSection 
-        class="utopik-sector lg:min-h-screen w-full flex flex-col items-center justify-center py-14 sm:py-20 px-5 sm:px-10 lg:px-14 relative z-30 bg-[var(--utopik-onyx)] border-t border-[var(--border-subtle)]"
+        class="utopik-sector min-h-[calc(100dvh-4rem)] lg:min-h-screen w-full flex flex-col items-center justify-center py-10 sm:py-16 px-5 sm:px-10 lg:px-14 relative z-30 bg-[var(--utopik-onyx)] border-t border-[var(--border-subtle)]"
       >
         <div class="w-full max-w-md">
           <app-landing-login-form (openPrivacy)="openPrivacy.emit()"></app-landing-login-form>
