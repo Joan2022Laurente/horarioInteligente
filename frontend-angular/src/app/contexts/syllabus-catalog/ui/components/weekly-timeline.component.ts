@@ -11,21 +11,24 @@ import { WeeklyUnitVm } from '../../application/view-models/syllabus.view-model'
   template: `
     @if (units().length > 0) {
       <section class="pt-16 sm:pt-20 space-y-6">
-        <div class="flex items-baseline justify-between gap-4 pb-3">
-          <h2 class="text-xl sm:text-2xl font-bold text-[var(--foreground)] tracking-[-0.03em]">Cronograma de clases</h2>
+        <div class="studio-panel-head pb-3 border-b border-[var(--border-subtle)]">
+          <h2 class="inline-flex items-center gap-2.5 text-lg sm:text-xl font-bold text-[var(--utopik-platinum)] tracking-tight">
+            <span class="studio-dot studio-dot-platinum"></span>
+            <span>Cronograma de clases</span>
+          </h2>
           @if (currentWeek() > 0) {
-            <div class="text-xs text-[var(--text-muted)]">En curso: <span class="font-bold text-[var(--foreground)]">Semana {{ currentWeek() }}</span></div>
+            <span class="studio-meta">En curso: Semana {{ currentWeek() }}</span>
           }
         </div>
-        <div class="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+        <div class="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
           @for (unit of units(); track unit.week) {
             <div [id]="unit.isCurrent ? 'syllabus-current-week' : null" class="py-5 px-3 sm:px-4 transition-colors text-[var(--foreground)]"
                  [ngClass]="unit.hasEvaluation
                    ? 'bg-[var(--surface-subtle)]'
-                   : (unit.isCurrent ? 'bg-[var(--surface-card)]' : 'hover:bg-[var(--surface-card-hover)]')">
+                   : (unit.isCurrent ? 'bg-[var(--utopik-carbon-black)]' : 'hover:bg-[var(--surface-card-hover)]')">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
                 <div class="flex items-center gap-3">
-                  <span class="text-xs w-5 tabular-nums text-[var(--text-muted)]" [class.font-bold]="unit.isCurrent || unit.hasEvaluation">{{ pad(unit.week) }}</span>
+                  <span class="text-xs font-mono w-5 tabular-nums text-[var(--text-muted)]" [class.font-bold]="unit.isCurrent || unit.hasEvaluation">{{ pad(unit.week) }}</span>
                   <span class="h-2 w-2 circle shrink-0"
                         [ngClass]="unit.hasEvaluation || unit.isCurrent ? 'bg-[var(--accent-lime)]' : 'bg-[var(--text-dim)]'"></span>
                   <span class="text-base tracking-[-0.03em] font-bold">Semana {{ unit.week }}</span>

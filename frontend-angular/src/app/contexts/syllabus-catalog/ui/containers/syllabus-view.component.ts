@@ -16,7 +16,7 @@ import { SyllabusModalComponent } from '../components/syllabus-modal.component';
         <div class="space-y-1.5">
           <div class="flex items-center gap-3 flex-wrap">
             <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Cursos</h1>
-            <span class="px-3 py-1 rounded-[var(--r-badge)] bg-[var(--surface-subtle)] text-[var(--text-muted)] text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-[var(--r-badge)] bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-[11px] font-mono font-semibold">
               {{ facade.courseCards().length }} asignaturas
             </span>
           </div>

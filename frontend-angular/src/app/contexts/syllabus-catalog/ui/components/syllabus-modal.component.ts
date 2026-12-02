@@ -37,7 +37,7 @@ import { WeeklyTimelineComponent } from './weekly-timeline.component';
             <lucide-icon name="sparkles" class="h-3.5 w-3.5"></lucide-icon>Estrategia IA
           </button>
           <button (click)="close.emit()" aria-label="Cerrar modal"
-                  class="flex h-8 w-8 items-center justify-center circle border-none shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer">
+                  class="flex h-8 w-8 items-center justify-center rounded-[var(--r-button)] border border-[var(--border-subtle)] shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer">
             <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
           </button>
         </div>

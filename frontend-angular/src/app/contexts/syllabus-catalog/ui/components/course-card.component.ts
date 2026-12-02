@@ -29,7 +29,7 @@ import { CourseCardVm } from '../../application/view-models/syllabus.view-model'
               }
             }
           </div>
-          <span class="text-[11px] font-medium text-[var(--text-muted)] tabular-nums shrink-0">
+          <span class="text-[11px] font-mono font-medium text-[var(--text-muted)] tabular-nums shrink-0">
             {{ card().sessionsCount > 0 ? (card().sessionsCount + (card().sessionsCount === 1 ? ' sesión' : ' sesiones')) : 'Asincrónico 24/7' }}
           </span>
         </div>
@@ -47,7 +47,7 @@ import { CourseCardVm } from '../../application/view-models/syllabus.view-model'
           </a>
         }
         <button type="button" (click)="askAi.emit(card().name); $event.stopPropagation()" aria-label="Consultar IA sobre este curso"
-                class="inline-flex items-center justify-center h-8 w-8 circle border-none shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--accent-lime)] transition active:scale-[0.97] shrink-0 cursor-pointer">
+                class="inline-flex items-center justify-center h-8 w-8 rounded-[var(--r-button)] border border-[var(--border-subtle)] shadow-none bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--accent-lime)] transition active:scale-[0.97] shrink-0 cursor-pointer">
           <lucide-icon name="sparkles" class="h-3.5 w-3.5"></lucide-icon>
         </button>
       </div>
