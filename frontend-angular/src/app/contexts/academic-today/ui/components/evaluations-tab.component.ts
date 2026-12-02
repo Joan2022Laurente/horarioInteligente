@@ -12,7 +12,10 @@ import { TODAY_STYLES } from '../today.styles';
   styles: [TODAY_STYLES],
   template: `
     <div>
-      <p class="sec">Semana {{ week() }} · según sílabo oficial ({{ evaluations().length }})</p>
+      <div class="studio-panel-head mb-3 pb-2.5 border-b border-[var(--border-subtle)]">
+        <span class="studio-section-label"><span class="studio-dot"></span>Evaluaciones del sílabo</span>
+        <span class="studio-meta">Semana {{ week() }} · {{ evaluations().length }}</span>
+      </div>
       @if (evaluations().length === 0) {
         <div class="card p-8 text-center text-sm text-[var(--text-muted)] space-y-2">
           <p class="font-bold text-[var(--utopik-platinum)]">No hay evaluaciones registradas</p>

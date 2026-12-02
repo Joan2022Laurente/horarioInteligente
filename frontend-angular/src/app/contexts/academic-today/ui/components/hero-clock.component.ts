@@ -84,19 +84,19 @@ import { TODAY_STYLES } from '../today.styles';
       <div class="flex flex-wrap items-center gap-2.5 mt-4 pt-4 border-t border-[var(--border-subtle)]">
         @if (hero().zoomLink) {
           <a [href]="hero().zoomLink!" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--r-pill)] bg-[var(--foreground)] hover:opacity-90 text-[var(--bg-main)] text-xs font-bold no-underline transition active:scale-[0.97]">
+             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--r-button)] bg-[var(--foreground)] hover:opacity-90 text-[var(--bg-main)] text-xs font-bold no-underline transition active:scale-[0.97]">
             <lucide-icon name="video" class="i"></lucide-icon><span>Unirse a Zoom</span>
           </a>
         }
         @if (hero().askPrompt) {
           <button (click)="askAi.emit(hero().askPrompt!)"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--r-pill)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--foreground)] text-xs font-semibold transition active:scale-[0.97] cursor-pointer">
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--r-button)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--foreground)] text-xs font-semibold transition active:scale-[0.97] cursor-pointer">
             <lucide-icon name="sparkles" class="i" [style.color]="hero().phase === 'live' ? 'var(--accent-lime)' : 'var(--accent-orange)'"></lucide-icon>
             <span>Consultar IA</span>
           </button>
         }
         <button (click)="openClass.emit()"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[var(--r-pill)] bg-transparent hover:bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold transition active:scale-[0.97] cursor-pointer ml-auto">
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[var(--r-button)] bg-transparent hover:bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-xs font-semibold transition active:scale-[0.97] cursor-pointer ml-auto">
           <span>Ver detalles</span><lucide-icon name="chevron-right" class="i"></lucide-icon>
         </button>
       </div>
