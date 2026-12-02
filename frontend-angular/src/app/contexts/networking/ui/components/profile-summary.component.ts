@@ -19,7 +19,7 @@ const INTENT_LABELS: Record<string, string> = {
   styles: [NETWORKING_STYLES],
   template: `
     @if (profile(); as value) {
-      <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3 text-left" style="border-radius: var(--r-card)">
+      <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 text-left rounded-none">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-lime)]">Tu tarjeta Match</span>
@@ -28,8 +28,7 @@ const INTENT_LABELS: Record<string, string> = {
           <button
             type="button"
             (click)="edit.emit()"
-            class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-xs font-semibold text-[var(--foreground)] border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-button)"
+            class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-xs font-semibold text-[var(--foreground)] border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97] rounded-none"
           >
             Editar
           </button>
@@ -42,11 +41,11 @@ const INTENT_LABELS: Record<string, string> = {
         </p>
 
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span class="px-2.5 py-1 bg-[var(--surface-subtle)] border-none text-[var(--text-muted)] text-[11px] font-semibold" style="border-radius: var(--r-badge)">
+          <span class="px-2.5 py-1 bg-[var(--surface-subtle)] border-none text-[var(--text-muted)] text-[11px] font-semibold rounded-none">
             {{ intentLabel(value.matchIntent) }}
           </span>
           @if (value.ghostMode) {
-            <span class="px-2.5 py-1 bg-[var(--utopik-sandy-brown)]/15 border-none text-[var(--utopik-sandy-brown)] text-[11px] font-semibold" style="border-radius: var(--r-badge)">
+            <span class="px-2.5 py-1 bg-[var(--utopik-sandy-brown)]/15 border-none text-[var(--utopik-sandy-brown)] text-[11px] font-semibold rounded-none">
               Modo Invisible
             </span>
           }
@@ -55,7 +54,7 @@ const INTENT_LABELS: Record<string, string> = {
         @if (value.skills.length) {
           <div class="flex flex-wrap gap-1 pt-1">
             @for (skill of value.skills.slice(0, 6); track skill) {
-              <span class="border-none bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]" style="border-radius: var(--r-badge)">
+              <span class="border-none bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)] rounded-none">
                 {{ skill }}
               </span>
             }

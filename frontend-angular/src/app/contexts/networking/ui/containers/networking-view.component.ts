@@ -28,7 +28,6 @@ import { NETWORKING_STYLES } from '../networking.styles';
   styles: [NETWORKING_STYLES],
   template: `
     <div class="w-full space-y-6 text-[var(--foreground)] font-sans text-left pb-10">
-      <!-- Header Editorial Mobile-First -->
       <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div class="space-y-1.5">
           <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Study Match</h1>
@@ -41,8 +40,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
           <button
             type="button"
             (click)="facade.openProfileSheet()"
-            class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-button)"
+            class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border-none text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97] rounded-none"
           >
             <lucide-icon name="sliders-horizontal" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
             <span>Mi Match</span>
@@ -51,8 +49,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
           <button
             type="button"
             (click)="onAskAi('Busca compañeros de estudio para mis cursos y sugiere un plan de sesiones esta semana.')"
-            class="net-btn inline-flex items-center gap-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] px-5 py-2 text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-button)"
+            class="net-btn inline-flex items-center gap-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] px-5 py-2 text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97] rounded-none"
           >
             <lucide-icon name="sparkles" class="h-3.5 w-3.5"></lucide-icon>
             <span>Resumen IA</span>
@@ -60,17 +57,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
         </div>
       </header>
 
-      <!-- Tabs principales + Filtros rápidos en 1 toque -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div
-          class="inline-grid grid-cols-2 gap-0.5 p-[3px] bg-[var(--surface-card)] border border-[var(--border-subtle)] w-full sm:w-auto"
-          style="border-radius: var(--r-panel)"
-        >
+        <div class="inline-grid grid-cols-2 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto rounded-none">
           <button
             type="button"
             (click)="facade.setTab('discover')"
-            class="net-btn px-4 py-1.5 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-control-sm)"
+            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97] rounded-none"
             [ngClass]="facade.activeTab() === 'discover'
               ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
@@ -87,8 +79,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
           <button
             type="button"
             (click)="facade.setTab('beacons')"
-            class="net-btn px-4 py-1.5 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-control-sm)"
+            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97] rounded-none"
             [ngClass]="facade.activeTab() === 'beacons'
               ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
@@ -109,11 +100,10 @@ import { NETWORKING_STYLES } from '../networking.styles';
               <button
                 type="button"
                 (click)="facade.setFilter(f.id)"
-                class="net-btn px-3 py-1.5 text-[11px] font-semibold border cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
-                style="border-radius: var(--r-badge)"
+                class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97] rounded-none"
                 [ngClass]="facade.deckFilter() === f.id
-                  ? 'bg-[var(--accent-lime)]/15 border-[var(--accent-lime)]/30 text-[var(--accent-lime)]'
-                  : 'bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
+                  ? 'bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]'
+                  : 'bg-[var(--surface-card)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
               >
                 {{ f.label }}
               </button>
@@ -122,7 +112,6 @@ import { NETWORKING_STYLES } from '../networking.styles';
         }
       </div>
 
-      <!-- Contenido Principal -->
       <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-7 items-start">
         <section class="min-w-0">
           @if (facade.activeTab() === 'discover') {
@@ -158,10 +147,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
           }
         </section>
 
-        <!-- Barra lateral (Desktop sticky / Mobile abajo) -->
         <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
-          <!-- Conexiones realizadas -->
-          <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
+          <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 rounded-none">
             <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
               <h3 class="studio-section-label">
                 <span class="studio-dot"></span>
@@ -182,8 +169,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   <button
                     type="button"
                     (click)="facade.select(conn.id)"
-                    class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-left cursor-pointer shadow-none active:scale-[0.97]"
-                    style="border-radius: var(--r-button)"
+                    class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-input)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97] rounded-none"
                   >
                     <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
                       {{ conn.avatarLetter }}

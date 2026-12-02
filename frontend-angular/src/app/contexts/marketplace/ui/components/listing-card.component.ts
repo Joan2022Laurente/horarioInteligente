@@ -17,10 +17,8 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
       (keydown.enter)="select.emit(card().id)"
       tabindex="0"
       role="button"
-      class="mkt-card group relative flex flex-col bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-medium)] overflow-hidden cursor-pointer text-left shadow-none outline-none focus-visible:border-[var(--accent-lime)]"
-      style="border-radius: var(--r-card)"
+      class="mkt-card group relative flex flex-col bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border-0 overflow-hidden cursor-pointer text-left shadow-none outline-none rounded-none"
     >
-      <!-- Card Image Aspect Square Frame -->
       <div class="relative aspect-square w-full bg-[var(--surface-input)] flex items-center justify-center overflow-hidden">
         <img
           [src]="card().thumbnailUrl || card().imageUrl || defaultImage"
@@ -30,15 +28,14 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
           class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ease-out"
         />
 
-        <!-- Single Clean Status Pill Overlay (Solo estados reales o Mía) -->
         @if (card().status && card().status !== 'AVAILABLE') {
           <div class="absolute top-3 left-3 pointer-events-none">
             <span
-              class="px-3 py-1 text-[10.5px] font-bold tracking-wide uppercase border-none shadow-none rounded-[var(--r-badge)] backdrop-blur-md"
+              class="px-2.5 py-1 text-[10.5px] font-bold tracking-wide uppercase border-none shadow-none rounded-none backdrop-blur-md"
               [ngClass]="{
-                'bg-black/65 text-[var(--text-muted)]': card().status === 'SOLD',
-                'bg-black/65 text-[var(--foreground)]': card().status === 'PAUSED',
-                'bg-black/65 text-[var(--accent-orange)]': card().status === 'RESERVED'
+                'bg-black/75 text-[var(--text-muted)]': card().status === 'SOLD',
+                'bg-black/75 text-[var(--foreground)]': card().status === 'PAUSED',
+                'bg-black/75 text-[var(--accent-orange)]': card().status === 'RESERVED'
               }"
             >
               {{ statusLabel(card().status) }}
@@ -47,7 +44,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
         } @else if (card().isMine) {
           <div class="absolute top-3 left-3 pointer-events-none">
             <span
-              class="px-3 py-1 text-[10.5px] font-bold tracking-wide uppercase bg-black/65 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)] backdrop-blur-md"
+              class="px-2.5 py-1 text-[10.5px] font-bold tracking-wide uppercase bg-black/75 text-[var(--accent-lime)] border-none shadow-none rounded-none backdrop-blur-md"
             >
               Mía
             </span>
@@ -55,7 +52,6 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
         }
       </div>
 
-      <!-- Card Body Content (Editorial Hierarchy) -->
       <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
@@ -67,7 +63,6 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
             }
           </div>
 
-          <!-- Title (Hero of the card) -->
           <h3 class="text-sm font-bold tracking-[-0.02em] text-[var(--foreground)] line-clamp-2 leading-snug group-hover:text-[var(--accent-lime)] transition-colors">
             {{ card().title }}
           </h3>
@@ -77,10 +72,9 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
           </p>
         </div>
 
-        <!-- Real Price Row -->
         <div class="pt-3 border-t border-[var(--border-subtle)] flex items-baseline justify-between mt-auto">
           <div class="flex items-baseline gap-1">
-            <span class="text-base font-extrabold tracking-[-0.03em] text-[var(--foreground)] group-hover:text-[var(--accent-lime)] transition-colors">
+            <span class="text-base font-mono font-extrabold tracking-[-0.03em] text-[var(--foreground)] group-hover:text-[var(--accent-lime)] transition-colors">
               {{ card().priceLabel }}
             </span>
             @if (card().unit && card().unit !== '/ unidad') {
