@@ -19,13 +19,13 @@ import { NETWORKING_STYLES } from '../networking.styles';
         aria-modal="true"
       >
         <div
-          class="net-modal w-full max-w-md bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-4 shadow-none text-left"
-          style="border-radius: var(--r-card)"
+          class="net-modal w-full max-w-md bg-[var(--surface-card)] border border-[var(--border-medium)] p-5 sm:p-6 space-y-4 shadow-none text-left"
+          style="border-radius: var(--r-overlay)"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="h-12 w-12 circle bg-[var(--surface-card)] text-[var(--accent-lime)] font-bold text-lg flex items-center justify-center shrink-0">
+              <div class="h-12 w-12 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-bold text-lg flex items-center justify-center shrink-0">
                 {{ value.avatarLetter }}
               </div>
               <div class="min-w-0">
@@ -43,8 +43,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
               type="button"
               (click)="close.emit()"
               aria-label="Cerrar modal"
-              class="net-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] flex items-center justify-center border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
-              style="border-radius: var(--r-circle)"
+              class="net-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] flex items-center justify-center border border-[var(--border-subtle)] cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+              style="border-radius: var(--r-button)"
             >
               <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
             </button>
@@ -62,7 +62,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
               <span>{{ value.sharedWindow }}</span>
             </p>
             @if (value.compatibility !== null) {
-              <p class="text-[var(--accent-lime)] font-bold">
+              <p class="text-[var(--accent-lime)] font-mono font-bold">
                 Compatibilidad calculada: {{ value.compatibility }}%
               </p>
             }
@@ -89,7 +89,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   [href]="value.teamsUrl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="net-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] border-none text-xs font-semibold flex items-center justify-center gap-1.5 no-underline shadow-none active:scale-[0.97]"
+                  class="net-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] border border-[var(--border-subtle)] text-xs font-semibold flex items-center justify-center gap-1.5 no-underline shadow-none active:scale-[0.97]"
                   style="border-radius: var(--r-button)"
                 >
                   <lucide-icon name="external-link" class="h-3.5 w-3.5"></lucide-icon>
@@ -99,7 +99,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
               <button
                 type="button"
                 (click)="askAi.emit()"
-                class="net-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-[var(--foreground)] text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+                class="net-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--foreground)] text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
                 style="border-radius: var(--r-button)"
               >
                 <lucide-icon name="sparkles" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>

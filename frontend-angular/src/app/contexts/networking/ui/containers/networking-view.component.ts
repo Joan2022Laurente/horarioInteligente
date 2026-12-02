@@ -41,7 +41,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
           <button
             type="button"
             (click)="facade.openProfileSheet()"
-            class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
+            class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
             style="border-radius: var(--r-button)"
           >
             <lucide-icon name="sliders-horizontal" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
@@ -63,22 +63,22 @@ import { NETWORKING_STYLES } from '../networking.styles';
       <!-- Tabs principales + Filtros rápidos en 1 toque -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div
-          class="inline-grid grid-cols-2 gap-1 p-1 bg-[var(--surface-card)] border border-[var(--border-subtle)] w-full sm:w-auto"
-          style="border-radius: var(--r-pill)"
+          class="inline-grid grid-cols-2 gap-0.5 p-[3px] bg-[var(--surface-card)] border border-[var(--border-subtle)] w-full sm:w-auto"
+          style="border-radius: var(--r-panel)"
         >
           <button
             type="button"
             (click)="facade.setTab('discover')"
-            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-button)"
+            class="net-btn px-4 py-1.5 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-control-sm)"
             [ngClass]="facade.activeTab() === 'discover'
-              ? 'bg-[var(--surface-subtle)] text-[var(--foreground)]'
+              ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
           >
-            <lucide-icon name="heart" class="h-3.5 w-3.5" [class.text-[var(--accent-lime)]]="facade.activeTab() === 'discover'"></lucide-icon>
+            <lucide-icon name="heart" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'discover'"></lucide-icon>
             <span>Descubrir</span>
             @if (facade.deck().length > 0) {
-              <span class="px-2 py-0.5 text-[10px] font-semibold bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold opacity-75">
                 {{ facade.deck().length }}
               </span>
             }
@@ -87,16 +87,16 @@ import { NETWORKING_STYLES } from '../networking.styles';
           <button
             type="button"
             (click)="facade.setTab('beacons')"
-            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
-            style="border-radius: var(--r-button)"
+            class="net-btn px-4 py-1.5 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-control-sm)"
             [ngClass]="facade.activeTab() === 'beacons'
-              ? 'bg-[var(--surface-subtle)] text-[var(--foreground)]'
+              ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
           >
-            <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--accent-lime)]]="facade.activeTab() === 'beacons'"></lucide-icon>
+            <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'beacons'"></lucide-icon>
             <span>Mesas en Campus</span>
             @if (facade.beacons().length > 0) {
-              <span class="px-2 py-0.5 text-[10px] font-semibold bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold opacity-75">
                 {{ facade.beacons().length }}
               </span>
             }
@@ -109,11 +109,11 @@ import { NETWORKING_STYLES } from '../networking.styles';
               <button
                 type="button"
                 (click)="facade.setFilter(f.id)"
-                class="net-btn px-3.5 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+                class="net-btn px-3 py-1.5 text-[11px] font-semibold border cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
                 style="border-radius: var(--r-badge)"
                 [ngClass]="facade.deckFilter() === f.id
-                  ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
-                  : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
+                  ? 'bg-[var(--accent-lime)]/15 border-[var(--accent-lime)]/30 text-[var(--accent-lime)]'
+                  : 'bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
               >
                 {{ f.label }}
               </button>
@@ -162,11 +162,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
         <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
           <!-- Conexiones realizadas -->
           <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-                Mis Conexiones
+            <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
+              <h3 class="studio-section-label">
+                <span class="studio-dot"></span>
+                <span>Mis Conexiones</span>
               </h3>
-              <span class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none" style="border-radius: var(--r-badge)">
+              <span class="studio-meta">
                 {{ facade.connections().length }}
               </span>
             </div>
@@ -181,7 +182,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
                   <button
                     type="button"
                     (click)="facade.select(conn.id)"
-                    class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97]"
+                    class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-left cursor-pointer shadow-none active:scale-[0.97]"
                     style="border-radius: var(--r-button)"
                   >
                     <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
