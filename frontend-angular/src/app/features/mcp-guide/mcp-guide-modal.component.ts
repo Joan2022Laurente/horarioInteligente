@@ -46,7 +46,7 @@ const PROMPTS: readonly string[] = [
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- McpGuideModal · Pro Dark Studio · UTOPIK -->
+    <!-- McpGuideModal · 0px recto, superficies sin bordes · UTOPIK -->
     <div
       class="fixed inset-0 flex items-center justify-center p-4 backdrop-blur-md bg-[var(--overlay-scrim)]"
       style="z-index: 100;"
@@ -57,18 +57,14 @@ const PROMPTS: readonly string[] = [
     >
       <div
         class="relative w-full max-h-[90vh] flex flex-col overflow-hidden font-sans
-               bg-[var(--bg-main)] border border-[var(--border-medium)]
-               rounded-[var(--r-overlay)] shadow-none"
+               bg-[var(--bg-main)] rounded-none shadow-none"
         style="max-width: 640px;"
         (click)="$event.stopPropagation()"
       >
 
         <!-- CABECERA -->
-        <header class="flex items-start gap-4 px-6 sm:px-7 pt-6 pb-4 bg-[var(--surface-card)] border-b border-[var(--border-subtle)]">
-          <div
-            class="shrink-0 w-10 h-10 flex items-center justify-center
-                   bg-[var(--surface-input)] border border-[var(--border-subtle)] rounded-[var(--r-control-md)]"
-          >
+        <header class="flex items-start gap-4 px-6 sm:px-7 pt-6 pb-4 bg-[var(--surface-card)]">
+          <div class="shrink-0 w-10 h-10 flex items-center justify-center bg-[var(--surface-input)] rounded-none">
             <lucide-icon name="globe" class="w-4.5 h-4.5 text-[var(--accent-lime)]"></lucide-icon>
           </div>
 
@@ -77,10 +73,7 @@ const PROMPTS: readonly string[] = [
               <h2 id="mcp-modal-title" class="text-[17px] font-bold tracking-tight text-[var(--utopik-platinum)]">
                 Conectar a tus IAs Web
               </h2>
-              <span
-                class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider
-                       text-[var(--utopik-sandy-brown)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-badge)]"
-              >
+              <span class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--utopik-sandy-brown)] bg-[var(--surface-subtle)] rounded-none">
                 GPTs · Claude · Gemini
               </span>
             </div>
@@ -93,8 +86,7 @@ const PROMPTS: readonly string[] = [
             type="button"
             (click)="closed.emit()"
             aria-label="Cerrar"
-            class="shrink-0 w-8 h-8 flex items-center justify-center text-[var(--text-muted)]
-                   hover:text-[var(--utopik-platinum)] hover:bg-[var(--surface-subtle)] border border-[var(--border-subtle)] transition-colors rounded-[var(--r-button)] cursor-pointer"
+            class="shrink-0 w-8 h-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--utopik-platinum)] hover:bg-[var(--surface-subtle)] border-none transition-colors rounded-none cursor-pointer"
           >
             <lucide-icon name="x" class="w-4 h-4"></lucide-icon>
           </button>
@@ -104,26 +96,22 @@ const PROMPTS: readonly string[] = [
         <div class="flex-1 overflow-y-auto px-6 sm:px-7 py-5 space-y-6">
 
           <!-- CREDENCIALES -->
-          <section class="p-5 space-y-4 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-card)]">
+          <section class="p-5 space-y-4 bg-[var(--surface-card)] rounded-none">
             <div class="space-y-1.5">
               <label class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 URL del servidor MCP
               </label>
               <div class="flex flex-col sm:flex-row items-stretch gap-2">
-                <div
-                  class="flex-1 min-w-0 flex items-center px-3.5 py-2.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]
-                         rounded-[var(--r-control-md)]"
-                >
+                <div class="flex-1 min-w-0 flex items-center px-3.5 py-2.5 bg-[var(--surface-input)] rounded-none">
                   <span class="font-mono text-[12px] text-[var(--utopik-platinum)] truncate select-all">{{ mcpUrl }}</span>
                 </div>
                 <button
                   type="button"
                   (click)="copy('mcp-url', mcpUrl)"
-                  class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-0 text-[12px] font-semibold
-                         transition-colors rounded-[var(--r-button)] border cursor-pointer"
+                  class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-0 text-[12px] font-semibold transition-colors rounded-none border-none cursor-pointer"
                   [class]="copiedKey() === 'mcp-url'
-                    ? 'bg-[var(--accent-lime)] border-[var(--accent-lime)] text-[var(--utopik-onyx)]'
-                    : 'bg-[var(--surface-subtle)] border-[var(--border-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
+                    ? 'bg-[var(--accent-lime)] text-[var(--utopik-onyx)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
                 >
                   <lucide-icon [name]="copiedKey() === 'mcp-url' ? 'check' : 'copy'" class="w-3.5 h-3.5"></lucide-icon>
                   {{ copiedKey() === 'mcp-url' ? 'Copiado' : 'Copiar URL' }}
@@ -136,21 +124,17 @@ const PROMPTS: readonly string[] = [
                 Token de sesión
               </label>
               <div class="flex flex-col sm:flex-row items-stretch gap-2">
-                <div
-                  class="flex-1 min-w-0 flex items-center px-3.5 py-2.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]
-                         rounded-[var(--r-control-md)]"
-                >
+                <div class="flex-1 min-w-0 flex items-center px-3.5 py-2.5 bg-[var(--surface-input)] rounded-none">
                   <span class="font-mono text-[12px] text-[var(--utopik-platinum)] truncate">{{ maskedToken() }}</span>
                 </div>
                 <button
                   type="button"
                   [disabled]="!token()"
                   (click)="copy('token', token())"
-                  class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-0 text-[12px] font-semibold
-                         transition-colors rounded-[var(--r-button)] border disabled:opacity-40 cursor-pointer"
+                  class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-0 text-[12px] font-semibold transition-colors rounded-none border-none disabled:opacity-40 cursor-pointer"
                   [class]="copiedKey() === 'token'
-                    ? 'bg-[var(--accent-lime)] border-[var(--accent-lime)] text-[var(--utopik-onyx)]'
-                    : 'bg-[var(--surface-subtle)] border-[var(--border-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
+                    ? 'bg-[var(--accent-lime)] text-[var(--utopik-onyx)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
                 >
                   <lucide-icon [name]="copiedKey() === 'token' ? 'check' : 'copy'" class="w-3.5 h-3.5"></lucide-icon>
                   {{ copiedKey() === 'token' ? 'Copiado' : 'Copiar Token' }}
@@ -164,16 +148,13 @@ const PROMPTS: readonly string[] = [
             </p>
           </section>
 
-          <!-- PESTAÑAS SEGMENTADAS (ACTIVO PLATINUM/ONYX) -->
-          <nav
-            class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-panel)]"
-            role="tablist"
-          >
+          <!-- PESTAÑAS SEGMENTADAS (0px, SIN BORDES, ACTIVO PLATINUM/ONYX) -->
+          <nav class="grid grid-cols-2 sm:grid-cols-4 gap-0 p-0 bg-[var(--surface-card)] rounded-none" role="tablist">
             <button
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'chatgpt'"
               (click)="tab.set('chatgpt')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-semibold transition-colors rounded-[var(--r-control-sm)] cursor-pointer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 text-[12px] font-semibold transition-colors rounded-none border-none cursor-pointer"
               [class]="tab() === 'chatgpt'
                 ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--utopik-platinum)]'"
@@ -186,7 +167,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'claude'"
               (click)="tab.set('claude')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-semibold transition-colors rounded-[var(--r-control-sm)] cursor-pointer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 text-[12px] font-semibold transition-colors rounded-none border-none cursor-pointer"
               [class]="tab() === 'claude'
                 ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--utopik-platinum)]'"
@@ -199,7 +180,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'gemini'"
               (click)="tab.set('gemini')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-semibold transition-colors rounded-[var(--r-control-sm)] cursor-pointer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 text-[12px] font-semibold transition-colors rounded-none border-none cursor-pointer"
               [class]="tab() === 'gemini'
                 ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--utopik-platinum)]'"
@@ -212,7 +193,7 @@ const PROMPTS: readonly string[] = [
               type="button" role="tab"
               [attr.aria-selected]="tab() === 'tools'"
               (click)="tab.set('tools')"
-              class="flex items-center justify-center gap-1.5 py-2 px-3 text-[12px] font-semibold transition-colors rounded-[var(--r-control-sm)] cursor-pointer"
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 text-[12px] font-semibold transition-colors rounded-none border-none cursor-pointer"
               [class]="tab() === 'tools'
                 ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--utopik-platinum)]'"
@@ -233,14 +214,14 @@ const PROMPTS: readonly string[] = [
                       <h3 class="text-[14px] font-semibold text-[var(--utopik-platinum)]">ChatGPT Web</h3>
                       <p class="font-mono text-[11px] text-[var(--text-muted)]">chatgpt.com</p>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-[var(--r-badge)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--utopik-sandy-brown)]">
+                    <span class="px-2.5 py-0.5 rounded-none bg-[var(--surface-subtle)] text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--utopik-sandy-brown)]">
                       Recomendado
                     </span>
                   </div>
 
-                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-card)]">
+                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] rounded-none">
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">1</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">1</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         Ve a <strong class="font-semibold text-[var(--utopik-platinum)]">Mis GPTs</strong> &gt;
                         <strong class="font-semibold text-[var(--utopik-platinum)]">Crear un GPT</strong> &gt; pestaña
@@ -248,14 +229,14 @@ const PROMPTS: readonly string[] = [
                       </p>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">2</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">2</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         En <strong class="font-semibold text-[var(--utopik-platinum)]">Conector personalizado</strong> o <strong class="font-semibold text-[var(--utopik-platinum)]">Crear nueva acción</strong>,
                         pega la URL del servidor MCP (SSE).
                       </p>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">3</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">3</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         En <strong class="font-semibold text-[var(--utopik-platinum)]">Autenticación</strong>, elige
                         <strong class="font-semibold text-[var(--utopik-platinum)]">API Key (Bearer)</strong> y pega tu Token de sesión.
@@ -266,8 +247,7 @@ const PROMPTS: readonly string[] = [
                   <a
                     href="https://chatgpt.com/plugins"
                     target="_blank" rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)]
-                           bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-[var(--r-button)] no-underline"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)] bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-none no-underline"
                   >
                     Abrir plugins y conectores de ChatGPT
                     <lucide-icon name="external-link" class="w-3.5 h-3.5"></lucide-icon>
@@ -282,9 +262,9 @@ const PROMPTS: readonly string[] = [
                     <p class="font-mono text-[11px] text-[var(--text-muted)]">claude.ai</p>
                   </div>
 
-                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-card)]">
+                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] rounded-none">
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">1</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">1</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         En <strong class="font-semibold text-[var(--utopik-platinum)]">claude.ai</strong> abre
                         <strong class="font-semibold text-[var(--utopik-platinum)]">Configuración</strong> &gt;
@@ -292,22 +272,22 @@ const PROMPTS: readonly string[] = [
                       </p>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">2</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">2</span>
                       <div class="min-w-0 flex-1 space-y-2.5 pt-0.5">
                         <p class="text-[13px] leading-relaxed text-[var(--text-muted)]">
                           Elige <strong class="font-semibold text-[var(--utopik-platinum)]">Añadir conector personalizado</strong> y pega esta URL:
                         </p>
                         <div class="flex items-stretch gap-2">
-                          <div class="flex-1 min-w-0 flex items-center px-3 py-2 bg-[var(--surface-input)] border border-[var(--border-subtle)] rounded-[var(--r-control-md)]">
+                          <div class="flex-1 min-w-0 flex items-center px-3 py-2 bg-[var(--surface-input)] rounded-none">
                             <span class="font-mono text-[11px] text-[var(--utopik-platinum)] truncate select-all">{{ mcpUrl }}</span>
                           </div>
                           <button
                             type="button"
                             (click)="copy('claude-url', mcpUrl)"
-                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 text-[11px] font-semibold transition-colors rounded-[var(--r-button)] border cursor-pointer"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 text-[11px] font-semibold transition-colors rounded-none border-none cursor-pointer"
                             [class]="copiedKey() === 'claude-url'
-                              ? 'bg-[var(--accent-lime)] border-[var(--accent-lime)] text-[var(--utopik-onyx)]'
-                              : 'bg-[var(--surface-subtle)] border-[var(--border-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
+                              ? 'bg-[var(--accent-lime)] text-[var(--utopik-onyx)]'
+                              : 'bg-[var(--surface-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
                           >
                             <lucide-icon [name]="copiedKey() === 'claude-url' ? 'check' : 'copy'" class="w-3.5 h-3.5"></lucide-icon>
                             {{ copiedKey() === 'claude-url' ? 'Copiado' : 'Copiar' }}
@@ -316,7 +296,7 @@ const PROMPTS: readonly string[] = [
                       </div>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">3</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">3</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         Autoriza con tu Token cuando te lo pida y activa el conector en tus chats o en un
                         <strong class="font-semibold text-[var(--utopik-platinum)]">Proyecto</strong>.
@@ -327,8 +307,7 @@ const PROMPTS: readonly string[] = [
                   <a
                     href="https://claude.ai/settings/connectors"
                     target="_blank" rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)]
-                           bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-[var(--r-button)] no-underline"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)] bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-none no-underline"
                   >
                     Abrir conectores de Claude
                     <lucide-icon name="external-link" class="w-3.5 h-3.5"></lucide-icon>
@@ -347,9 +326,9 @@ const PROMPTS: readonly string[] = [
                     <p class="font-mono text-[11px] text-[var(--text-muted)]">gemini.google.com</p>
                   </div>
 
-                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-card)]">
+                  <ol class="p-4 sm:p-5 space-y-3.5 bg-[var(--surface-card)] rounded-none">
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">1</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">1</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         Entra a <strong class="font-semibold text-[var(--utopik-platinum)]">Conectores de Gemini</strong> (o ve a
                         <strong class="font-semibold text-[var(--utopik-platinum)]">Ajustes</strong> &gt;
@@ -357,7 +336,7 @@ const PROMPTS: readonly string[] = [
                       </p>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">2</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">2</span>
                       <div class="min-w-0 flex-1 space-y-2.5 pt-0.5">
                         <p class="text-[13px] leading-relaxed text-[var(--text-muted)]">
                           En <strong class="font-semibold text-[var(--utopik-platinum)]">URL del servidor de MCP</strong>, pega la URL del servidor:
@@ -365,10 +344,10 @@ const PROMPTS: readonly string[] = [
                         <button
                           type="button"
                           (click)="copy('gemini-url', mcpUrl)"
-                          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-semibold transition-colors rounded-[var(--r-button)] border cursor-pointer"
+                          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-semibold transition-colors rounded-none border-none cursor-pointer"
                           [class]="copiedKey() === 'gemini-url'
-                            ? 'bg-[var(--accent-lime)] border-[var(--accent-lime)] text-[var(--utopik-onyx)]'
-                            : 'bg-[var(--surface-subtle)] border-[var(--border-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
+                            ? 'bg-[var(--accent-lime)] text-[var(--utopik-onyx)]'
+                            : 'bg-[var(--surface-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
                         >
                           <lucide-icon [name]="copiedKey() === 'gemini-url' ? 'check' : 'copy'" class="w-3.5 h-3.5"></lucide-icon>
                           {{ copiedKey() === 'gemini-url' ? 'Copiado' : 'Copiar URL' }}
@@ -376,7 +355,7 @@ const PROMPTS: readonly string[] = [
                       </div>
                     </li>
                     <li class="flex items-start gap-3.5">
-                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-subtle)] border border-[var(--border-subtle)] rounded-[var(--r-control-xs)]">3</span>
+                      <span class="shrink-0 w-6 h-6 flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--surface-input)] rounded-none">3</span>
                       <p class="text-[13px] leading-relaxed text-[var(--text-muted)] pt-0.5">
                         Guarda y pruébalo con una de las preguntas de la pestaña
                         <strong class="font-semibold text-[var(--utopik-platinum)]">Herramientas</strong>.
@@ -387,8 +366,7 @@ const PROMPTS: readonly string[] = [
                   <a
                     href="https://gemini.google.com/customize/connectors"
                     target="_blank" rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)]
-                           bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-[var(--r-button)] no-underline"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold text-[var(--utopik-onyx)] bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] transition rounded-none no-underline"
                   >
                     Abrir conectores de Gemini
                     <lucide-icon name="external-link" class="w-3.5 h-3.5"></lucide-icon>
@@ -410,9 +388,9 @@ const PROMPTS: readonly string[] = [
                       </h3>
                       <span class="studio-meta">{{ tools.length }} tools</span>
                     </div>
-                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       @for (t of tools; track t.name) {
-                        <li class="flex items-start gap-2.5 p-3.5 bg-[var(--surface-card)] border border-[var(--border-subtle)] rounded-[var(--r-panel)]">
+                        <li class="flex items-start gap-2.5 p-3.5 bg-[var(--surface-card)] rounded-none">
                           <lucide-icon name="plug" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--accent-lime)]"></lucide-icon>
                           <div class="min-w-0">
                             <p class="font-mono text-[11.5px] text-[var(--utopik-platinum)] truncate">{{ t.name }}</p>
@@ -432,10 +410,10 @@ const PROMPTS: readonly string[] = [
                         <button
                           type="button"
                           (click)="copy('prompt-' + $index, p)"
-                          class="group inline-flex items-center gap-2 px-3.5 py-2 text-left text-[12px] transition-colors rounded-[var(--r-button)] border cursor-pointer"
+                          class="group inline-flex items-center gap-2 px-3.5 py-2 text-left text-[12px] transition-colors rounded-none border-none cursor-pointer"
                           [class]="copiedKey() === 'prompt-' + $index
-                            ? 'bg-[var(--utopik-carbon-black)] border-[var(--accent-lime)]/35 text-[var(--accent-lime)]'
-                            : 'bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--utopik-platinum)] hover:bg-[var(--surface-subtle)]'"
+                            ? 'bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]'
+                            : 'bg-[var(--surface-card)] text-[var(--text-muted)] hover:text-[var(--utopik-platinum)] hover:bg-[var(--surface-subtle)]'"
                         >
                           <span>{{ p }}</span>
                           <lucide-icon
@@ -454,7 +432,7 @@ const PROMPTS: readonly string[] = [
         </div>
 
         <!-- PIE: ACCESO SECUNDARIO -->
-        <footer class="px-6 sm:px-7 py-4 border-t border-[var(--border-subtle)] bg-[var(--surface-card)]">
+        <footer class="px-6 sm:px-7 py-4 bg-[var(--surface-card)]">
           <details class="group">
             <summary
               class="flex items-center justify-between gap-3 cursor-pointer list-none text-[12px]
@@ -469,16 +447,16 @@ const PROMPTS: readonly string[] = [
                 Para clientes locales, usa el servidor SSE con el mismo token de sesión.
               </p>
               <div class="flex items-stretch gap-2">
-                <div class="flex-1 min-w-0 flex items-center px-3 py-2 bg-[var(--surface-input)] border border-[var(--border-subtle)] rounded-[var(--r-control-md)]">
+                <div class="flex-1 min-w-0 flex items-center px-3 py-2 bg-[var(--surface-input)] rounded-none">
                   <span class="font-mono text-[11px] text-[var(--utopik-platinum)] truncate select-all">{{ sseUrl }}</span>
                 </div>
                 <button
                   type="button"
                   (click)="copy('dev-sse', sseUrl)"
-                  class="shrink-0 inline-flex items-center gap-1.5 px-3.5 text-[11px] font-semibold transition-colors rounded-[var(--r-button)] border cursor-pointer"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-3.5 text-[11px] font-semibold transition-colors rounded-none border-none cursor-pointer"
                   [class]="copiedKey() === 'dev-sse'
-                    ? 'bg-[var(--accent-lime)] border-[var(--accent-lime)] text-[var(--utopik-onyx)]'
-                    : 'bg-[var(--surface-subtle)] border-[var(--border-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
+                    ? 'bg-[var(--accent-lime)] text-[var(--utopik-onyx)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--utopik-platinum)] hover:bg-[var(--surface-card-hover)]'"
                 >
                   <lucide-icon [name]="copiedKey() === 'dev-sse' ? 'check' : 'copy'" class="w-3.5 h-3.5"></lucide-icon>
                   {{ copiedKey() === 'dev-sse' ? 'Copiado' : 'Copiar SSE' }}
