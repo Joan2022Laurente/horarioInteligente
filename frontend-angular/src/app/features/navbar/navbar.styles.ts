@@ -1,5 +1,8 @@
-/** Estilos encapsulados del navbar (Viggle Studio Brutalist Minimalist · UTOPIK). */
+/** Estilos encapsulados del header superior (Viggle Studio Brutalist Minimalist · UTOPIK). */
 export const NAVBAR_STYLES = `
+    :host {
+      display: block;
+    }
     .pill-navbar-root {
       position: sticky;
       top: 0;
@@ -99,6 +102,9 @@ export const NAVBAR_STYLES = `
       border-radius: var(--r-circle);
       background: var(--accent-lime);
     }
+    .tab-link.active .tab-ping-dot {
+      background: var(--utopik-onyx);
+    }
     .copilot-btn {
       background: var(--utopik-carbon-black);
       border: none;
@@ -122,7 +128,7 @@ export const NAVBAR_STYLES = `
       transform: scale(0.97);
     }
     .account-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 7px;
       padding: 8px 13px;
@@ -130,10 +136,14 @@ export const NAVBAR_STYLES = `
       background: var(--surface-card);
       border: none;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
     }
     .account-pill:hover {
       background: var(--surface-card-hover);
+    }
+    .account-pill:active {
+      transform: scale(0.97);
     }
     .account-pill.active {
       background: var(--utopik-platinum);
@@ -157,129 +167,22 @@ export const NAVBAR_STYLES = `
       font-weight: 600;
       color: var(--utopik-platinum);
       letter-spacing: 0.02em;
-    }
-    :host {
-      display: block;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Mobile Bottom Navigation Dock */
-    .mobile-bottom-dock {
-      display: none;
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100vw;
-      z-index: 40;
-      background: var(--utopik-onyx);
-      border-top: 1px solid var(--border-subtle);
-      padding: 6px 8px;
-      padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
-      box-shadow: none;
-      transform: translateZ(0);
-      -webkit-transform: translateZ(0);
-      -webkit-tap-highlight-color: transparent;
+    /* Compact tablet range (768px - 960px) para evitar desborde antes del breakpoint móvil */
+    @media (max-width: 960px) {
+      .navbar-container { padding: 0 16px; gap: 10px; }
+      .nav-right { gap: 8px; }
+      .tab-link { padding: 8px 11px; font-size: 12px; }
+      .copilot-btn { padding: 8px 11px; font-size: 12px; }
+      .account-pill { padding: 8px 10px; }
     }
 
-    .dock-container {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      max-width: 460px;
-      margin: 0 auto;
-      width: 100%;
-      gap: 2px;
-    }
-
-    .dock-item {
-      background: transparent;
-      border: none;
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 6px 3px;
-      border-radius: 0px;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-      position: relative;
-      touch-action: manipulation;
-      user-select: none;
-    }
-
-    .dock-item:active {
-      transform: scale(0.95);
-    }
-
-    .dock-icon-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 20px;
-    }
-
-    .dock-icon {
-      width: 18px;
-      height: 18px;
-      transition: color 0.15s ease;
-    }
-
-    .dock-label {
-      font-size: 8.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      transition: color 0.15s ease;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .dock-item.active {
-      color: var(--utopik-onyx);
-      background: var(--utopik-platinum);
-    }
-
-    .dock-item.active .dock-icon {
-      color: var(--utopik-onyx);
-    }
-
-    .dock-item.active .dock-label {
-      color: var(--utopik-onyx);
-      font-weight: 800;
-    }
-
-    .dock-ping-dot {
-      position: absolute;
-      top: -2px;
-      right: -4px;
-      width: 5px;
-      height: 5px;
-      border-radius: var(--r-circle);
-      background: var(--accent-lime);
-    }
-
-    .copilot-dock-item {
-      color: var(--accent-lime);
-    }
-
-    .copilot-orb-wrapper {
-      position: relative;
-    }
-
-    .copilot-label {
-      color: var(--accent-lime);
-    }
-
-    @media (max-width: 860px) {
+    /* Breakpoint móvil alineado 1:1 con Tailwind md: (768px) */
+    @media (max-width: 767px) {
       .navbar-container { padding: 0 16px; height: 54px; }
       .nav-links { display: none; }
       .copilot-btn { display: none; }
-      .mobile-bottom-dock { display: block; }
     }
 `;
