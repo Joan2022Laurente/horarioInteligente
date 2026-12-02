@@ -1,5 +1,6 @@
 package com.utp.horario.infrastructure.adapters;
 
+import com.utp.horario.application.service.TelemetryService;
 import com.utp.horario.domain.model.repositories.IScheduleRepository;
 import com.utp.horario.domain.model.value_objects.EnrichmentStatus;
 import com.utp.horario.domain.model.value_objects.ScheduleInterval;
@@ -42,6 +43,9 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
     private final ScheduleMapper mapper;
     private final ScheduleSnapshotTransaction snapshotTx;
     private final ConcurrentHashMap<String, ScheduleInterval> l1Cache = new ConcurrentHashMap<>();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TelemetryService telemetryService;
 
     public ScheduleRepositoryAdapter(JPAScheduleRepository jpa,
                                      ScheduleSessionJpaRepository sessionJpa,
@@ -90,11 +94,16 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
                     return savedDomain;
                 }
             }
+            return schedule;
         } catch (Exception e) {
             log.error("No se pudo persistir en base de datos el horario de [{}]: {}", studentId, e.getMessage(), e);
+            if (telemetryService != null) {
+                telemetryService.recordExceptionAsync(
+                        studentId, "SCHEDULE_SYNC", 500, "ScheduleRepositoryAdapter.save", e);
+            }
+            throw new IllegalStateException(
+                    "No se pudo persistir en base de datos el horario de [" + studentId + "]: " + e.getMessage(), e);
         }
-
-        return schedule;
     }
 
     @Override

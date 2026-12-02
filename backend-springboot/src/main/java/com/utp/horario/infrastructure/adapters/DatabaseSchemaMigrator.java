@@ -41,6 +41,7 @@ public class DatabaseSchemaMigrator implements CommandLineRunner {
                 safeExecute("ALTER TABLE tasks MODIFY syllabus_topic TEXT");
                 safeExecute("ALTER TABLE tasks MODIFY syllabus_url TEXT");
                 safeExecute("ALTER TABLE tasks MODIFY syllabus_markdown_url TEXT");
+                safeExecute("ALTER TABLE student_schedules MODIFY last_synced_date DATE NULL");
             }
         } catch (Exception e) {
             log.warn("[DatabaseSchemaMigrator] Advertencia evaluando motor de base de datos: {}", e.getMessage());
