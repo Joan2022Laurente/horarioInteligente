@@ -89,12 +89,12 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
         <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
           @for (toast of feedbackService.toasts(); track toast.id) {
             <div 
-              class="pointer-events-auto flex items-center gap-3 px-4 py-3 r-card border text-xs font-semibold transition-all duration-200"
+              class="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-none border-0 text-xs font-semibold transition-all duration-200"
               [ngClass]="{
-                'bg-[var(--utopik-carbon-black)] border-[var(--utopik-green-yellow)]/40 text-[var(--utopik-green-yellow)]': toast.type === 'success',
-                'bg-[var(--surface-card)] border-rose-500/40 text-rose-300': toast.type === 'error',
-                'bg-[var(--surface-card)] border-[var(--utopik-sandy-brown)]/45 text-[var(--utopik-sandy-brown)]': toast.type === 'warning',
-                'bg-[var(--surface-card)] border-[var(--border-medium)] text-[var(--utopik-platinum)]': toast.type === 'info'
+                'bg-[var(--utopik-carbon-black)] text-[var(--utopik-green-yellow)]': toast.type === 'success',
+                'bg-[#221417] text-rose-300': toast.type === 'error',
+                'bg-[#221912] text-[var(--utopik-sandy-brown)]': toast.type === 'warning',
+                'bg-[var(--surface-card)] text-[var(--utopik-platinum)]': toast.type === 'info'
               }"
             >
               <span class="flex-1">{{ toast.message }}</span>

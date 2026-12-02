@@ -1,10 +1,5 @@
 /**
- * Estilos encapsulados del módulo Networking (Study Match estilo Tinder).
- * Implementa tokens oficiales de :root y principios de gestos 1:1 y mobile-native:
- * - touch-action: pan-y sobre el área de swipe horizontal.
- * - Transición desactivada en fase TRACK (.is-dragging) para seguimiento 1:1 sin lag.
- * - Transición con curva cubic-bezier(0.23, 1, 0.32, 1) en fase RELEASE.
- * - Hitboxes >= 44x44px, touch-action: manipulation, hover gated por pointer fine.
+ * Estilos encapsulados del módulo Networking (0px recto, superficies sin bordes · UTOPIK).
  */
 export const NETWORKING_STYLES = `
   :host {
@@ -67,14 +62,14 @@ export const NETWORKING_STYLES = `
     z-index: 2;
     width: 100%;
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-card);
+    border: none;
+    border-radius: 0px;
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
     will-change: transform, opacity;
-    transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out), border-color 160ms var(--ease-out);
+    transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out);
   }
 
   .swipe-card.is-dragging {
@@ -87,8 +82,8 @@ export const NETWORKING_STYLES = `
     inset: 0;
     z-index: 1;
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-card);
+    border: none;
+    border-radius: 0px;
     transform: scale(0.95) translateY(10px);
     opacity: 0.45;
     pointer-events: none;
@@ -104,7 +99,7 @@ export const NETWORKING_STYLES = `
     font-weight: 900;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    border-radius: var(--r-badge);
+    border-radius: 0px;
     pointer-events: none;
     opacity: 0;
     z-index: 20;
@@ -112,17 +107,17 @@ export const NETWORKING_STYLES = `
 
   .stamp-like {
     left: 20px;
-    color: var(--accent-lime);
-    border: 2px solid var(--accent-lime);
-    background: var(--overlay-scrim);
+    color: var(--utopik-onyx);
+    border: none;
+    background: var(--accent-lime);
     transform: rotate(-10deg);
   }
 
   .stamp-pass {
     right: 20px;
-    color: var(--text-muted);
-    border: 2px solid var(--border-strong);
-    background: var(--overlay-scrim);
+    color: var(--utopik-platinum);
+    border: none;
+    background: var(--surface-elevated);
     transform: rotate(10deg);
   }
 
@@ -130,7 +125,6 @@ export const NETWORKING_STYLES = `
     transition:
       transform 140ms var(--ease-out),
       background-color 140ms var(--ease-out),
-      border-color 140ms var(--ease-out),
       opacity 140ms var(--ease-out);
     touch-action: manipulation;
     user-select: none;
@@ -147,12 +141,12 @@ export const NETWORKING_STYLES = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--r-circle);
+    border-radius: 0px;
     cursor: pointer;
     touch-action: manipulation;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
   }
 
   .deck-action-circle:active:not(:disabled) {

@@ -1,11 +1,11 @@
-/** Estilos encapsulados del navbar (Pro Dark Studio · UTOPIK). */
+/** Estilos encapsulados del navbar (Viggle Studio Brutalist Minimalist · UTOPIK). */
 export const NAVBAR_STYLES = `
     .pill-navbar-root {
       position: sticky;
       top: 0;
       z-index: 40;
       width: 100%;
-      background: rgba(10, 10, 12, 0.92);
+      background: rgba(10, 10, 12, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-subtle);
@@ -16,7 +16,7 @@ export const NAVBAR_STYLES = `
       max-width: 1280px;
       margin: 0 auto;
       padding: 0 24px;
-      height: 60px;
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -62,18 +62,18 @@ export const NAVBAR_STYLES = `
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 2px;
-      padding: 3px;
+      gap: 0;
+      padding: 0;
       background: var(--surface-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-panel);
+      border: none;
+      border-radius: 0px;
     }
     .tab-link {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 6px 13px;
-      border-radius: var(--r-control-sm);
+      padding: 8px 16px;
+      border-radius: 0px;
       font-size: 12.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
@@ -101,23 +101,22 @@ export const NAVBAR_STYLES = `
     }
     .copilot-btn {
       background: var(--utopik-carbon-black);
-      border: 1px solid rgba(187, 244, 81, 0.32);
-      border-radius: var(--r-button);
+      border: none;
+      border-radius: 0px;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 6px 13px;
+      padding: 8px 14px;
       font-size: 12.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--accent-lime);
       cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.15s ease;
       white-space: nowrap;
     }
     .copilot-btn:hover {
       background: #25281f;
-      border-color: rgba(187, 244, 81, 0.52);
     }
     .copilot-btn:active {
       transform: scale(0.97);
@@ -126,20 +125,18 @@ export const NAVBAR_STYLES = `
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 6px 12px;
-      border-radius: var(--r-button);
+      padding: 8px 13px;
+      border-radius: 0px;
       background: var(--surface-card);
-      border: 1px solid var(--border-subtle);
+      border: none;
       cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
     .account-pill:hover {
-      border-color: var(--border-medium);
       background: var(--surface-card-hover);
     }
     .account-pill.active {
       background: var(--utopik-platinum);
-      border-color: var(--utopik-platinum);
     }
     .account-pill.active .account-code {
       color: var(--utopik-onyx);
@@ -196,7 +193,7 @@ export const NAVBAR_STYLES = `
 
     .dock-item {
       background: transparent;
-      border: 1px solid transparent;
+      border: none;
       display: flex;
       flex: 1;
       min-width: 0;
@@ -204,10 +201,10 @@ export const NAVBAR_STYLES = `
       align-items: center;
       gap: 3px;
       padding: 6px 3px;
-      border-radius: var(--r-button);
+      border-radius: 0px;
       color: var(--text-muted);
       cursor: pointer;
-      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
       position: relative;
       touch-action: manipulation;
       user-select: none;
@@ -246,7 +243,6 @@ export const NAVBAR_STYLES = `
     .dock-item.active {
       color: var(--utopik-onyx);
       background: var(--utopik-platinum);
-      border-color: var(--utopik-platinum);
     }
 
     .dock-item.active .dock-icon {
@@ -281,7 +277,7 @@ export const NAVBAR_STYLES = `
     }
 
     @media (max-width: 860px) {
-      .navbar-container { padding: 0 16px; height: 56px; }
+      .navbar-container { padding: 0 16px; height: 54px; }
       .nav-links { display: none; }
       .copilot-btn { display: none; }
       .mobile-bottom-dock { display: block; }

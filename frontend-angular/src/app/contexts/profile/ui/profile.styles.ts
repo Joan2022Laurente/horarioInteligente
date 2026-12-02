@@ -1,5 +1,5 @@
 /**
- * Estilos encapsulados de la vista de Perfil (Pro Dark Studio · UTOPIK).
+ * Estilos encapsulados de la vista de Perfil (0px recto, superficies sin bordes · UTOPIK).
  */
 export const PROFILE_STYLES = `
   :host {
@@ -42,9 +42,9 @@ export const PROFILE_STYLES = `
 
   .profile-card {
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-card);
-    transition: background 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    border: none;
+    border-radius: 0px;
+    transition: background 160ms var(--ease-out);
   }
 
   .profile-avatar {
@@ -54,7 +54,7 @@ export const PROFILE_STYLES = `
     display: grid;
     place-items: center;
     overflow: hidden;
-    border: 2px solid var(--surface-elevated);
+    border: none;
     transition: transform 160ms var(--ease-out);
   }
 
@@ -100,24 +100,25 @@ export const PROFILE_STYLES = `
     align-items: center;
     gap: 8px;
     background: var(--surface-input);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-control-md);
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0px;
     padding: 0 14px;
     transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     .field-wrapper:hover {
-      background: var(--surface-subtle);
+      background: #16161b;
     }
   }
   .field-wrapper:focus-within {
-    border-color: var(--utopik-green-yellow);
-    background: var(--surface-subtle);
+    border-bottom-color: rgba(232, 233, 235, 0.28);
+    background: #18181d;
     outline: none;
     box-shadow: none;
   }
   .field-wrapper.bad {
-    border-color: var(--accent-rose);
+    border-bottom-color: var(--accent-rose);
     box-shadow: none;
   }
 
@@ -145,7 +146,7 @@ export const PROFILE_STYLES = `
     background: var(--accent-lime);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-button);
+    border-radius: 0px;
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -168,7 +169,7 @@ export const PROFILE_STYLES = `
     background: var(--utopik-sandy-brown);
     color: var(--bg-main);
     border: none;
-    border-radius: var(--r-button);
+    border-radius: 0px;
     box-shadow: none;
     font-weight: 700;
     touch-action: manipulation;
@@ -189,8 +190,8 @@ export const PROFILE_STYLES = `
 
   .btn-outline-action {
     background: var(--surface-subtle);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-button);
+    border: none;
+    border-radius: 0px;
     box-shadow: none;
     color: var(--foreground);
     touch-action: manipulation;
@@ -198,7 +199,7 @@ export const PROFILE_STYLES = `
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    transition: transform 160ms var(--ease-out), background 160ms var(--ease-out);
   }
   .btn-outline-action:not(:disabled):active {
     transform: scale(0.97);
@@ -206,7 +207,6 @@ export const PROFILE_STYLES = `
   @media (hover: hover) and (pointer: fine) {
     .btn-outline-action:hover:not(:disabled) {
       background: var(--surface-card-hover);
-      border-color: var(--border-medium);
     }
   }
 
@@ -225,8 +225,8 @@ export const PROFILE_STYLES = `
   }
   .modal-dialog {
     background: var(--surface-card);
-    border: 1px solid var(--border-medium);
-    border-radius: var(--r-overlay);
+    border: none;
+    border-radius: 0px;
     padding: 24px;
     max-width: 500px;
     width: 100%;
