@@ -32,6 +32,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-press: 160ms;
   --duration-fast: 150ms;
   --duration-normal: 200ms;
@@ -160,8 +161,8 @@
   --accent-rose: #f43f5e;
 
   --foreground: #e8e9eb;
-  --text-muted: #8e8e93;
-  --text-dim: #636366;
+  --text-muted: #9a9ba3;
+  --text-dim: #73747c;
 }
 
 body {
@@ -495,7 +496,9 @@ button, [role="button"] {
   margin: 3px 0 0;
   font-size: 11px;
   font-weight: 500;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
   color: var(--chat-fg-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -569,7 +572,9 @@ button, [role="button"] {
   border-radius: 0px;
   border: none;
   background: var(--surface-input);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
   font-size: 11px;
   font-weight: 600;
   color: var(--chat-fg-soft);
@@ -759,7 +764,9 @@ button, [role="button"] {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--chat-fg-dim);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
   font-weight: 500;
 }
 
@@ -1603,7 +1610,9 @@ button, [role="button"] {
   border-radius: 0px;
   background: var(--surface-subtle);
   color: var(--chat-fg-soft);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
   font-size: 9.5px;
   font-weight: 700;
 }
@@ -1784,11 +1793,12 @@ button, [role="button"] {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   PRO DARK STUDIO — UTILIDADES EDITORIALES UTOPIK
+   PRO DARK STUDIO — UTILIDADES EDITORIALES UTOPIK (FONT-SANS TABULAR-NUMS)
    ─────────────────────────────────────────────────────────────────────────── */
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 
 .studio-panel-head {
@@ -1829,8 +1839,9 @@ button, [role="button"] {
 }
 
 .studio-meta {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
@@ -1841,4 +1852,107 @@ button, [role="button"] {
   background-color: var(--utopik-platinum) !important;
   color: var(--utopik-onyx) !important;
   font-weight: 700 !important;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   LANDING PAGE — COREOGRAFÍA EDITORIAL AWWWARDS (GPU-ONLY 60FPS)
+   Solo opacity, transform (translate3d) y clip-path. Cero sombras neón.
+   ─────────────────────────────────────────────────────────────────────────── */
+@keyframes landingClipReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    clip-path: inset(0 0 18% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes landingFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes landingStepIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.landing-reveal {
+  animation: landingClipReveal 560ms var(--ease-editorial) both;
+  will-change: transform, opacity, clip-path;
+}
+
+.landing-fade-up {
+  animation: landingFadeUp 500ms var(--ease-editorial) both;
+  will-change: transform, opacity;
+}
+
+.landing-stage-in {
+  animation: landingFadeUp 340ms var(--ease-editorial) both;
+}
+
+.landing-step-in {
+  animation: landingStepIn 320ms var(--ease-editorial) both;
+}
+
+.landing-d1 { animation-delay: 60ms; }
+.landing-d2 { animation-delay: 130ms; }
+.landing-d3 { animation-delay: 200ms; }
+.landing-d4 { animation-delay: 270ms; }
+
+.landing-mosaic-layer {
+  transition: opacity 420ms var(--ease-editorial), transform 480ms var(--ease-editorial);
+  will-change: opacity, transform;
+}
+
+.landing-mosaic-layer.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.landing-mosaic-layer.is-inactive {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal,
+  .landing-fade-up,
+  .landing-stage-in,
+  .landing-step-in {
+    animation: landingReducedFade 180ms ease both !important;
+    clip-path: none !important;
+  }
+
+  .landing-mosaic-layer,
+  .landing-mosaic-layer.is-active,
+  .landing-mosaic-layer.is-inactive {
+    transform: none !important;
+    transition: opacity 160ms ease !important;
+  }
+
+  @keyframes landingReducedFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
