@@ -1,13 +1,14 @@
-/** Estilos encapsulados del navbar (tokens de :root). */
+/** Estilos encapsulados del navbar (Pro Dark Studio · UTOPIK). */
 export const NAVBAR_STYLES = `
     .pill-navbar-root {
       position: sticky;
       top: 0;
       z-index: 40;
       width: 100%;
-      background: rgba(7, 7, 9, 0.72);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: rgba(10, 10, 12, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
       user-select: none;
     }
     .navbar-container {
@@ -15,16 +16,16 @@ export const NAVBAR_STYLES = `
       max-width: 1280px;
       margin: 0 auto;
       padding: 0 24px;
-      height: 68px;
+      height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 16px;
     }
     .nav-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-shrink: 0;
     }
     .brand-pulse-dot {
@@ -32,83 +33,91 @@ export const NAVBAR_STYLES = `
       height: 7px;
       border-radius: var(--r-circle);
       background: var(--accent-lime);
-      animation: pulse-dot 2s infinite;
+      flex-shrink: 0;
     }
     .brand-btn {
       background: transparent;
       border: none;
       cursor: pointer;
       padding: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
     .brand-text {
       font-size: 14px;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      color: var(--foreground);
+      letter-spacing: -0.025em;
+      color: var(--utopik-platinum);
       transition: opacity 0.15s ease;
     }
     .brand-btn:hover .brand-text {
-      opacity: 0.8;
+      opacity: 0.82;
     }
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-panel);
     }
     .tab-link {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 7px 14px;
-      border-radius: var(--r-pill);
-      font-size: 13px;
-      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: var(--r-control-sm);
+      font-size: 12.5px;
+      font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
       transition: color 0.15s ease, background-color 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
     .tab-link:hover {
-      color: var(--foreground);
+      color: var(--utopik-platinum);
       background: var(--surface-subtle);
     }
     .tab-link.active {
-      color: var(--foreground);
-      background: var(--surface-subtle);
-      font-weight: 600;
+      color: var(--utopik-onyx);
+      background: var(--utopik-platinum);
+      font-weight: 700;
     }
     .tab-ping-dot {
       width: 5px;
       height: 5px;
       border-radius: var(--r-circle);
       background: var(--accent-lime);
-      animation: ping 1.5s infinite;
     }
     .copilot-btn {
-      background: var(--foreground);
-      border: none;
-      border-radius: var(--r-pill);
+      background: var(--utopik-carbon-black);
+      border: 1px solid rgba(187, 244, 81, 0.32);
+      border-radius: var(--r-button);
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 16px;
-      margin-left: 6px;
-      font-size: 13px;
+      padding: 6px 13px;
+      font-size: 12.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
-      color: var(--bg-main);
+      color: var(--accent-lime);
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      white-space: nowrap;
     }
     .copilot-btn:hover {
-      opacity: 0.9;
+      background: #25281f;
+      border-color: rgba(187, 244, 81, 0.52);
     }
     .copilot-btn:active {
       transform: scale(0.97);
@@ -117,34 +126,39 @@ export const NAVBAR_STYLES = `
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 7px 14px;
-      border-radius: var(--r-pill);
+      padding: 6px 12px;
+      border-radius: var(--r-button);
       background: var(--surface-card);
       border: 1px solid var(--border-subtle);
       cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
     }
     .account-pill:hover {
       border-color: var(--border-medium);
       background: var(--surface-card-hover);
     }
     .account-pill.active {
-      border-color: var(--accent-lime);
+      background: var(--utopik-platinum);
+      border-color: var(--utopik-platinum);
     }
     .account-pill.active .account-code {
-      color: var(--accent-lime);
+      color: var(--utopik-onyx);
       font-weight: 700;
+    }
+    .account-pill.active .account-dot {
+      background: var(--utopik-onyx);
     }
     .account-dot {
       width: 6px;
       height: 6px;
       border-radius: var(--r-circle);
       background: var(--accent-lime);
+      flex-shrink: 0;
     }
     .account-code {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: var(--foreground);
+      color: var(--utopik-platinum);
       letter-spacing: 0.02em;
     }
     :host {
@@ -160,13 +174,11 @@ export const NAVBAR_STYLES = `
       right: 0;
       width: 100vw;
       z-index: 40;
-      background: rgba(10, 10, 14, 0.96);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 6px 12px;
-      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+      background: var(--utopik-onyx);
+      border-top: 1px solid var(--border-subtle);
+      padding: 6px 8px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+      box-shadow: none;
       transform: translateZ(0);
       -webkit-transform: translateZ(0);
       -webkit-tap-highlight-color: transparent;
@@ -176,32 +188,33 @@ export const NAVBAR_STYLES = `
       display: flex;
       align-items: center;
       justify-content: space-around;
-      max-width: 440px;
+      max-width: 460px;
       margin: 0 auto;
       width: 100%;
+      gap: 2px;
     }
 
     .dock-item {
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       display: flex;
       flex: 1;
       min-width: 0;
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      padding: 6px 4px;
-      border-radius: 12px;
-      color: #71717a;
+      padding: 6px 3px;
+      border-radius: var(--r-button);
+      color: var(--text-muted);
       cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
       position: relative;
       touch-action: manipulation;
       user-select: none;
     }
 
     .dock-item:active {
-      transform: scale(0.92);
+      transform: scale(0.95);
     }
 
     .dock-icon-wrapper {
@@ -209,21 +222,21 @@ export const NAVBAR_STYLES = `
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 22px;
+      height: 20px;
     }
 
     .dock-icon {
-      width: 20px;
-      height: 20px;
-      transition: color 0.2s, transform 0.2s;
+      width: 18px;
+      height: 18px;
+      transition: color 0.15s ease;
     }
 
     .dock-label {
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
-      transition: color 0.2s;
+      transition: color 0.15s ease;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -231,16 +244,17 @@ export const NAVBAR_STYLES = `
     }
 
     .dock-item.active {
-      color: #ffffff;
+      color: var(--utopik-onyx);
+      background: var(--utopik-platinum);
+      border-color: var(--utopik-platinum);
     }
 
     .dock-item.active .dock-icon {
-      color: var(--accent-lime, #d4ff00);
-      transform: translateY(-1px);
+      color: var(--utopik-onyx);
     }
 
     .dock-item.active .dock-label {
-      color: #ffffff;
+      color: var(--utopik-onyx);
       font-weight: 800;
     }
 
@@ -250,13 +264,12 @@ export const NAVBAR_STYLES = `
       right: -4px;
       width: 5px;
       height: 5px;
-      border-radius: 50%;
-      background: var(--accent-lime, #d4ff00);
-      animation: ping 1.5s infinite;
+      border-radius: var(--r-circle);
+      background: var(--accent-lime);
     }
 
     .copilot-dock-item {
-      color: #a1a1aa;
+      color: var(--accent-lime);
     }
 
     .copilot-orb-wrapper {
@@ -264,13 +277,13 @@ export const NAVBAR_STYLES = `
     }
 
     .copilot-label {
-      background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--accent-lime);
     }
 
     @media (max-width: 860px) {
+      .navbar-container { padding: 0 16px; height: 56px; }
       .nav-links { display: none; }
+      .copilot-btn { display: none; }
       .mobile-bottom-dock { display: block; }
     }
 `;

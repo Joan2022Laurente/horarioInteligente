@@ -46,7 +46,7 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
     } @else if (!authService.isAuthenticated()) {
       <app-landing-page (openPrivacy)="showPrivacy = true"></app-landing-page>
     } @else {
-      <div class="min-h-screen bg-[#070709] text-white flex flex-col font-sans selection:bg-[var(--accent-lime)] selection:text-black">
+      <div class="min-h-screen bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] flex flex-col font-sans selection:bg-[var(--utopik-green-yellow)] selection:text-[var(--utopik-onyx)]">
         <app-navbar 
           [activeTab]="activeTab"
           (tabChange)="activeTab = $event" 
@@ -54,7 +54,7 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
           (openSettings)="activeTab = 'profile'">
         </app-navbar>
 
-        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-6">
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
           @if (activeTab === 'today') {
             <app-today-view (askAi)="openAiWithPrompt($event)"></app-today-view>
           } @else if (activeTab === 'weekly') {
@@ -89,16 +89,16 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
         <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
           @for (toast of feedbackService.toasts(); track toast.id) {
             <div 
-              class="pointer-events-auto flex items-center gap-3 px-4 py-3 r-card border text-xs font-semibold shadow-2xl backdrop-blur-xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-2"
+              class="pointer-events-auto flex items-center gap-3 px-4 py-3 r-card border text-xs font-semibold transition-all duration-200"
               [ngClass]="{
-                'bg-emerald-950/90 border-emerald-500/30 text-emerald-200': toast.type === 'success',
-                'bg-rose-950/90 border-rose-500/30 text-rose-200': toast.type === 'error',
-                'bg-amber-950/90 border-amber-500/30 text-amber-200': toast.type === 'warning',
-                'bg-[#16161a]/95 border-white/15 text-neutral-200': toast.type === 'info'
+                'bg-[var(--utopik-carbon-black)] border-[var(--utopik-green-yellow)]/40 text-[var(--utopik-green-yellow)]': toast.type === 'success',
+                'bg-[var(--surface-card)] border-rose-500/40 text-rose-300': toast.type === 'error',
+                'bg-[var(--surface-card)] border-[var(--utopik-sandy-brown)]/45 text-[var(--utopik-sandy-brown)]': toast.type === 'warning',
+                'bg-[var(--surface-card)] border-[var(--border-medium)] text-[var(--utopik-platinum)]': toast.type === 'info'
               }"
             >
               <span class="flex-1">{{ toast.message }}</span>
-              <button (click)="feedbackService.dismiss(toast.id)" aria-label="Cerrar notificación" class="text-white/60 hover:text-white border-none bg-transparent cursor-pointer p-0.5 text-[11px]">Cerrar</button>
+              <button (click)="feedbackService.dismiss(toast.id)" aria-label="Cerrar notificación" class="text-[var(--text-muted)] hover:text-[var(--utopik-platinum)] border-none bg-transparent cursor-pointer p-0.5 text-[11px] font-mono">Cerrar</button>
             </div>
           }
         </div>
@@ -137,4 +137,3 @@ export class AppComponent implements OnInit {
     this.activeTab = 'courses';
   }
 }
-

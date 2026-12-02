@@ -15,7 +15,7 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
     <header class="pill-navbar-root">
       <div class="navbar-container">
         
-        <!-- Left: Minimalist Dot & Brand Logo -->
+        <!-- Left: Minimalist Studio Dot & Brand -->
         <div class="nav-left">
           <span class="brand-pulse-dot"></span>
           <button class="brand-btn" (click)="selectTab('today')">
@@ -23,11 +23,12 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
           </button>
         </div>
 
-        <!-- Right: Pure Minimalist Editorial Navigation -->
+        <!-- Right: Studio Segmented Navigation + Copilot + Account -->
         <div class="nav-right">
-          <nav class="nav-links">
+          <nav class="nav-links" aria-label="Navegación principal">
             @for (tab of navTabs; track tab.id) {
               <button 
+                type="button"
                 class="tab-link" 
                 [class.active]="activeTab === tab.id"
                 (click)="selectTab(tab.id)"
@@ -38,13 +39,13 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
                 }
               </button>
             }
-
-            <!-- Copilot Button -->
-            <button class="copilot-btn" (click)="openAiModal.emit()">
-              <app-matrix-orb [size]="14" [state]="'idle'" [colorMode]="'dark'"></app-matrix-orb>
-              <span>Copiloto</span>
-            </button>
           </nav>
+
+          <!-- Copilot Studio Action -->
+          <button type="button" class="copilot-btn" (click)="openAiModal.emit()">
+            <app-matrix-orb [size]="14" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
+            <span>Copiloto</span>
+          </button>
 
           <!-- Account Code Indicator / Perfil -->
           <div 
@@ -62,10 +63,11 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
     </header>
 
     <!-- Mobile Bottom Navigation Dock (Fixed to viewport bottom) -->
-    <nav class="mobile-bottom-dock">
+    <nav class="mobile-bottom-dock" aria-label="Navegación móvil">
       <div class="dock-container">
         @for (tab of navTabs; track tab.id) {
           <button 
+            type="button"
             class="dock-item" 
             [class.active]="activeTab === tab.id"
             (click)="selectTab(tab.id)"
@@ -91,15 +93,16 @@ export type NavigationTab = 'today' | 'weekly' | 'courses' | 'networking' | 'mar
         }
 
         <!-- Mobile Copilot Button -->
-        <button class="dock-item copilot-dock-item" (click)="openAiModal.emit()">
+        <button type="button" class="dock-item copilot-dock-item" (click)="openAiModal.emit()">
           <div class="dock-icon-wrapper copilot-orb-wrapper">
-            <app-matrix-orb [size]="18" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
+            <app-matrix-orb [size]="16" [state]="'idle'" [colorMode]="'monochrome'"></app-matrix-orb>
           </div>
-          <span class="dock-label copilot-label">COPILOTO</span>
+          <span class="dock-label copilot-label">IA</span>
         </button>
 
         <!-- Mobile Profile Button -->
         <button 
+          type="button"
           class="dock-item" 
           [class.active]="activeTab === 'profile'"
           (click)="selectTab('profile')"
@@ -128,7 +131,7 @@ export class NavbarComponent {
     { id: 'marketplace', label: 'Marketplace', mobileLabel: 'Tienda' },
   ];
 
-  /** Ãšnico consumo reactivo de identidad: signal del AuthService. */
+  /** Único consumo reactivo de identidad: signal del AuthService. */
   readonly codeLabel = computed(() => {
     const student = this.authService.currentStudent();
     return (student?.studentCode || student?.username || '').trim();
