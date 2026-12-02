@@ -52,9 +52,9 @@ import { getStickerById } from '@data/constants/stickers.config';
       overflow-x: auto;
       margin: 12px 0;
       border-radius: var(--r-panel);
-      border: 1px solid var(--border-subtle);
+      border: none;
       background: var(--surface-card);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      box-shadow: none;
       -webkit-overflow-scrolling: touch;
     }
 
@@ -163,7 +163,7 @@ export class MarkdownRendererComponent implements OnChanges {
         <img 
           src="${sticker.src}" 
           alt="sticker" 
-          class="h-auto w-28 sm:w-36 max-w-[150px] rounded-[var(--r-card)] object-cover shadow-md transition-transform duration-200 hover:scale-105 block" 
+          class="h-auto w-28 sm:w-36 max-w-[150px] rounded-[var(--r-card)] object-cover shadow-none transition-transform duration-200 hover:scale-105 block" 
           loading="lazy" 
         />
       </div>
@@ -201,7 +201,7 @@ export class MarkdownRendererComponent implements OnChanges {
     out = out.replace(/__([^_]+)__/g, '<strong class="font-extrabold text-white">$1</strong>');
 
     // Inline code `code`
-    out = out.replace(/`(.*?)`/g, '<code class="rounded-[var(--r-control-xs)] bg-white/10 px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--accent-lime)] tracking-normal">$1</code>');
+    out = out.replace(/`(.*?)`/g, '<code class="rounded-[var(--r-control-xs)] bg-white/10 px-1.5 py-0.5 font-sans tabular-nums text-[11.5px] text-[var(--accent-lime)] tracking-normal">$1</code>');
 
     // Italic *text* or _text_ (evita romper identificadores con guion bajo como OUT_OF_DATE)
     out = out.replace(/\*(.*?)\*/g, '<em class="italic text-neutral-300">$1</em>');
@@ -280,7 +280,7 @@ export class MarkdownRendererComponent implements OnChanges {
       if (trimmed.startsWith('```')) {
         if (inCodeBlock) {
           out.push(`
-            <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-mono text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border border-[var(--border-subtle)]">
+            <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-sans tabular-nums text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border-none">
               <code>${this.escapeHtml(codeBlockContent.join('\n'))}</code>
             </pre>
           `);
@@ -349,7 +349,7 @@ export class MarkdownRendererComponent implements OnChanges {
       if (numMatch) {
         out.push(`
           <div class="flex items-start gap-2.5 text-neutral-300 my-1.5 leading-relaxed pl-1">
-            <span class="font-mono font-bold text-neutral-500 shrink-0 text-[11px] mt-[2px] leading-none select-none">${numMatch[1]}.</span>
+            <span class="font-sans tabular-nums font-bold text-neutral-500 shrink-0 text-[11px] mt-[2px] leading-none select-none">${numMatch[1]}.</span>
             <div class="flex-1 min-w-0">${this.parseInline(numMatch[2])}</div>
           </div>
         `);
@@ -383,7 +383,7 @@ export class MarkdownRendererComponent implements OnChanges {
 
     if (inCodeBlock && codeBlockContent.length > 0) {
       out.push(`
-        <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-mono text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border border-[var(--border-subtle)]">
+        <pre class="rounded-[var(--r-panel)] bg-[var(--surface-input)] p-3.5 my-2.5 font-sans tabular-nums text-[11.5px] leading-relaxed text-neutral-200 overflow-x-auto border-none">
           <code>${this.escapeHtml(codeBlockContent.join('\n'))}</code>
         </pre>
       `);

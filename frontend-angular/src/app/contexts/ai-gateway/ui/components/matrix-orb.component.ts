@@ -369,7 +369,7 @@ export class MatrixOrbComponent implements OnInit, OnChanges, OnDestroy {
  const pt = pointsToDraw[i];
  const fontSize = Math.round(minFont + (maxFont - minFont) * pt.depth);
 
- ctx.font = `800 ${fontSize}px "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace`;
+ ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
 
  if (this.colorMode === 'lime') {
  if (pt.brightness > 0.7) {
