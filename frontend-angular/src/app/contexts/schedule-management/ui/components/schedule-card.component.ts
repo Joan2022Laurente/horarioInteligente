@@ -28,7 +28,7 @@ import { formatScheduleTimeRange } from '../../infrastructure/acl/graphql-time-p
         @if (event().modality === 'R' && event().metadata?.zoomLink) {
           <button (click)="zoomClick.emit(event().metadata!.zoomLink!); $event.stopPropagation()"
                   aria-label="Unirse a Zoom"
-                  class="flex h-6 w-6 items-center justify-center circle bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] cursor-pointer border-none shadow-none transition active:scale-[0.97] shrink-0">
+                  class="flex h-6 w-6 items-center justify-center rounded-[var(--r-control-sm)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border border-[var(--border-subtle)] text-[var(--utopik-sandy-brown)] cursor-pointer shadow-none transition active:scale-[0.97] shrink-0">
             <lucide-icon name="video" class="h-3 w-3"></lucide-icon>
           </button>
         }
@@ -36,7 +36,7 @@ import { formatScheduleTimeRange } from '../../infrastructure/acl/graphql-time-p
       <h4 class="text-[13px] font-bold text-[var(--foreground)] group-hover:text-[var(--accent-lime)] leading-snug line-clamp-2 tracking-[-0.02em]">
         {{ parseTitle(event().title) }}
       </h4>
-      <p class="text-[11.5px] font-medium text-[var(--text-muted)] tabular-nums">{{ range(event().startAt, event().finishAt) }}</p>
+      <p class="text-[11.5px] font-mono font-medium text-[var(--text-muted)] tabular-nums">{{ range(event().startAt, event().finishAt) }}</p>
     </div>
   `,
 })

@@ -21,9 +21,9 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
            [ngClass]="facade.isExpanded() ? 'p-0 bg-[var(--bg-main)]' : 'p-3 sm:p-4 md:p-6 bg-[var(--overlay-scrim)] backdrop-blur-md'"
            (click)="onBackdrop($event)">
         <div class="relative flex flex-col transition-all duration-300 ease-out overflow-hidden shadow-none"
-             [ngClass]="facade.isExpanded() ? 'w-full h-full rounded-none bg-[var(--bg-main)] text-[var(--foreground)]' : 'w-full max-w-3xl h-[82vh] sm:h-[85vh] r-overlay bg-[var(--surface-card)] text-[var(--foreground)]'"
+             [ngClass]="facade.isExpanded() ? 'w-full h-full rounded-none bg-[var(--bg-main)] text-[var(--foreground)]' : 'w-full max-w-3xl h-[82vh] sm:h-[85vh] r-overlay bg-[var(--surface-card)] border border-[var(--border-medium)] text-[var(--foreground)]'"
              (click)="$event.stopPropagation()">
-          <div class="transition-all duration-300 shrink-0 bg-[var(--surface-card)]"
+          <div class="transition-all duration-300 shrink-0 bg-[var(--surface-card)] border-b border-[var(--border-subtle)]"
                [ngClass]="facade.isExpanded() ? 'px-3 sm:px-8 py-2.5 sm:py-3' : 'px-4 sm:px-6 py-3.5 sm:py-4'">
             <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-2 sm:gap-3">
               <div class="space-y-0.5 min-w-0 flex-1">
@@ -42,7 +42,7 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
                     </span>
                   }
                   @if (facade.detail().week > 0) {
-                    <span class="text-xs font-medium text-[var(--text-muted)] whitespace-nowrap">Semana {{ facade.detail().week }}</span>
+                    <span class="text-xs font-mono font-medium text-[var(--text-muted)] whitespace-nowrap">Semana {{ facade.detail().week }}</span>
                   }
                 </div>
                 <h2 class="font-bold text-[var(--foreground)] truncate transition-all tracking-[-0.03em]"
@@ -61,7 +61,7 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
                   </button>
                 }
                 <button (click)="close.emit()" aria-label="Cerrar modal"
-                        class="flex h-8 w-8 items-center justify-center circle border-none shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer shrink-0">
+                        class="flex h-8 w-8 items-center justify-center rounded-[var(--r-button)] border border-[var(--border-subtle)] shadow-none bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)] transition active:scale-[0.97] cursor-pointer shrink-0">
                   <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
                 </button>
               </div>

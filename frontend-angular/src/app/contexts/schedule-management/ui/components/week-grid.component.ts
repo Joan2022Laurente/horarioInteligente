@@ -22,17 +22,19 @@ export interface WeekDayVm {
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-4 sm:gap-5">
       @for (day of days(); track day.dayNumber) {
         <div class="flex flex-col min-w-0">
-          <div class="pb-2.5 mb-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <div class="flex items-center gap-2">
+          <div class="pb-2.5 mb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="h-1.5 w-1.5 circle shrink-0" [class]="day.isToday ? 'bg-[var(--accent-lime)]' : 'bg-[var(--text-dim)]'"></span>
               @if (day.isToday) {
-                <span class="text-xs font-bold tracking-[-0.02em] text-[var(--foreground)]">{{ day.dayName }}</span>
+                <span class="text-xs font-bold tracking-[-0.01em] text-[var(--utopik-platinum)] truncate">{{ day.dayName }}</span>
               } @else {
-                <span class="text-xs font-semibold tracking-[-0.02em] text-[var(--text-muted)]">{{ day.dayName }}</span>
+                <span class="text-xs font-semibold tracking-[-0.01em] text-[var(--text-muted)] truncate">{{ day.dayName }}</span>
               }
               @if (day.isToday) {
-                <span class="inline-flex items-center px-2 py-0.5 rounded-[var(--r-badge)] border-none text-[10px] font-bold bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]">Hoy</span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded-[var(--r-badge)] text-[10px] font-bold bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]">Hoy</span>
               }
             </div>
+            <span class="studio-meta">{{ day.sessions.length }}</span>
           </div>
           <div class="flex flex-col gap-4 flex-1">
             @if (day.sessions.length === 0) {

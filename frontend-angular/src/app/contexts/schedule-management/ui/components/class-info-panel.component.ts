@@ -15,31 +15,31 @@ import { ClassDetailVm } from '../../domain/entities/class-detail.entity';
          [class.pointer-events-none]="hidden()" [class.-my-2]="hidden()">
       <div class="space-y-3 pb-3">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div class="p-3 sm:p-3.5 r-control-md bg-[var(--surface-subtle)] space-y-0.5">
+          <div class="p-3 sm:p-3.5 r-panel bg-[var(--surface-input)] border border-[var(--border-subtle)] space-y-0.5">
             <span class="text-[10px] text-[var(--text-muted)] uppercase font-semibold tracking-wider">Horario</span>
             <p class="font-bold text-[var(--foreground)] tracking-[-0.02em]">{{ detail().dayName }}</p>
-            <p class="font-sans font-medium text-[11px] text-[var(--text-muted)]">{{ detail().startTime }} – {{ detail().finishTime }}</p>
+            <p class="font-mono font-medium text-[11px] text-[var(--text-muted)]">{{ detail().startTime }} – {{ detail().finishTime }}</p>
           </div>
-          <div class="p-3 sm:p-3.5 r-control-md bg-[var(--surface-subtle)] space-y-0.5">
+          <div class="p-3 sm:p-3.5 r-panel bg-[var(--surface-input)] border border-[var(--border-subtle)] space-y-0.5">
             <span class="text-[10px] text-[var(--text-muted)] uppercase font-semibold tracking-wider">{{ detail().isPresencial ? 'Aula y Piso' : 'Plataforma' }}</span>
             <p class="font-bold text-[var(--foreground)] tracking-[-0.02em]">{{ detail().isPresencial ? (detail().location.aula || 'Sin aula asignada') : detail().isRemoteZoom ? 'Zoom UTP' : 'Canvas LMS' }}</p>
             <p class="text-[11px] text-[var(--text-muted)]">{{ detail().isPresencial ? (detail().location.piso ? 'Piso ' + detail().location.piso : 'Por definir') : 'Sesión Virtual' }}</p>
           </div>
-          <div class="p-3 sm:p-3.5 r-control-md bg-[var(--surface-subtle)] space-y-0.5">
+          <div class="p-3 sm:p-3.5 r-panel bg-[var(--surface-input)] border border-[var(--border-subtle)] space-y-0.5">
             <span class="text-[10px] text-[var(--text-muted)] uppercase font-semibold tracking-wider">{{ detail().isPresencial ? 'Pabellón' : 'Modalidad' }}</span>
             <p class="font-bold text-[var(--foreground)] tracking-[-0.02em]">{{ detail().isPresencial ? (detail().location.pabellon || 'Sede oficial') : detail().isRemoteZoom ? 'Virtual en vivo' : 'Virtual 24/7' }}</p>
             <p class="text-[11px] text-[var(--text-muted)] truncate" [title]="detail().location.tipo">{{ detail().isPresencial ? (detail().location.tipo || 'Presencial') : 'Digital' }}</p>
           </div>
-          <div class="p-3 sm:p-3.5 r-control-md bg-[var(--surface-subtle)] space-y-0.5">
+          <div class="p-3 sm:p-3.5 r-panel bg-[var(--surface-input)] border border-[var(--border-subtle)] space-y-0.5">
             <span class="text-[10px] text-[var(--text-muted)] uppercase font-semibold tracking-wider">Campus & Sección</span>
             <p class="font-bold text-[var(--foreground)] tracking-[-0.02em]">{{ detail().location.campus || 'UTP Oficial' }}</p>
-            <p class="text-[11px] text-[var(--text-muted)] font-sans font-medium">{{ detail().sectionCode ? 'Sec. ' + detail().sectionCode!.value : (detail().courseCode?.value || 'Oficial') }}</p>
+            <p class="text-[11px] text-[var(--text-muted)] font-mono font-medium">{{ detail().sectionCode ? 'Sec. ' + detail().sectionCode!.value : (detail().courseCode?.value || 'Oficial') }}</p>
           </div>
         </div>
         @if (detail().isRemoteZoom && detail().zoomLink) {
-          <div class="flex items-center justify-between gap-3 p-3.5 r-control-md bg-[var(--surface-subtle)] border-t border-[var(--border-subtle)]">
+          <div class="flex items-center justify-between gap-3 p-3.5 r-panel bg-[var(--utopik-carbon-black)] border border-[var(--border-subtle)]">
             <div class="flex items-center gap-2 text-xs">
-              <lucide-icon name="video" class="h-4 w-4 text-[var(--text-muted)]"></lucide-icon>
+              <lucide-icon name="video" class="h-4 w-4 text-[var(--utopik-sandy-brown)]"></lucide-icon>
               <span class="text-[var(--foreground)] font-medium">Clase remota en vivo programada por Zoom</span>
             </div>
             <a [href]="detail().zoomLink!" target="_blank" rel="noopener noreferrer"

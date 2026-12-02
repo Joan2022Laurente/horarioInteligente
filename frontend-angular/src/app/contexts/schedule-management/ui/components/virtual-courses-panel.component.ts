@@ -9,7 +9,7 @@ export interface VirtualCourseVm {
   readonly classLink: string | null;
 }
 
-/** Dumb:_panel de asignaturas virtuales 24/7 del catálogo real. */
+/** Dumb: panel de asignaturas virtuales 24/7 del catálogo real. */
 @Component({
   selector: 'app-virtual-courses-panel',
   standalone: true,
@@ -18,9 +18,12 @@ export interface VirtualCourseVm {
   template: `
     @if (courses().length > 0) {
       <div class="pt-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold tracking-[-0.03em] text-[var(--text-muted)] uppercase">Asignaturas Virtuales 24/7</h3>
-          <span class="text-xs font-medium text-[var(--text-muted)]">
+        <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
+          <h3 class="studio-section-label">
+            <span class="studio-dot studio-dot-platinum"></span>
+            <span>Asignaturas Virtuales 24/7</span>
+          </h3>
+          <span class="studio-meta">
             {{ courses().length }} {{ courses().length === 1 ? 'curso' : 'cursos' }}
           </span>
         </div>
@@ -40,7 +43,7 @@ export interface VirtualCourseVm {
                   <span class="truncate">Sin horario fijo</span>
                 </div>
                 @if (course.sectionCode) {
-                  <span class="text-[10px] text-[var(--text-muted)] shrink-0 font-medium">Sec. {{ course.sectionCode }}</span>
+                  <span class="text-[10px] font-mono text-[var(--text-muted)] shrink-0 font-medium">Sec. {{ course.sectionCode }}</span>
                 }
               </div>
             </div>
