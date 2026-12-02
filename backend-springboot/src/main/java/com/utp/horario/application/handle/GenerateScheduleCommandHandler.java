@@ -1,6 +1,7 @@
 package com.utp.horario.application.handle;
 
 import com.utp.horario.application.command.GenerateScheduleCommand;
+import com.utp.horario.application.service.TelemetryService;
 import com.utp.horario.domain.model.exceptions.AuthenticationException;
 import com.utp.horario.domain.model.exceptions.ScheduleUnavailableException;
 import com.utp.horario.domain.model.exceptions.UpstreamServiceException;
@@ -25,6 +26,9 @@ public class GenerateScheduleCommandHandler {
 
     private final IScheduleRepository repository;
     private final IUtpPortalGateway utpPortalGateway;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TelemetryService telemetryService;
 
     public ScheduleInterval handle(GenerateScheduleCommand command) {
         return syncScheduleFromUtp(command.getStudentId(), command.getToken(), command.getPeriod());
@@ -61,6 +65,7 @@ public class GenerateScheduleCommandHandler {
                 if (interval != null && isNonEmpty(interval)) {
                     ScheduleInterval saved = repository.save(studentId, interval);
                     ScheduleInterval out = (saved != null) ? saved : interval;
+                    recordScheduleTelemetry(studentId, "getStudentSchedule", out);
                     Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
                             ? Freshness.FRESH : Freshness.STALE;
                     return out.withProvenance(DataSource.GATEWAY, f);
@@ -111,6 +116,7 @@ public class GenerateScheduleCommandHandler {
         }
         ScheduleInterval saved = repository.save(studentId, interval);
         ScheduleInterval out = (saved != null) ? saved : interval;
+        recordScheduleTelemetry(studentId, "syncScheduleFromUtp", out);
         Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
                 ? Freshness.FRESH : Freshness.STALE;
         return out.withProvenance(DataSource.GATEWAY, f);
@@ -168,6 +174,7 @@ public class GenerateScheduleCommandHandler {
         if (interval != null && isNonEmpty(interval)) {
             ScheduleInterval saved = repository.save(studentId, interval);
             ScheduleInterval out = (saved != null) ? saved : interval;
+            recordScheduleTelemetry(studentId, "bootstrap", out);
             Freshness f = (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE)
                     ? Freshness.FRESH : Freshness.STALE;
             return out.withProvenance(DataSource.GATEWAY, f);
@@ -186,6 +193,24 @@ public class GenerateScheduleCommandHandler {
 
         throw new ScheduleUnavailableException(
                 "Horario no disponible para '" + period + "': la pasarela oficial no respondió. Reintenta en unos segundos.");
+    }
+
+    private void recordScheduleTelemetry(String studentId, String origin, ScheduleInterval saved) {
+        if (telemetryService == null || saved == null) return;
+        boolean partial = saved.getEnrichmentStatus() != EnrichmentStatus.COMPLETE;
+        int coursesCount = saved.getCourses() != null ? saved.getCourses().size() : 0;
+        int classesCount = saved.getClasses() != null ? saved.getClasses().size() : 0;
+        telemetryService.recordAsync(
+                studentId,
+                "SCHEDULE_SYNC",
+                partial ? "WARN" : "INFO",
+                200,
+                null,
+                "/api/v1/schedule#" + origin,
+                "Horario persistido (" + saved.getEnrichmentStatus() + "): courses=" + coursesCount + ", classes=" + classesCount,
+                saved.getPeriodName(),
+                null
+        );
     }
 
     private boolean isNonEmpty(ScheduleInterval interval) {

@@ -11,7 +11,10 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -24,7 +27,29 @@ import java.util.concurrent.CompletableFuture;
 public class TelemetryService {
 
     private static final ZoneId LIMA_ZONE = ZoneId.of("America/Lima");
+    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final int MAX_STACK_LENGTH = 2000;
+
+    public record TelemetryIssueItem(
+            Long id,
+            String timestamp,
+            String studentCode,
+            String flow,
+            String severity,
+            Integer httpStatus,
+            String exceptionType,
+            String endpoint,
+            String message,
+            Long durationMs
+    ) {}
+
+    public record TelemetrySummary(
+            int windowHours,
+            String generatedAt,
+            int totalEvents,
+            Map<String, Long> countsByFlowAndSeverity,
+            List<TelemetryIssueItem> recentIssues
+    ) {}
 
     private final TelemetryEventJpaRepository repository;
 
@@ -97,6 +122,37 @@ public class TelemetryService {
             return repository.findByStudentCodeOrderByCreatedAtDesc(studentCode.trim().toUpperCase(), page);
         }
         return repository.findByOrderByCreatedAtDesc(page);
+    }
+
+    public TelemetrySummary summarizeRecent(int hours) {
+        int safeHours = Math.max(1, Math.min(hours, 168));
+        LocalDateTime now = LocalDateTime.now(LIMA_ZONE);
+        List<TelemetryEventEntity> events = repository.findByCreatedAtAfterOrderByCreatedAtDesc(now.minusHours(safeHours));
+
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (TelemetryEventEntity ev : events) {
+            String key = ev.getFlow() + ":" + ev.getSeverity();
+            counts.merge(key, 1L, Long::sum);
+        }
+
+        List<TelemetryIssueItem> issues = events.stream()
+                .filter(ev -> "ERROR".equalsIgnoreCase(ev.getSeverity()) || "WARN".equalsIgnoreCase(ev.getSeverity()))
+                .limit(25)
+                .map(ev -> new TelemetryIssueItem(
+                        ev.getId(),
+                        ev.getCreatedAt() != null ? ev.getCreatedAt().format(TS_FMT) : null,
+                        ev.getStudentCode(),
+                        ev.getFlow(),
+                        ev.getSeverity(),
+                        ev.getHttpStatus(),
+                        ev.getExceptionType(),
+                        ev.getEndpoint(),
+                        ev.getMessage(),
+                        ev.getDurationMs()
+                ))
+                .toList();
+
+        return new TelemetrySummary(safeHours, now.format(TS_FMT), events.size(), counts, issues);
     }
 
     public static String resolveFlowFromUri(String uri) {

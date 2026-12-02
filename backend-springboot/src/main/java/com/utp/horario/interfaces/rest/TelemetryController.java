@@ -68,4 +68,14 @@ public class TelemetryController {
         return ResponseEntity.ok(ApiResponse.ok(
                 telemetryService.listRecent(flow, filterStudent, limit)));
     }
+
+    @Operation(summary = "Resumen agrupado de incidencias recientes con fecha/hora Lima (solo ADMIN)")
+    @GetMapping({"/admin/telemetry/summary", "/api/v1/admin/telemetry/summary"})
+    public ResponseEntity<ApiResponse<TelemetryService.TelemetrySummary>> getSummary(
+            @CurrentStudent String studentCode,
+            @RequestParam(defaultValue = "24") int hours) {
+        adminAccessService.requireAdmin(studentCode);
+        return ResponseEntity.ok(ApiResponse.ok(
+                telemetryService.summarizeRecent(hours)));
+    }
 }

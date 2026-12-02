@@ -7,6 +7,7 @@ import com.utp.horario.domain.model.exceptions.ScheduleUnavailableException;
 import com.utp.horario.domain.model.exceptions.StudentNotFoundException;
 import com.utp.horario.domain.model.exceptions.UpstreamServiceException;
 import com.utp.horario.domain.model.exceptions.SyllabusUnavailableException;
+import com.utp.horario.infrastructure.security.SecurityIdentityResolver;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,10 +30,26 @@ public class GlobalExceptionHandler {
     @Autowired(required = false)
     private TelemetryService telemetryService;
 
+    @Autowired(required = false)
+    private SecurityIdentityResolver identityResolver;
+
     private void record(HttpServletRequest request, int status, Throwable e) {
         if (telemetryService == null) return;
         String uri = request != null ? request.getRequestURI() : null;
+        if (uri != null && uri.endsWith("/auth/login") && status == HttpStatus.UNAUTHORIZED.value()) {
+            return;
+        }
         String studentCode = request != null ? request.getHeader("x-user-id") : null;
+        if ((studentCode == null || studentCode.isBlank()) && request != null && identityResolver != null) {
+            try {
+                String authHeader = request.getHeader("Authorization");
+                if (authHeader != null && !authHeader.isBlank()) {
+                    studentCode = identityResolver.resolveStudentCode(authHeader, null, null);
+                }
+            } catch (Exception ignored) {
+                // Token expirado o inválido: intentar decodificar payload sin validar firma solo para diagnóstico? Mejor dejar null si inválido.
+            }
+        }
         telemetryService.recordExceptionAsync(
                 studentCode,
                 TelemetryService.resolveFlowFromUri(uri),
