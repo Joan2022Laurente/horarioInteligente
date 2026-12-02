@@ -13,7 +13,7 @@ export type { LoginStep, StepItem };
   standalone: true,
   imports: [CommonModule, FormsModule, LucideAngularModule, LandingLoginStepperComponent],
   template: `
-    <div class="w-full max-w-md mx-auto relative select-none">
+    <div class="w-full max-w-md mx-auto relative select-none bg-[var(--surface-card)] border border-[var(--border-subtle)] r-card p-6 sm:p-8">
       <div class="relative z-10 text-center mb-8">
         <h3 class="text-4xl sm:text-5xl font-black text-[var(--utopik-platinum)] tracking-tight lowercase">
           utopik<span class="text-[var(--utopik-green-yellow)]">.</span>
@@ -26,7 +26,7 @@ export type { LoginStep, StepItem };
       @if (!isBootstrapping) {
         <form (ngSubmit)="handleLogin()" class="relative z-10 space-y-4">
           @if (errorMessage) {
-            <div class="p-3.5 r-control-lg bg-red-500/10 text-red-400 text-xs font-semibold flex items-start gap-2.5">
+            <div class="p-3.5 r-panel bg-red-500/10 border border-red-500/25 text-red-400 text-xs font-semibold flex items-start gap-2.5">
               <lucide-icon name="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></lucide-icon>
               <span>{{ errorMessage }}</span>
             </div>
@@ -43,7 +43,7 @@ export type { LoginStep, StepItem };
               placeholder="Ej. U23307609"
               required
               autocomplete="username"
-              class="w-full px-4 py-3.5 r-control-lg bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--utopik-green-yellow)] transition font-sans font-medium uppercase border-none"
+              class="w-full px-4 py-3.5 r-control-lg bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--utopik-green-yellow)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none transition font-mono font-medium uppercase"
             />
           </div>
 
@@ -59,7 +59,7 @@ export type { LoginStep, StepItem };
                 placeholder="Tu contraseña del portal"
                 required
                 autocomplete="current-password"
-                class="w-full px-4 py-3.5 r-control-lg bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--utopik-green-yellow)] transition pr-11 border-none"
+                class="w-full px-4 py-3.5 r-control-lg bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--utopik-green-yellow)] text-[var(--utopik-platinum)] placeholder-neutral-600 text-sm focus:outline-none transition pr-14"
               />
               <button
                 type="button"
@@ -74,7 +74,7 @@ export type { LoginStep, StepItem };
           <button
             type="submit"
             [disabled]="isLoading || !username || !password"
-            class="w-full py-4 px-6 r-control-lg bg-[var(--utopik-green-yellow)] hover:bg-[#aee642] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--utopik-onyx)] font-black text-sm uppercase tracking-wider shadow-sm transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 border-none mt-4"
+            class="w-full py-4 px-6 r-control-lg bg-[var(--utopik-green-yellow)] hover:bg-[var(--accent-lime-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--utopik-onyx)] font-black text-sm uppercase tracking-wider transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 border-none mt-4"
           >
             @if (isLoading) {
               <lucide-icon name="loader-2" class="animate-spin h-4 w-4 text-[var(--utopik-onyx)]"></lucide-icon>
@@ -93,7 +93,7 @@ export type { LoginStep, StepItem };
         ></app-landing-login-stepper>
       }
 
-      <div class="relative z-10 mt-8 flex items-center justify-between text-xs text-neutral-400 font-semibold border-none">
+      <div class="relative z-10 mt-8 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-neutral-400 font-semibold">
         <button
           type="button"
           (click)="openPrivacy.emit()"
@@ -101,7 +101,7 @@ export type { LoginStep, StepItem };
         >
           Políticas & Privacidad
         </button>
-        <span class="font-sans font-medium text-[11px] text-neutral-500 font-bold">utopik</span>
+        <span class="font-mono font-bold text-[11px] text-neutral-500">utopik</span>
       </div>
     </div>
   `

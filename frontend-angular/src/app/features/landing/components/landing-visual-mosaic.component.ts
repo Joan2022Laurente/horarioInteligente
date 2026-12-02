@@ -17,18 +17,18 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
     <div class="relative w-full max-w-xl h-full flex flex-col justify-center items-center pt-20 pb-8 px-4 sm:px-6 select-none">
       <div class="w-full grid grid-cols-1 grid-rows-1 items-center justify-items-center">
 
-        <!-- SECTOR 0: HERO — MOSAICO ARTÍSTICO ASIMÉTRICO -->
+        <!-- SECTOR 0: HERO — MOSAICO DE ESTUDIO -->
         <div 
           class="col-start-1 row-start-1 w-full transition-opacity duration-300 ease-out"
           [ngClass]="active === 0 ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'"
         >
           <div class="w-full grid grid-cols-12 gap-3.5">
-            <div class="col-span-7 r-card bg-[var(--utopik-green-yellow)] text-[var(--utopik-onyx)] p-5 flex flex-col justify-between shadow-xl min-h-[160px] transform hover:scale-[1.02] transition-transform">
+            <div class="col-span-7 r-card bg-[var(--utopik-green-yellow)] text-[var(--utopik-onyx)] p-5 flex flex-col justify-between min-h-[160px] border border-black/10 transition-transform">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-black uppercase tracking-widest bg-[var(--utopik-onyx)] text-[var(--utopik-green-yellow)] px-2.5 py-1 rounded-full">
+                <span class="text-[10px] font-black uppercase tracking-widest bg-[var(--utopik-onyx)] text-[var(--utopik-green-yellow)] px-2.5 py-1 r-control-xs">
                   {{ currentYear }} · Periodo Oficial
                 </span>
-                <span class="text-xs font-sans font-bold">UTP OS</span>
+                <span class="text-xs font-mono font-bold">UTP OS</span>
               </div>
               <div>
                 <div class="text-3xl font-black tracking-tighter leading-none">153</div>
@@ -39,13 +39,13 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
               </div>
             </div>
 
-            <div class="col-span-5 r-card bg-[var(--utopik-carbon-black)] text-[var(--utopik-platinum)] p-5 flex flex-col justify-between shadow-xl min-h-[160px] border border-black/10 transform hover:scale-[1.02] transition-transform">
+            <div class="col-span-5 r-card bg-[var(--utopik-carbon-black)] text-[var(--utopik-platinum)] p-5 flex flex-col justify-between min-h-[160px] border border-black/15 transition-transform">
               <div class="flex items-center justify-between">
                 <span class="text-[9px] font-black uppercase tracking-widest text-neutral-400">En Vivo</span>
-                <span class="w-2 h-2 circle bg-[var(--utopik-green-yellow)] animate-ping"></span>
+                <span class="w-2 h-2 circle bg-[var(--utopik-green-yellow)]"></span>
               </div>
               <div class="my-2">
-                <div class="text-3xl font-black font-sans tracking-tight text-[var(--utopik-platinum)]">{{ currentTime }}</div>
+                <div class="text-3xl font-black font-mono tracking-tight text-[var(--utopik-platinum)]">{{ currentTime }}</div>
                 <div class="text-[10px] text-neutral-400 font-medium">Campus Central</div>
               </div>
               <div class="text-[9px] font-bold uppercase tracking-wider text-[var(--utopik-green-yellow)]">
@@ -53,9 +53,9 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
               </div>
             </div>
 
-            <div class="col-span-5 r-card bg-[var(--utopik-sandy-brown)] text-[var(--utopik-onyx)] p-5 flex flex-col justify-between shadow-xl min-h-[160px] transform hover:scale-[1.02] transition-transform">
+            <div class="col-span-5 r-card bg-[var(--utopik-sandy-brown)] text-[var(--utopik-onyx)] p-5 flex flex-col justify-between min-h-[160px] border border-black/10 transition-transform">
               <div class="flex items-center justify-between">
-                <span class="text-[9px] font-black uppercase tracking-widest bg-[var(--utopik-onyx)] text-[var(--utopik-sandy-brown)] px-2 py-0.5 rounded-full">
+                <span class="text-[9px] font-black uppercase tracking-widest bg-[var(--utopik-onyx)] text-[var(--utopik-sandy-brown)] px-2 py-0.5 r-control-xs">
                   Radar
                 </span>
                 <div class="flex -space-x-1.5">
@@ -73,16 +73,16 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
               </div>
             </div>
 
-            <div class="col-span-7 r-card bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] p-5 flex flex-col justify-between shadow-xl min-h-[160px] border border-white/5 transform hover:scale-[1.02] transition-transform">
+            <div class="col-span-7 r-card bg-[var(--utopik-onyx)] text-[var(--utopik-platinum)] p-5 flex flex-col justify-between min-h-[160px] border border-white/10 transition-transform">
               <div class="flex items-center justify-between">
                 <span class="text-[9px] font-black uppercase tracking-widest text-[var(--utopik-green-yellow)]">Market & AI</span>
-                <span class="px-2 py-0.5 rounded-full bg-lime-400/20 text-[var(--utopik-green-yellow)] text-[9px] font-black">
+                <span class="px-2 py-0.5 r-control-xs bg-lime-400/20 text-[var(--utopik-green-yellow)] text-[9px] font-black">
                   Comunidad
                 </span>
               </div>
               <div class="my-2">
                 <div class="text-sm font-bold text-[var(--utopik-platinum)]">Calculadora TI-Nspire CX</div>
-                <div class="text-xs text-[var(--utopik-green-yellow)] font-sans font-black mt-0.5">S/ 450.00 · Entrega en Aula</div>
+                <div class="text-xs text-[var(--utopik-green-yellow)] font-mono font-black mt-0.5">S/ 450.00 · Entrega en Aula</div>
               </div>
               <div class="flex items-center justify-between text-[10px] text-neutral-400 font-medium">
                 <span>Entre Estudiantes</span>
@@ -92,7 +92,6 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
           </div>
         </div>
 
-        <!-- SECTOR 1: CLASES & HORARIO -->
         <div 
           class="col-start-1 row-start-1 w-full transition-opacity duration-300 ease-out"
           [ngClass]="active === 1 ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'"
@@ -100,7 +99,6 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
           <app-landing-mosaic-schedule />
         </div>
 
-        <!-- SECTOR 2: CAMPUS & NETWORKING -->
         <div 
           class="col-start-1 row-start-1 w-full transition-opacity duration-300 ease-out"
           [ngClass]="active === 2 ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'"
@@ -108,7 +106,6 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
           <app-landing-mosaic-community [sector]="2" />
         </div>
 
-        <!-- SECTOR 3: MARKETPLACE -->
         <div 
           class="col-start-1 row-start-1 w-full transition-opacity duration-300 ease-out"
           [ngClass]="active === 3 ? 'opacity-100 pointer-events-auto z-10' : 'opacity-0 pointer-events-none z-0'"

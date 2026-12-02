@@ -19,7 +19,7 @@ export interface StepItem {
     <div class="relative z-10 space-y-4 py-2 select-none">
       <div class="space-y-2.5">
         @for (step of steps; track step.id) {
-          <div class="p-3.5 r-control-lg bg-[var(--utopik-onyx)] border-none transition-all shadow-md shadow-black/30">
+          <div class="p-3.5 r-panel bg-[var(--surface-input)] border border-[var(--border-subtle)] transition-colors">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
                 @if (step.status === 'completed') {
@@ -61,7 +61,7 @@ export interface StepItem {
         <button
           type="button"
           (click)="retry.emit()"
-          class="w-full py-3 px-4 r-control-lg bg-[var(--utopik-onyx)] hover:bg-neutral-800 text-[var(--utopik-platinum)] font-bold text-xs uppercase tracking-wider border-none transition cursor-pointer mt-3"
+          class="w-full py-3 px-4 r-control-lg bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--utopik-platinum)] font-bold text-xs uppercase tracking-wider border border-[var(--border-subtle)] transition cursor-pointer mt-3"
         >
           Reintentar acceso
         </button>
