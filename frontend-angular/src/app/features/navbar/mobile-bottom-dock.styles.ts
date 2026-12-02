@@ -17,12 +17,9 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
     left: 0;
     right: 0;
     z-index: 45;
-    background: rgba(10, 10, 12, 0.94);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    background: var(--utopik-onyx);
     border-top: 1px solid var(--border-subtle);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    padding: 0 6px max(8px, env(safe-area-inset-bottom, 8px));
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
     -webkit-tap-highlight-color: transparent;
@@ -35,37 +32,12 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
     width: 100%;
   }
 
-  /* Indicador deslizante de precisión de 2px en el borde superior */
-  .dock-active-rail {
-    position: absolute;
-    top: -1px;
-    left: 0;
-    width: 20%;
-    height: 2px;
-    background: var(--utopik-platinum);
-    pointer-events: none;
-    z-index: 3;
-    transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 180ms ease,
-      opacity 180ms ease;
-    will-change: transform;
-  }
-
-  .dock-active-rail.is-campus-open {
-    background: var(--accent-lime);
-  }
-
-  .dock-active-rail.is-hidden {
-    opacity: 0;
-  }
-
   .dock-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
-    gap: 2px;
-    padding-top: 4px;
+    gap: 0;
+    padding-top: 0;
   }
 
   .dock-item {
@@ -130,53 +102,37 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
     text-overflow: ellipsis;
   }
 
-  /* Estado activo invertido Platinum (coherente con el segmented navbar de escritorio) */
+  /* Estado activo sobrio y minimalista */
   .dock-item.active {
-    background: var(--utopik-platinum);
-    color: var(--utopik-onyx);
+    background: #17181d;
+    color: var(--utopik-platinum);
   }
 
   .dock-item.active .dock-icon {
-    color: var(--utopik-onyx);
-    transform: translateY(-0.5px);
+    color: var(--utopik-platinum);
   }
 
   .dock-item.active .dock-label {
-    color: var(--utopik-onyx);
+    color: var(--utopik-platinum);
     font-weight: 800;
   }
 
-  .dock-live-dot {
-    position: absolute;
-    top: 0;
-    right: -3px;
-    width: 5px;
-    height: 5px;
-    border-radius: var(--r-circle);
-    background: var(--accent-lime);
-  }
-
-  .dock-item.active .dock-live-dot {
-    background: var(--utopik-onyx);
-  }
-
   /* ===================================================================== */
-  /* 2. CENTER HERO AI TRIGGER (CARBON BLACK + LIME HAIRLINE)              */
+  /* 2. CENTER HERO AI TRIGGER (MINIMALISTA Y SOBRIO)                      */
   /* ===================================================================== */
   .dock-ai-trigger {
-    background: var(--utopik-carbon-black);
-    color: var(--accent-lime);
-    box-shadow: inset 0 2px 0 var(--accent-lime);
+    background: transparent;
+    color: var(--utopik-platinum);
   }
 
   .dock-ai-trigger .dock-label {
-    color: var(--accent-lime);
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    color: var(--utopik-platinum);
+    font-weight: 700;
+    letter-spacing: 0.05em;
   }
 
   .dock-ai-trigger:active {
-    background: #23271c;
+    background: #17181d;
   }
 
   /* Estado Campus abierto */

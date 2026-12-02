@@ -91,7 +91,6 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
         @case ('hero') {
           <div class="stage-topbar">
             <span class="stage-kicker">
-              <span class="stage-kicker-dot" aria-hidden="true"></span>
               <span>Hoy</span>
             </span>
             <span class="stage-meta">{{ currentTime() }}</span>
@@ -100,9 +99,8 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
           <div class="stage-stack">
             <div class="stage-card today-hero">
               <div class="flex items-center justify-between gap-2 min-w-0">
-                <span class="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[var(--utopik-platinum)]">
-                  <span class="w-1.5 h-1.5 circle bg-[var(--utopik-green-yellow)] shrink-0" aria-hidden="true"></span>
-                  <span>Próxima clase</span>
+                <span class="text-[10.5px] font-bold text-[var(--utopik-platinum)]">
+                  Próxima clase
                 </span>
                 <span class="px-2 py-0.5 bg-[var(--utopik-green-yellow)] text-[var(--utopik-onyx)] text-[9.5px] font-extrabold uppercase shrink-0">
                   Presencial
@@ -156,7 +154,6 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
         @case ('schedule') {
           <div class="stage-topbar">
             <span class="stage-kicker">
-              <span class="stage-kicker-dot" aria-hidden="true"></span>
               <span>Horario semanal</span>
             </span>
             <span class="stage-meta">Semana actual</span>
@@ -183,27 +180,23 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
                 <div class="week-col-head" [class.is-today]="col.dayIndex === selectedDay()">
                   <span>{{ col.shortDay }}</span>
                   @if (col.dayIndex === selectedDay()) {
-                    <span class="px-1 py-0.5 bg-[var(--utopik-carbon-black)] text-[var(--utopik-green-yellow)] text-[8.5px] font-extrabold uppercase">
-                      Hoy
-                    </span>
+                    <span class="week-today-pill">Hoy</span>
                   }
                 </div>
                 @for (block of col.blocks; track block.title) {
                   <div class="week-block" [class.is-highlight]="block.highlight">
                     <span
-                      class="text-[8.5px] font-bold uppercase tracking-wide truncate"
-                      [ngClass]="{
-                        'text-[var(--utopik-green-yellow)]': block.modality === 'Presencial',
-                        'text-[var(--utopik-sandy-brown)]': block.modality === 'En vivo',
-                        'text-[#a6a7ad]': block.modality === '24/7'
-                      }"
+                      class="week-badge"
+                      [class.is-presencial]="block.modality === 'Presencial'"
+                      [class.is-live]="block.modality === 'En vivo'"
+                      [class.is-async]="block.modality === '24/7'"
                     >
                       {{ block.modality }}
                     </span>
-                    <span class="text-[11px] font-bold text-[var(--utopik-platinum)] leading-tight truncate">
+                    <span class="week-title">
                       {{ block.title }}
                     </span>
-                    <span class="text-[9.5px] text-[#a6a7ad] tabular-nums truncate">
+                    <span class="week-time">
                       {{ block.time }}
                     </span>
                   </div>
@@ -216,7 +209,6 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
         @case ('networking') {
           <div class="stage-topbar">
             <span class="stage-kicker">
-              <span class="stage-kicker-dot" aria-hidden="true"></span>
               <span>Study Match</span>
             </span>
             <span class="stage-meta">Compatibilidad real</span>
@@ -278,7 +270,6 @@ const WEEK_PREVIEW_COLUMNS: readonly WeekColumnPreview[] = [
         @case ('marketplace') {
           <div class="stage-topbar">
             <span class="stage-kicker">
-              <span class="stage-kicker-dot" aria-hidden="true"></span>
               <span>Marketplace</span>
             </span>
             <span class="stage-meta">Entre estudiantes UTP</span>
@@ -356,8 +347,8 @@ export class LandingMobileStageComponent implements OnInit, OnDestroy {
   readonly currentTime = signal(this.formatNow());
 
   readonly visibleColumns = computed(() => {
-    const start = Math.min(this.selectedDay(), this.allColumns.length - 3);
-    return this.allColumns.slice(Math.max(0, start), Math.max(0, start) + 3);
+    const start = Math.min(this.selectedDay(), this.allColumns.length - 2);
+    return this.allColumns.slice(Math.max(0, start), Math.max(0, start) + 2);
   });
 
   private clockInterval?: ReturnType<typeof setInterval>;

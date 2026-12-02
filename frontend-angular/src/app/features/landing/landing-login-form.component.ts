@@ -213,16 +213,20 @@ export class LandingLoginFormComponent implements OnDestroy {
     this.currentStep = 'ready';
     this.updateStep('ready', { status: 'active', detail: 'Activando utopik...' });
 
-    this.scheduleService.getSchedule().subscribe();
-
-    this.readyTimer = setTimeout(() => {
+    const completeReady = () => {
       if (!this.isBootstrapping) return;
       this.updateStep('ready', { status: 'completed', detail: 'Todo listo. Bienvenido.' });
 
-      setTimeout(() => {
+      this.readyTimer = setTimeout(() => {
+        if (!this.isBootstrapping) return;
         this.authService.finalizeLogin();
-      }, 450);
-    }, 450);
+      }, 250);
+    };
+
+    this.scheduleService.syncSchedule().subscribe({
+      next: () => completeReady(),
+      error: () => completeReady(),
+    });
   }
 
   resetLoginState(): void {

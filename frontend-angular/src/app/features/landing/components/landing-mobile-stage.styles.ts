@@ -21,9 +21,9 @@ export const LANDING_MOBILE_STAGE_STYLES = `
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    background: var(--utopik-platinum);
-    color: var(--utopik-onyx);
-    padding: 12px;
+    background: transparent;
+    color: var(--utopik-platinum);
+    padding: 0;
     border-radius: 0px;
     overflow: hidden;
     select: none;
@@ -37,35 +37,26 @@ export const LANDING_MOBILE_STAGE_STYLES = `
     justify-content: space-between;
     gap: 8px;
     min-width: 0;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid rgba(10, 10, 12, 0.12);
+    padding-bottom: 9px;
+    margin-bottom: 11px;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   }
 
   .stage-kicker {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-width: 0;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--utopik-onyx);
-  }
-
-  .stage-kicker-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--utopik-onyx);
-    flex-shrink: 0;
+    color: var(--utopik-platinum);
   }
 
   .stage-meta {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
-    color: #42434a;
+    color: #90929a;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     flex-shrink: 0;
@@ -108,7 +99,8 @@ export const LANDING_MOBILE_STAGE_STYLES = `
   .today-hero {
     background: var(--utopik-carbon-black);
     color: var(--utopik-platinum);
-    padding: 13px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -143,9 +135,10 @@ export const LANDING_MOBILE_STAGE_STYLES = `
   }
 
   .today-next-row {
-    background: var(--utopik-onyx);
+    background: #141519;
     color: var(--utopik-platinum);
-    padding: 10px 12px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    padding: 11px 13px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -159,17 +152,18 @@ export const LANDING_MOBILE_STAGE_STYLES = `
   .day-strip {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    background: rgba(10, 10, 12, 0.08);
-    margin-bottom: 8px;
+    background: #141519;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    margin-bottom: 10px;
   }
 
   .day-btn {
-    padding: 7px 0;
+    padding: 8px 0;
     border: none;
     border-radius: 0px;
     background: transparent;
-    color: #323339;
-    font-size: 10.5px;
+    color: #90929a;
+    font-size: 11px;
     font-weight: 800;
     cursor: pointer;
     touch-action: manipulation;
@@ -177,14 +171,14 @@ export const LANDING_MOBILE_STAGE_STYLES = `
   }
 
   .day-btn.active {
-    background: var(--utopik-onyx);
-    color: var(--utopik-green-yellow);
+    background: var(--utopik-green-yellow);
+    color: var(--utopik-onyx);
   }
 
   .week-mini-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
     min-width: 0;
   }
@@ -193,47 +187,105 @@ export const LANDING_MOBILE_STAGE_STYLES = `
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
 
   .week-col-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid rgba(10, 10, 12, 0.14);
-    font-size: 10px;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    font-size: 11.5px;
     font-weight: 800;
-    color: #42434a;
+    color: #90929a;
   }
 
   .week-col-head.is-today {
+    color: var(--utopik-platinum);
+  }
+
+  .week-today-pill {
+    padding: 2px 6px;
+    background: var(--utopik-green-yellow);
     color: var(--utopik-onyx);
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
   }
 
   .week-block {
-    padding: 8px;
-    background: var(--utopik-onyx);
+    padding: 10px;
+    background: #141519;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
     color: var(--utopik-platinum);
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
   }
 
   .week-block.is-highlight {
     background: var(--utopik-carbon-black);
+    border-color: rgba(187, 244, 81, 0.25);
     box-shadow: inset 0 2px 0 var(--utopik-green-yellow);
+  }
+
+  .week-badge {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 2px 6px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .week-badge.is-presencial {
+    background: #1e2019;
+    color: var(--utopik-green-yellow);
+  }
+
+  .week-badge.is-live {
+    background: rgba(238, 150, 75, 0.14);
+    color: var(--utopik-sandy-brown);
+  }
+
+  .week-badge.is-async {
+    background: #1f2026;
+    color: #b8b9bf;
+  }
+
+  .week-title {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--utopik-platinum);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .week-time {
+    font-size: 11px;
+    font-weight: 600;
+    color: #a6a7ad;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   /* ===================================================================== */
   /* SECTOR 2: STUDY MATCH (PREVIEW FIEL A SWIPE-DECK)                     */
   /* ===================================================================== */
   .match-card {
-    background: var(--utopik-onyx);
+    background: #141519;
     color: var(--utopik-platinum);
-    padding: 13px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -266,11 +318,13 @@ export const LANDING_MOBILE_STAGE_STYLES = `
   .market-row-carbon {
     background: var(--utopik-carbon-black);
     color: var(--utopik-platinum);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   }
 
   .market-row-onyx {
-    background: var(--utopik-onyx);
+    background: #141519;
     color: var(--utopik-platinum);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   }
 
   .market-row-sandy {

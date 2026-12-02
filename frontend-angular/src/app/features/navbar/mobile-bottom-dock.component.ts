@@ -94,14 +94,6 @@ import {
 
     <nav class="mobile-bottom-dock" aria-label="Navegación móvil">
       <div class="dock-rail-frame">
-        <div
-          class="dock-active-rail"
-          aria-hidden="true"
-          [class.is-hidden]="activeSlotIndex() < 0"
-          [class.is-campus-open]="isCampusOpen()"
-          [style.transform]="'translateX(' + activeSlotIndex() * 100 + '%)'"
-        ></div>
-
         <div class="dock-grid">
           <!-- Slots 1 y 2: Hoy & Horario -->
           @for (tab of leftTabs; track tab.id) {
@@ -114,9 +106,6 @@ import {
             >
               <span class="dock-icon-wrap" aria-hidden="true">
                 <lucide-icon [name]="tab.icon" class="dock-icon"></lucide-icon>
-                @if (tab.dot) {
-                  <span class="dock-live-dot"></span>
-                }
               </span>
               <span class="dock-label">{{ tab.mobileLabel }}</span>
             </button>

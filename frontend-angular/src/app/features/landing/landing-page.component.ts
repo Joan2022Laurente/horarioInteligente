@@ -21,14 +21,13 @@ import { LandingLoginFormComponent } from './landing-login-form.component';
       <!-- BLOQUE SCROLLYTELLING: 2 COLUMNAS (IZQUIERDA SCROLLABLE + DERECHA STICKY) -->
       <div class="relative w-full flex flex-col lg:flex-row">
 
-        <!-- Header sticky en móvil con riel de progreso GPU (2px) y absoluto en desktop -->
-        <header class="sticky top-0 lg:absolute lg:top-0 lg:left-0 w-full lg:w-1/2 px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between z-30 bg-[var(--utopik-onyx)]/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-[var(--border-subtle)] lg:border-b-0">
+        <!-- Header sólido oscuro en móvil con riel de progreso GPU (2px) y transparente en desktop -->
+        <header class="sticky top-0 lg:absolute lg:top-0 lg:left-0 w-full lg:w-1/2 px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between z-30 bg-[var(--utopik-onyx)] lg:bg-transparent border-b border-[var(--border-subtle)] lg:border-b-0">
           <button
             type="button"
             (click)="scrollToTop()"
-            class="cursor-pointer bg-transparent border-none p-0 inline-flex items-center gap-2 text-left"
+            class="cursor-pointer bg-transparent border-none p-0 inline-flex items-center text-left"
           >
-            <span class="w-2 h-2 circle bg-[var(--utopik-green-yellow)] shrink-0"></span>
             <span class="text-2xl sm:text-3xl font-black tracking-tight lowercase text-[var(--utopik-platinum)]">
               utopik<span class="text-[var(--utopik-green-yellow)]">.</span>
             </span>
@@ -162,7 +161,9 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
 
   private sectors: HTMLElement[] = [];
   private isWheelLocked = false;
+  private isProgrammaticScroll = false;
   private wheelUnlockTimer?: ReturnType<typeof setTimeout>;
+  private programmaticScrollTimer?: ReturnType<typeof setTimeout>;
   private rafId?: number;
   private wheelListener?: (e: WheelEvent) => void;
   private scrollListener?: () => void;
@@ -217,7 +218,10 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
     };
 
     window.addEventListener('keydown', this.keydownListener);
-    this.syncScrollState();
+    this.rafId = requestAnimationFrame(() => {
+      this.rafId = undefined;
+      this.syncScrollState();
+    });
   }
 
   ngOnDestroy(): void {
@@ -226,7 +230,16 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
     if (this.scrollListener) window.removeEventListener('scroll', this.scrollListener);
     if (this.keydownListener) window.removeEventListener('keydown', this.keydownListener);
     if (this.wheelUnlockTimer) clearTimeout(this.wheelUnlockTimer);
+    if (this.programmaticScrollTimer) clearTimeout(this.programmaticScrollTimer);
     if (this.rafId) cancelAnimationFrame(this.rafId);
+  }
+
+  private lockProgrammaticScroll(durationMs = 700): void {
+    this.isProgrammaticScroll = true;
+    if (this.programmaticScrollTimer) clearTimeout(this.programmaticScrollTimer);
+    this.programmaticScrollTimer = setTimeout(() => {
+      this.isProgrammaticScroll = false;
+    }, durationMs);
   }
 
   private syncScrollState(): void {
@@ -234,7 +247,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
     const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
     this.scrollProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
 
-    if (!this.sectors.length) return;
+    if (this.isProgrammaticScroll || !this.sectors.length) return;
     const midY = window.innerHeight * 0.45;
     let closestIdx = this.activeSector;
     let minDistance = Number.POSITIVE_INFINITY;
@@ -249,11 +262,14 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
       }
     });
 
-    this.activeSector = closestIdx;
+    if (closestIdx !== this.activeSector) {
+      this.activeSector = closestIdx;
+    }
   }
 
   goToSector(index: number): void {
     const clamped = Math.max(0, Math.min(this.sectors.length - 1, index));
+    this.lockProgrammaticScroll();
     this.activeSector = clamped;
     const target = this.sectors[clamped];
     if (target) {
@@ -262,12 +278,14 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   }
 
   scrollToTop(): void {
+    this.lockProgrammaticScroll();
     this.activeSector = 0;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   scrollToLogin(): void {
     if (this.loginSection?.nativeElement) {
+      this.lockProgrammaticScroll();
       this.activeSector = Math.max(0, this.sectors.length - 1);
       this.loginSection.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;

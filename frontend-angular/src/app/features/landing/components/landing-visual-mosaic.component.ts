@@ -31,10 +31,11 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
       position: relative;
       width: 100%;
       max-width: 34rem;
-      min-height: 440px;
+      min-height: 460px;
       display: flex;
       align-items: center;
       justify-content: center;
+      isolation: isolate;
     }
 
     .mosaic-layer {
@@ -44,11 +45,13 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
       align-items: center;
       justify-content: center;
       opacity: 0;
-      transform: translate3d(0, 14px, 0);
+      transform: translate3d(0, 12px, 0);
       pointer-events: none;
       animation: none !important;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       transition:
-        opacity 280ms var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1)),
+        opacity 300ms var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1)),
         transform 360ms var(--ease-editorial, cubic-bezier(0.22, 1, 0.36, 1));
       will-change: opacity, transform;
     }
@@ -62,7 +65,7 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
 
     .mosaic-layer.is-inactive {
       opacity: 0;
-      transform: translate3d(0, -10px, 0);
+      transform: translate3d(0, -8px, 0);
       pointer-events: none;
       z-index: 1;
     }
@@ -102,9 +105,8 @@ import { LandingMosaicCommunityComponent } from './landing-mosaic-community.comp
 
             <div class="p-5 rounded-none bg-[var(--utopik-carbon-black)] text-[var(--utopik-platinum)] space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-white/10">
-                <span class="inline-flex items-center gap-2 text-xs font-bold text-[var(--utopik-platinum)]">
-                  <span class="w-2 h-2 circle bg-[var(--utopik-green-yellow)]"></span>
-                  <span>Próxima clase</span>
+                <span class="text-xs font-bold text-[var(--utopik-platinum)]">
+                  Próxima clase
                 </span>
                 <span class="px-2.5 py-0.5 rounded-none bg-[var(--utopik-green-yellow)] text-[var(--utopik-onyx)] text-[10px] font-black uppercase">
                   Presencial

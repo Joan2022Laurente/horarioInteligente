@@ -28,8 +28,6 @@ import {
 
     @media (max-width: 1023px) {
       .utopik-mobile-sector {
-        min-height: calc(100dvh - 4rem);
-        scroll-snap-align: start;
         scroll-margin-top: 4rem;
       }
 
@@ -68,20 +66,12 @@ import {
       class="utopik-sector utopik-mobile-sector flex flex-col justify-center lg:h-screen lg:min-h-screen px-5 sm:px-10 lg:px-16"
       [class.is-in-view]="inView()"
       [ngClass]="isHero
-        ? 'py-6 sm:py-10 lg:py-24'
-        : 'py-8 sm:py-12 lg:py-24 border-t border-[var(--border-subtle)] lg:border-t-0'"
+        ? 'pt-8 pb-12 sm:py-16 lg:py-24'
+        : 'py-12 sm:py-16 lg:py-24 border-t border-[var(--border-subtle)] lg:border-t-0'"
     >
-      <div class="max-w-xl space-y-3 sm:space-y-5">
+      <div class="max-w-xl space-y-4 sm:space-y-5">
         @if (eyebrow) {
-          <div class="inline-flex items-center gap-2 mobile-choreo-item choreo-d1">
-            <span
-              class="h-1.5 w-1.5 circle"
-              [ngClass]="{
-                'bg-[var(--utopik-green-yellow)]': color === 'lime',
-                'bg-[var(--utopik-sandy-brown)]': color === 'sandy',
-                'bg-[var(--utopik-platinum)]': color === 'platinum'
-              }"
-            ></span>
+          <div class="inline-flex items-center mobile-choreo-item choreo-d1">
             <span
               class="text-[11px] font-sans font-bold tracking-[0.18em] uppercase"
               [ngClass]="{
@@ -95,20 +85,20 @@ import {
           </div>
         }
 
-        <h2 class="mobile-choreo-item choreo-d2 text-[28px] sm:text-5xl lg:text-[54px] xl:text-6xl font-black text-[var(--utopik-platinum)] leading-[1.05] tracking-[-0.035em] break-words">
+        <h2 class="mobile-choreo-item choreo-d2 text-[32px] sm:text-5xl lg:text-[54px] xl:text-6xl font-black text-[var(--utopik-platinum)] leading-[1.06] tracking-[-0.035em] break-words">
           {{ title }}
         </h2>
 
-        <p class="mobile-choreo-item choreo-d3 text-[14px] sm:text-lg text-[#a6a7ad] font-normal leading-relaxed">
+        <p class="mobile-choreo-item choreo-d3 text-[15px] sm:text-lg text-[#a6a7ad] font-normal leading-relaxed">
           {{ subtitle }}
         </p>
 
         @if (cta) {
-          <div class="pt-1 sm:pt-2 mobile-choreo-item choreo-d4">
+          <div class="pt-2 sm:pt-3 mobile-choreo-item choreo-d4">
             <button
               type="button"
               (click)="ctaClick.emit()"
-              class="inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-none bg-[var(--utopik-green-yellow)] hover:bg-[var(--accent-lime-hover)] text-[var(--utopik-onyx)] font-black text-xs sm:text-sm tracking-wider uppercase transition-all active:scale-[0.98] cursor-pointer border-none group w-full sm:w-auto"
+              class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-none bg-[var(--utopik-green-yellow)] hover:bg-[var(--accent-lime-hover)] text-[var(--utopik-onyx)] font-black text-xs sm:text-sm tracking-wider uppercase transition-all active:scale-[0.98] cursor-pointer border-none group w-full sm:w-auto"
             >
               <span>{{ cta }}</span>
               <lucide-icon
@@ -122,14 +112,14 @@ import {
 
       <!-- Escenario visual interactivo para móviles (< lg) -->
       @if (mobileStage) {
-        <div class="lg:hidden mt-5 sm:mt-7 w-full max-w-full min-w-0 overflow-hidden mobile-choreo-item choreo-stage">
+        <div class="lg:hidden mt-8 sm:mt-10 w-full max-w-full min-w-0 overflow-hidden mobile-choreo-item choreo-stage">
           <app-landing-mobile-stage
             [variant]="mobileStage"
             [visible]="inView()"
           ></app-landing-mobile-stage>
         </div>
       } @else {
-        <div class="lg:hidden mt-5 grid grid-cols-1 gap-3 w-full max-w-full min-w-0 mobile-choreo-item choreo-stage">
+        <div class="lg:hidden mt-8 grid grid-cols-1 gap-3 w-full max-w-full min-w-0 mobile-choreo-item choreo-stage">
           <ng-content></ng-content>
         </div>
       }
