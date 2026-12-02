@@ -45,15 +45,12 @@
   --surface-muted: #24242c;
   --surface-elevated: #2c2c36;
   --surface-input: #121215;
-  --overlay-scrim: rgba(10, 10, 12, 0.86); /* velo neutro de modales */
+  --overlay-scrim: rgba(10, 10, 12, 0.86);
 
   /* ───────────────────────────────────────────────────────────────────────────
-     ESCALA SEMÁNTICA DE RADIOS (ARQUITECTURA DE TRES CAPAS - SQUIRCLES SOBRIOS)
-     1. Primitivos Privados: constantes absolutas de radio en px.
-     2. Alturas Fijas de Control: fuente de verdad de elevación y altura de controles.
-     3. Roles Semánticos Públicos: radios con ratio r <= 0.35h (imposible pastilla).
+     ESCALA SEMÁNTICA DE RADIOS (PRO DARK STUDIO: GEOMETRÍA AFILADA 4px–8px)
+     9999px reservado únicamente para avatares y dots circulares 1:1.
      ─────────────────────────────────────────────────────────────────────────── */
-  /* Primitivos privados */
   --_r-4: 4px;
   --_r-6: 6px;
   --_r-8: 8px;
@@ -69,17 +66,17 @@
   --h-control-md: 32px;
   --h-control-lg: 40px;
 
-  /* Roles Semánticos Públicos */
-  --r-control-xs: var(--_r-6);   /* micro-badges, tags mínimos */
-  --r-control-sm: var(--_r-8);   /* badges compactos, tabs compactas interiores */
-  --r-control-md: var(--_r-12);  /* chips, botones compactos, inputs */
-  --r-control-lg: var(--_r-14);  /* botones estándar, segmented controls contenedor */
-  --r-panel:      var(--_r-18);  /* sub-paneles, cards pequeñas */
-  --r-card:       var(--_r-24);  /* cards principales, contenedores grandes */
-  --r-overlay:    var(--_r-24);  /* modales, dashboards y heroes */
+  /* Roles Semánticos Públicos (Pro Dark Studio: 4px-8px) */
+  --r-control-xs: var(--_r-4);   /* micro-badges, tags mínimos (4px) */
+  --r-control-sm: var(--_r-4);   /* badges compactos, tabs interiores (4px) */
+  --r-control-md: var(--_r-6);   /* chips, botones compactos, inputs (6px) */
+  --r-control-lg: var(--_r-6);   /* botones estándar, segmented controls (6px) */
+  --r-panel:      var(--_r-6);   /* sub-paneles, cards pequeñas (6px) */
+  --r-card:       var(--_r-8);   /* cards principales, contenedores grandes (8px) */
+  --r-overlay:    var(--_r-8);   /* modales, dashboards y heroes (8px) */
   --r-circle:     9999px;        /* exclusivo para avatares y dots 1:1 */
-  --r-badge:      var(--r-circle); /* badges y chips pill sin bordes duros */
-  --r-button:     var(--r-pill);   /* botones: pastilla butter.video, sin sombra */
+  --r-badge:      var(--_r-4);   /* badges y chips técnicos afilados (4px) */
+  --r-button:     var(--_r-6);   /* botones de estudio afilados (6px) */
 
   /* Aliases de compatibilidad transitoria */
   --r-xs: var(--r-control-xs);
@@ -89,17 +86,17 @@
   --r-xl: var(--r-panel);
   --r-2xl: var(--r-card);
   --r-3xl: var(--r-overlay);
-  --r-pill: var(--r-circle);
+  --r-pill: var(--_r-6);
 
   /* Solid Neutral Borders */
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-medium: rgba(255, 255, 255, 0.16);
   --border-strong: rgba(255, 255, 255, 0.24);
 
-  /* Minimalist Translucent Glassmorphic Badges & Pills */
-  --badge-orange-bg: rgba(255, 87, 34, 0.14);
-  --badge-orange-text: #ff7043;
-  --badge-orange-border: rgba(255, 87, 34, 0.32);
+  /* Minimalist Badges */
+  --badge-orange-bg: rgba(238, 150, 75, 0.14);
+  --badge-orange-text: #ee964b;
+  --badge-orange-border: rgba(238, 150, 75, 0.32);
 
   --badge-emerald-bg: rgba(0, 200, 83, 0.14);
   --badge-emerald-text: #00e676;
@@ -121,18 +118,18 @@
   --badge-lime-text: #bbf451;
   --badge-lime-border: rgba(187, 244, 81, 0.32);
 
-  /* Badges de Modalidad con Fondos Sólidos (Sin Opacidad / Paleta Oficial UTP) */
+  /* Badges de Modalidad con Fondos Sólidos (Paleta Oficial UTOPIK) */
   --badge-solid-presencial-bg: #142009;
   --badge-solid-presencial-border: #304a14;
   --badge-solid-presencial-text: #bbf451;
 
-  --badge-solid-zoom-bg: #261205;
-  --badge-solid-zoom-border: #522208;
-  --badge-solid-zoom-text: #fb923c;
+  --badge-solid-zoom-bg: #26180a;
+  --badge-solid-zoom-border: #543214;
+  --badge-solid-zoom-text: #ee964b;
 
-  --badge-solid-virtual-bg: #071726;
-  --badge-solid-virtual-border: #0e3456;
-  --badge-solid-virtual-text: #38bdf8;
+  --badge-solid-virtual-bg: #17171c;
+  --badge-solid-virtual-border: #2c2c36;
+  --badge-solid-virtual-text: #e8e9eb;
 
   --badge-neutral-bg: rgba(255, 255, 255, 0.06);
   --badge-neutral-text: #d4d4d8;
@@ -146,13 +143,13 @@
   --badge-red-text: #f87171;
   --badge-red-border: rgba(230, 57, 70, 0.32);
 
-  /* Solid Action Colors */
-  --accent-orange: #ff5722;
-  --accent-orange-hover: #ff7043;
+  /* Solid Action Colors (Paleta Oficial UTOPIK) */
+  --accent-orange: #ee964b;
+  --accent-orange-hover: #f3a663;
   --accent-yellow: #ffb703;
   --accent-yellow-hover: #ffc107;
   --accent-lime: #bbf451;
-  --accent-lime-hover: #a3e635;
+  --accent-lime-hover: #a8df3e;
   --accent-purple: #7075ff;
   --accent-purple-hover: #5b61ff;
   --accent-emerald: #00e676;
@@ -162,14 +159,14 @@
   --accent-cyan: #22d3ee;
   --accent-rose: #f43f5e;
 
-  --foreground: #ffffff;
+  --foreground: #e8e9eb;
   --text-muted: #8e8e93;
   --text-dim: #636366;
 }
 
 body {
   background-color: var(--bg-main) !important;
-  color: #ffffff !important;
+  color: var(--utopik-platinum) !important;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   letter-spacing: -0.015em;
   -webkit-font-smoothing: antialiased;
@@ -194,12 +191,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.32);
 }
 
 /* Hide scrollbar */
@@ -212,157 +209,14 @@ h1, h2, h3, h4, h5, h6 {
   scrollbar-width: none;
 }
 
-/* ─── Volumetric Isotropic Polymorphic Aurora (No Aspect-Ratio Distortion) ─── */
-
-@keyframes aurora-harmonic-orbit-1 {
-  0% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(0deg) scale(1, 1);
-    border-radius: 45% 55% 65% 35% / 40% 50% 50% 60%;
-    opacity: 0.85;
-  }
-  25% {
-    transform: translate3d(calc(-50% + 15%), calc(-50% - 12%), 0) rotate(70deg) scale(1.15, 0.9);
-    border-radius: 65% 35% 45% 55% / 55% 35% 65% 45%;
-    opacity: 1;
-  }
-  50% {
-    transform: translate3d(calc(-50% - 14%), calc(-50% + 14%), 0) rotate(160deg) scale(0.9, 1.15);
-    border-radius: 35% 65% 55% 45% / 45% 65% 35% 55%;
-    opacity: 0.8;
-  }
-  75% {
-    transform: translate3d(calc(-50% + 10%), calc(-50% + 10%), 0) rotate(260deg) scale(1.08, 0.95);
-    border-radius: 55% 45% 35% 65% / 60% 40% 60% 40%;
-    opacity: 0.95;
-  }
-  100% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(360deg) scale(1, 1);
-    border-radius: 45% 55% 65% 35% / 40% 50% 50% 60%;
-    opacity: 0.85;
-  }
-}
-
-@keyframes aurora-harmonic-orbit-2 {
-  0% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(0deg) scale(0.95, 1.05);
-    border-radius: 60% 40% 35% 65% / 55% 45% 55% 45%;
-    opacity: 0.75;
-  }
-  33% {
-    transform: translate3d(calc(-50% - 16%), calc(-50% - 10%), 0) rotate(-110deg) scale(1.12, 0.88);
-    border-radius: 35% 65% 60% 40% / 40% 60% 40% 60%;
-    opacity: 0.95;
-  }
-  66% {
-    transform: translate3d(calc(-50% + 14%), calc(-50% - 15%), 0) rotate(-220deg) scale(0.9, 1.12);
-    border-radius: 65% 35% 45% 55% / 60% 40% 60% 40%;
-    opacity: 0.7;
-  }
-  100% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(-360deg) scale(0.95, 1.05);
-    border-radius: 60% 40% 35% 65% / 55% 45% 55% 45%;
-    opacity: 0.75;
-  }
-}
-
-@keyframes aurora-harmonic-orbit-alt-1 {
-  0% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(180deg) scale(1.05, 0.95);
-    border-radius: 50% 50% 35% 65% / 45% 55% 45% 55%;
-    opacity: 0.8;
-  }
-  30% {
-    transform: translate3d(calc(-50% - 18%), calc(-50% + 12%), 0) rotate(270deg) scale(0.92, 1.15);
-    border-radius: 65% 35% 60% 40% / 35% 65% 40% 60%;
-    opacity: 1;
-  }
-  65% {
-    transform: translate3d(calc(-50% + 12%), calc(-50% - 14%), 0) rotate(390deg) scale(1.14, 0.9);
-    border-radius: 35% 65% 40% 60% / 60% 35% 65% 40%;
-    opacity: 0.75;
-  }
-  100% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(540deg) scale(1.05, 0.95);
-    border-radius: 50% 50% 35% 65% / 45% 55% 45% 55%;
-    opacity: 0.8;
-  }
-}
-
-@keyframes aurora-harmonic-orbit-alt-2 {
-  0% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(90deg) scale(0.95, 1.05);
-    border-radius: 40% 60% 55% 45% / 50% 40% 60% 50%;
-    opacity: 0.7;
-  }
-  40% {
-    transform: translate3d(calc(-50% + 16%), calc(-50% + 12%), 0) rotate(210deg) scale(1.15, 0.88);
-    border-radius: 60% 40% 65% 35% / 40% 60% 40% 60%;
-    opacity: 0.92;
-  }
-  75% {
-    transform: translate3d(calc(-50% - 14%), calc(-50% - 16%), 0) rotate(320deg) scale(0.88, 1.18);
-    border-radius: 35% 65% 35% 65% / 65% 35% 65% 35%;
-    opacity: 0.65;
-  }
-  100% {
-    transform: translate3d(calc(-50% + 0px), calc(-50% + 0px), 0) rotate(450deg) scale(0.95, 1.05);
-    border-radius: 40% 60% 55% 45% / 50% 40% 60% 50%;
-    opacity: 0.7;
-  }
-}
-
+/* ─── Active Day / Special Highlight Card (Carbon-Black Editorial Surface, Zero Neon Glow) ─── */
 .aurora-ambient-card {
-  --aurora-dur-1: 14s;
-  --aurora-dur-2: 20s;
-  --aurora-delay-1: 0s;
-  --aurora-delay-2: 0s;
-  --aurora-anim-1: aurora-harmonic-orbit-1;
-  --aurora-anim-2: aurora-harmonic-orbit-2;
   position: relative;
   overflow: hidden;
-  background-color: var(--surface-card);
-  border: 1px solid rgba(187, 244, 81, 0.28);
+  background-color: var(--utopik-carbon-black);
+  border: 1px solid rgba(187, 244, 81, 0.32);
   box-shadow: none;
   isolation: isolate;
-}
-
-/* Layer 1: Diffused Volumetric Lime Orb on Deep Carbon */
-.aurora-ambient-card::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 130%;
-  height: 130%;
-  aspect-ratio: 1 / 1;
-  background:
-    radial-gradient(circle 110px at 25% 25%, rgba(187, 244, 81, 0.24) 0%, rgba(163, 230, 53, 0.08) 55%, transparent 80%),
-    radial-gradient(circle 100px at 80% 75%, rgba(132, 204, 22, 0.16) 0%, transparent 75%);
-  filter: blur(32px);
-  animation: var(--aurora-anim-1) var(--aurora-dur-1) var(--aurora-delay-1) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  pointer-events: none;
-  z-index: -2;
-  will-change: transform, border-radius;
-}
-
-/* Layer 2: Counter-rotating Subtle Lime Glow */
-.aurora-ambient-card::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 120%;
-  height: 120%;
-  aspect-ratio: 1 / 1;
-  background:
-    radial-gradient(circle 95px at 72% 30%, rgba(187, 244, 81, 0.18) 0%, transparent 72%),
-    radial-gradient(circle 90px at 30% 75%, rgba(163, 230, 53, 0.14) 0%, transparent 72%);
-  filter: blur(36px);
-  mix-blend-mode: screen;
-  animation: var(--aurora-anim-2) var(--aurora-dur-2) var(--aurora-delay-2) cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  pointer-events: none;
-  z-index: -1;
-  will-change: transform, border-radius;
 }
 
 .aurora-ambient-card > * {
@@ -385,7 +239,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .utp-instructions-content strong,
 .utp-instructions-content b {
-  color: #ffffff !important;
+  color: var(--utopik-platinum) !important;
   font-weight: 800 !important;
 }
 
@@ -393,22 +247,23 @@ h1, h2, h3, h4, h5, h6 {
 .utp-instructions-content h2,
 .utp-instructions-content h3,
 .utp-instructions-content h4 {
-  color: #bbf451 !important;
-  font-weight: 900 !important;
+  color: var(--utopik-green-yellow) !important;
+  font-weight: 800 !important;
   margin-top: 1rem !important;
   margin-bottom: 0.5rem !important;
 }
 
 .utp-instructions-content figure {
-  background-color: rgba(255, 87, 34, 0.15) !important;
-  border-radius: 1rem;
+  background-color: rgba(238, 150, 75, 0.12) !important;
+  border: 1px solid rgba(238, 150, 75, 0.28);
+  border-radius: var(--r-panel);
   padding: 1rem;
   margin: 1rem 0;
-  color: #ff8a65 !important;
+  color: var(--utopik-sandy-brown) !important;
 }
 
 .utp-instructions-content figure p {
-  color: #ffccbc !important;
+  color: var(--utopik-platinum) !important;
   margin: 0;
 }
 
@@ -433,7 +288,7 @@ h1, h2, h3, h4, h5, h6 {
 .utp-instructions-content ul>li {
   position: relative;
   padding-left: 1.35rem;
-  color: #f4f4f5;
+  color: var(--utopik-platinum);
   font-weight: 600;
 }
 
@@ -441,7 +296,7 @@ h1, h2, h3, h4, h5, h6 {
   content: "•";
   position: absolute;
   left: 0.35rem;
-  color: #bbf451;
+  color: var(--utopik-green-yellow);
   font-weight: 900;
   font-size: 1.1rem;
   line-height: 1;
@@ -453,27 +308,27 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .utp-instructions-content a {
-  color: #3a86ff !important;
+  color: var(--utopik-green-yellow) !important;
   text-decoration: underline;
   font-weight: 700;
 }
 
-/* Badges de Modalidad Flat (Cero Bordes / Paleta Oficial Utopik) */
+/* Badges de Modalidad Flat (Paleta Oficial UTOPIK) */
 .badge-solid-presencial {
   background-color: rgba(187, 244, 81, 0.12) !important;
-  border: none !important;
+  border: 1px solid rgba(187, 244, 81, 0.25) !important;
   color: var(--utopik-green-yellow) !important;
 }
 
 .badge-solid-zoom {
   background-color: rgba(238, 150, 75, 0.14) !important;
-  border: none !important;
+  border: 1px solid rgba(238, 150, 75, 0.28) !important;
   color: var(--utopik-sandy-brown) !important;
 }
 
 .badge-solid-virtual {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border: none !important;
+  background-color: rgba(232, 233, 235, 0.08) !important;
+  border: 1px solid rgba(232, 233, 235, 0.16) !important;
   color: var(--utopik-platinum) !important;
 }
 
@@ -492,8 +347,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   EMIL KOWALSKI MOBILE NATIVE STANDARDS
-   Eliminación de artefactos de navegador para sensación nativa de aplicación
+   MOBILE NATIVE STANDARDS
    ─────────────────────────────────────────────────────────────────────────── */
 html {
   -webkit-tap-highlight-color: transparent;
@@ -511,21 +365,16 @@ button, [role="button"] {
 
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]), textarea, select {
-    font-size: 16px !important; /* Previene el auto-zoom disruptivo en Safari iOS */
+    font-size: 16px !important;
   }
 }
 
-
-
 /* ====================================================================
-   COPILOTO ACADÉMICO — SISTEMA VISUAL (UI)
-   Superficies, bordes y radios desde los tokens de :root.
-   Movimiento intencional (--ease-out) y duraciones < 260ms.
-   Móvil: 100dvh + safe-area. Foco visible. Feedback táctil en :active.
+   COPILOTO ACADÉMICO — SISTEMA VISUAL PRO DARK STUDIO (UI)
    ==================================================================== */
 
 :root {
-  --chat-fg: #f4f4f6;
+  --chat-fg: var(--utopik-platinum);
   --chat-fg-soft: #b6b6be;
   --chat-fg-dim: var(--text-muted);
   --chat-line: var(--border-subtle);
@@ -533,8 +382,6 @@ button, [role="button"] {
   --chat-raised: rgba(255, 255, 255, 0.035);
   --chat-hover: rgba(255, 255, 255, 0.06);
 }
-
-/* --- Backdrop + diálogo ------------------------------------------- */
 
 .chat-modal-backdrop {
   position: fixed;
@@ -544,9 +391,9 @@ button, [role="button"] {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(4, 4, 6, 0.72);
-  backdrop-filter: blur(14px) saturate(115%);
-  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  background: var(--overlay-scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   animation: chatBackdropFade 180ms var(--ease-out) forwards;
 }
 
@@ -563,7 +410,7 @@ button, [role="button"] {
   border-radius: var(--r-overlay);
   background: var(--bg-main);
   border: 1px solid var(--chat-line-strong);
-  box-shadow: 0 32px 80px -40px rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
   overflow: hidden;
   transform-origin: center;
   animation: chatModalPop 220ms var(--ease-out) forwards;
@@ -592,8 +439,6 @@ button, [role="button"] {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* --- Header -------------------------------------------------------- */
-
 .chat-header {
   display: flex;
   align-items: center;
@@ -602,7 +447,7 @@ button, [role="button"] {
   min-width: 0;
   flex: none;
   padding: 14px 18px;
-  background: var(--bg-main);
+  background: var(--surface-card);
   border-bottom: 1px solid var(--border-subtle);
   box-shadow: none;
 }
@@ -636,7 +481,7 @@ button, [role="button"] {
   flex: 0 1 auto;
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   line-height: 1.2;
   color: var(--chat-fg);
   white-space: nowrap;
@@ -651,6 +496,7 @@ button, [role="button"] {
   margin: 3px 0 0;
   font-size: 11px;
   font-weight: 500;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: var(--chat-fg-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -669,7 +515,7 @@ button, [role="button"] {
   height: 20px;
   padding: 0 8px;
   border-radius: var(--r-badge);
-  border: none;
+  border: 1px solid var(--border-subtle);
   background: var(--surface-subtle);
   font-size: 10px;
   font-weight: 700;
@@ -688,7 +534,7 @@ button, [role="button"] {
 
 .chat-status[data-state='working'] {
   color: var(--accent-lime);
-  border-color: rgba(187, 244, 81, 0.22);
+  border-color: rgba(187, 244, 81, 0.25);
   background: rgba(187, 244, 81, 0.08);
 }
 
@@ -716,16 +562,16 @@ button, [role="button"] {
   background: var(--chat-line-strong);
 }
 
-/* Cuota diaria */
 .quota-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 26px;
   padding: 0 9px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-badge);
   border: 1px solid var(--chat-line);
-  background: var(--chat-raised);
+  background: var(--surface-input);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   font-weight: 600;
   color: var(--chat-fg-soft);
@@ -739,23 +585,22 @@ button, [role="button"] {
 
 .quota-pill.is-unlimited {
   color: var(--accent-lime);
-  border-color: rgba(187, 244, 81, 0.22);
+  border-color: rgba(187, 244, 81, 0.25);
   background: rgba(187, 244, 81, 0.08);
 }
 
 .quota-pill.is-low {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.22);
-  background: rgba(251, 191, 36, 0.08);
+  color: var(--utopik-sandy-brown);
+  border-color: rgba(238, 150, 75, 0.28);
+  background: rgba(238, 150, 75, 0.1);
 }
 
 .quota-pill.is-empty {
   color: #fb7185;
-  border-color: rgba(251, 113, 133, 0.22);
+  border-color: rgba(251, 113, 133, 0.25);
   background: rgba(251, 113, 133, 0.08);
 }
 
-/* Botones de acción del header */
 .btn-header-action {
   display: inline-flex;
   align-items: center;
@@ -764,9 +609,9 @@ button, [role="button"] {
   height: 30px;
   width: 30px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--r-circle);
-  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-button);
+  background: var(--surface-input);
   color: var(--chat-fg-dim);
   cursor: pointer;
   touch-action: manipulation;
@@ -778,7 +623,7 @@ button, [role="button"] {
 }
 
 .btn-header-action:not(:disabled):active {
-  transform: scale(0.92);
+  transform: scale(0.94);
 }
 
 .btn-header-action:disabled {
@@ -788,8 +633,8 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   .btn-header-action:hover:not(:disabled) {
-    background: var(--chat-hover);
-    border-color: var(--chat-line);
+    background: var(--surface-subtle);
+    border-color: var(--border-medium);
     color: var(--chat-fg);
   }
 }
@@ -800,17 +645,16 @@ button, [role="button"] {
   color: #fda4af;
 }
 
-/* Botón Conectar MCP */
 .btn-mcp-action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: none;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--r-button);
   border: 1px solid var(--chat-line);
-  background: var(--chat-raised);
+  background: var(--surface-input);
   color: var(--chat-fg-soft);
   font-size: 11px;
   font-weight: 600;
@@ -829,13 +673,11 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   .btn-mcp-action:hover:not(:disabled) {
-    background: var(--chat-hover);
+    background: var(--surface-subtle);
     border-color: var(--chat-line-strong);
     color: var(--chat-fg);
   }
 }
-
-/* --- Cuerpo desplazable -------------------------------------------- */
 
 .chat-body {
   display: flex;
@@ -861,7 +703,7 @@ button, [role="button"] {
 
 .chat-body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: var(--r-pill);
+  border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -878,7 +720,6 @@ button, [role="button"] {
   width: 100%;
 }
 
-/* Con la conversación vacía, el bloque de bienvenida se centra en el alto libre. */
 .chat-log.is-empty {
   flex: 1 1 auto;
 }
@@ -888,13 +729,11 @@ button, [role="button"] {
   margin-bottom: auto;
 }
 
-/* --- Panel de contexto --------------------------------------------- */
-
 .ctx {
   flex: none;
   border: 1px solid var(--chat-line);
   border-radius: var(--r-panel);
-  background: var(--chat-raised);
+  background: var(--surface-card);
   overflow: hidden;
   transition: border-color 160ms var(--ease-out);
 }
@@ -932,6 +771,7 @@ button, [role="button"] {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--chat-fg-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 500;
 }
 
@@ -991,8 +831,6 @@ button, [role="button"] {
   white-space: nowrap;
 }
 
-/* --- Selector de modelo -------------------------------------------- */
-
 .model-select {
   position: relative;
   display: block;
@@ -1023,7 +861,7 @@ button, [role="button"] {
 
 .model-native option {
   background: var(--surface-card);
-  color: #fff;
+  color: var(--utopik-platinum);
 }
 
 .model-chevron {
@@ -1034,8 +872,6 @@ button, [role="button"] {
   color: var(--chat-fg-dim);
   pointer-events: none;
 }
-
-/* --- Estado vacío -------------------------------------------------- */
 
 .chat-welcome {
   display: flex;
@@ -1096,7 +932,7 @@ button, [role="button"] {
   gap: 10px;
   width: 100%;
   padding: 12px 14px;
-  border: none;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-panel);
   background: var(--surface-card);
   color: var(--chat-fg-soft);
@@ -1107,7 +943,7 @@ button, [role="button"] {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: transform 150ms var(--ease-out), background 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 
 .suggestion-card:active {
@@ -1117,6 +953,7 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .suggestion-card:hover {
     background: var(--surface-card-hover);
+    border-color: var(--border-medium);
     color: var(--chat-fg);
   }
 
@@ -1151,8 +988,6 @@ button, [role="button"] {
   transform: translate(-2px, 2px);
   transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
-
-/* --- Indicador de escritura ---------------------------------------- */
 
 .chat-typing {
   display: flex;
@@ -1206,15 +1041,13 @@ button, [role="button"] {
   30% { opacity: 1; transform: translateY(-2px); }
 }
 
-/* --- Error --------------------------------------------------------- */
-
 .chat-error {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   padding: 11px 12px;
   border: 1px solid rgba(244, 63, 94, 0.24);
-  border-radius: var(--r-control-md);
+  border-radius: var(--r-panel);
   background: rgba(244, 63, 94, 0.06);
   animation: chatReveal 200ms var(--ease-out) both;
 }
@@ -1277,8 +1110,6 @@ button, [role="button"] {
   }
 }
 
-/* --- Mensajes ------------------------------------------------------ */
-
 .msg-user {
   display: flex;
   flex-direction: column;
@@ -1302,8 +1133,8 @@ button, [role="button"] {
   max-width: min(82%, 560px);
   padding: 9px 13px;
   border: 1px solid var(--chat-line-strong);
-  border-radius: var(--r-panel) var(--r-panel) var(--r-control-xs) var(--r-panel);
-  background: rgba(255, 255, 255, 0.055);
+  border-radius: var(--r-panel);
+  background: var(--surface-subtle);
   color: var(--chat-fg);
   font-size: 12.5px;
   line-height: 1.55;
@@ -1489,8 +1320,8 @@ button, [role="button"] {
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--chat-line);
-  border-radius: var(--r-pill);
-  background: var(--chat-raised);
+  border-radius: var(--r-badge);
+  background: var(--surface-card);
   font-size: 10.5px;
   color: var(--chat-fg-soft);
   white-space: nowrap;
@@ -1502,7 +1333,7 @@ button, [role="button"] {
   height: 4px;
   border-radius: var(--r-circle);
   background: var(--accent-lime);
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .msg-cta {
@@ -1513,7 +1344,7 @@ button, [role="button"] {
   height: 32px;
   padding: 0 13px;
   border: 1px solid transparent;
-  border-radius: var(--r-control-md);
+  border-radius: var(--r-button);
   background: var(--accent-lime);
   color: #0a0a0c;
   font-size: 11.5px;
@@ -1548,8 +1379,8 @@ button, [role="button"] {
   gap: 6px;
   padding: 6px 10px;
   border: 1px solid var(--chat-line);
-  border-radius: var(--r-pill);
-  background: var(--chat-raised);
+  border-radius: var(--r-button);
+  background: var(--surface-card);
   color: var(--chat-fg-soft);
   font-family: inherit;
   font-size: 11.5px;
@@ -1575,7 +1406,7 @@ button, [role="button"] {
 @media (hover: hover) and (pointer: fine) {
   .chip-suggestion:hover {
     border-color: var(--chat-line-strong);
-    background: var(--chat-hover);
+    background: var(--surface-card-hover);
     color: var(--chat-fg);
   }
 
@@ -1659,8 +1490,6 @@ button, [role="button"] {
   }
 }
 
-/* --- Compositor ---------------------------------------------------- */
-
 .chat-composer-area {
   flex: none;
   padding: 10px 16px 12px;
@@ -1679,9 +1508,9 @@ button, [role="button"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 6px 6px 18px;
+  padding: 5px 5px 5px 14px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-control-lg);
   background: var(--surface-input);
   transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
 }
@@ -1693,9 +1522,9 @@ button, [role="button"] {
 }
 
 .chat-input-shell:focus-within {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--utopik-green-yellow);
   box-shadow: none;
-  background: var(--surface-card);
+  background: var(--bg-main);
 }
 
 .chat-input-field {
@@ -1734,11 +1563,11 @@ button, [role="button"] {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
-  border-radius: var(--r-circle);
+  border-radius: var(--r-button);
   background: var(--accent-lime);
   color: #0a0a0c;
   cursor: pointer;
@@ -1750,7 +1579,6 @@ button, [role="button"] {
     opacity 150ms var(--ease-out);
 }
 
-/* El icono de lucide se reemplaza por un <svg>: el wrapper conserva el giro. */
 .send-glyph {
   display: inline-flex;
   align-items: center;
@@ -1760,7 +1588,7 @@ button, [role="button"] {
 }
 
 .btn-send-action:not(:disabled):active {
-  transform: scale(0.92);
+  transform: scale(0.94);
 }
 
 .btn-send-action:disabled {
@@ -1800,7 +1628,7 @@ button, [role="button"] {
   border-radius: var(--r-control-xs);
   background: var(--chat-raised);
   color: var(--chat-fg-soft);
-  font-family: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 9.5px;
   font-weight: 700;
 }
@@ -1818,8 +1646,6 @@ button, [role="button"] {
     display: none;
   }
 }
-
-/* --- Accesibilidad y movimiento ------------------------------------ */
 
 .chat-modal-dialog :is(button, select, a):focus-visible {
   outline: 2px solid var(--accent-lime);
@@ -1864,8 +1690,6 @@ button, [role="button"] {
     to { opacity: 1; }
   }
 }
-
-/* --- Móvil --------------------------------------------------------- */
 
 @media (max-width: 639px) {
   .chat-modal-backdrop {
@@ -1921,7 +1745,6 @@ button, [role="button"] {
   }
 }
 
-/* Pantallas muy estrechas: el estado deja paso al título */
 @media (max-width: 400px) {
   .chat-status {
     display: none;
@@ -1930,8 +1753,6 @@ button, [role="button"] {
 
 /* ───────────────────────────────────────────────────────────────────────────
    UTILIDADES LIMPIAS DE PRESENTACIÓN (fuente única de verdad)
-   Solo estructura: color y superficie se componen con tokens de :root en cada
-   template. Definidas aquí para sobrevivir a `npm run build:css`.
    ─────────────────────────────────────────────────────────────────────────── */
 .r-control-xs { --nest-r: var(--r-control-xs); border-radius: var(--nest-r); }
 .r-control-sm { --nest-r: var(--r-control-sm); border-radius: var(--nest-r); }
@@ -1940,18 +1761,17 @@ button, [role="button"] {
 .r-panel      { --nest-r: var(--r-panel);      border-radius: var(--nest-r); box-shadow: none; }
 .r-card       { --nest-r: var(--r-card);       border-radius: var(--nest-r); box-shadow: none; }
 .r-overlay    { --nest-r: var(--r-overlay);    border-radius: var(--nest-r); box-shadow: none; }
-.r-inner      { border-radius: max(0px, calc(var(--nest-r, 8px) - var(--nest-pad, 4px))); }
+.r-inner      { border-radius: max(0px, calc(var(--nest-r, 6px) - var(--nest-pad, 4px))); }
 .nest-1       { padding: 0.25rem; --nest-pad: 0.25rem; }
 .circle       { border-radius: var(--r-circle); }
 
-/* Badge / chip pill: borde cero,Radio --r-badge, padding aireado. */
 .r-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 24px;
-  padding: 0 10px;
-  border: none;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: var(--r-badge);
   box-shadow: none;
   font-size: 11px;
@@ -1960,13 +1780,12 @@ button, [role="button"] {
   white-space: nowrap;
 }
 
-/* Botón butter.video: pastilla, sin sombra, feedback táctil inmediato. */
 .r-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 16px; /* px-4 py-2 */
+  padding: 7px 14px;
   border: none;
   border-radius: var(--r-button);
   box-shadow: none;
@@ -1987,4 +1806,64 @@ button, [role="button"] {
 @media (prefers-reduced-motion: reduce) {
   .r-button { transition: none !important; }
   .r-button:active:not(:disabled) { transform: none; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   PRO DARK STUDIO — UTILIDADES EDITORIALES UTOPIK
+   ─────────────────────────────────────────────────────────────────────────── */
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--utopik-platinum);
+}
+
+.studio-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-circle);
+  flex: none;
+  background: var(--utopik-green-yellow);
+}
+
+.studio-dot-platinum {
+  background: var(--utopik-platinum);
+}
+
+.studio-dot-sandy {
+  background: var(--utopik-sandy-brown);
+}
+
+.studio-dot-muted {
+  background: var(--text-dim);
+}
+
+.studio-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.studio-tab-active {
+  background-color: var(--utopik-platinum) !important;
+  color: var(--utopik-onyx) !important;
+  font-weight: 700 !important;
 }
