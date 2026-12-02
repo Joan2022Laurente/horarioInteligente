@@ -27,183 +27,197 @@ import { NETWORKING_STYLES } from '../networking.styles';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
-    <div class="w-full space-y-6 text-[var(--foreground)] font-sans text-left pb-10">
-      <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div class="space-y-1.5">
-          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Study Match</h1>
-          <p class="text-xs sm:text-[13px] text-[var(--text-muted)]">
-            Conecta con compañeros compatibles según tus cursos y ventanas libres reales.
-          </p>
-        </div>
+ <div class="w-full space-y-6 text-[var(--foreground)] font-sans text-left pb-10">
+ <!-- Header Editorial Mobile-First -->
+ <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+ <div class="space-y-1.5">
+ <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Study Match</h1>
+ <p class="text-xs sm:text-[13px] text-[var(--text-muted)]">
+ Conecta con compañeros compatibles según tus cursos y ventanas libres reales.
+ </p>
+ </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            (click)="facade.openProfileSheet()"
-            class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] border-none text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97] rounded-none"
-          >
-            <lucide-icon name="sliders-horizontal" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
-            <span>Mi Match</span>
-          </button>
+ <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+ <button
+ type="button"
+ (click)="facade.openProfileSheet()"
+ class="net-btn inline-flex items-center gap-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-[var(--foreground)] px-4 py-2 text-xs font-semibold cursor-pointer shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ >
+ <lucide-icon name="sliders-horizontal" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
+ <span>Mi Match</span>
+ </button>
 
-          <button
-            type="button"
-            (click)="onAskAi('Busca compañeros de estudio para mis cursos y sugiere un plan de sesiones esta semana.')"
-            class="net-btn inline-flex items-center gap-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] px-5 py-2 text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97] rounded-none"
-          >
-            <lucide-icon name="sparkles" class="h-3.5 w-3.5"></lucide-icon>
-            <span>Resumen IA</span>
-          </button>
-        </div>
-      </header>
+ <button
+ type="button"
+ (click)="onAskAi('Busca compañeros de estudio para mis cursos y sugiere un plan de sesiones esta semana.')"
+ class="net-btn inline-flex items-center gap-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] px-5 py-2 text-xs font-bold border-none cursor-pointer shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ >
+ <lucide-icon name="sparkles" class="h-3.5 w-3.5"></lucide-icon>
+ <span>Resumen IA</span>
+ </button>
+ </div>
+ </header>
 
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="inline-grid grid-cols-2 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto rounded-none">
-          <button
-            type="button"
-            (click)="facade.setTab('discover')"
-            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97] rounded-none"
-            [ngClass]="facade.activeTab() === 'discover'
-              ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
-              : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
-          >
-            <lucide-icon name="heart" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'discover'"></lucide-icon>
-            <span>Descubrir</span>
-            @if (facade.deck().length > 0) {
-              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold opacity-75">
-                {{ facade.deck().length }}
-              </span>
-            }
-          </button>
+ <!-- Tabs principales + Filtros rápidos en 1 toque -->
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+ <div
+ class="inline-grid grid-cols-2 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto"
+ style="border-radius: var(--r-panel)"
+ >
+ <button
+ type="button"
+ (click)="facade.setTab('discover')"
+ class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ [ngClass]="facade.activeTab() === 'discover'
+ ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
+ : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
+ >
+ <lucide-icon name="heart" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'discover'"></lucide-icon>
+ <span>Descubrir</span>
+ @if (facade.deck().length > 0) {
+ <span class="px-2 py-0.5 text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+ {{ facade.deck().length }}
+ </span>
+ }
+ </button>
 
-          <button
-            type="button"
-            (click)="facade.setTab('beacons')"
-            class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97] rounded-none"
-            [ngClass]="facade.activeTab() === 'beacons'
-              ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
-              : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
-          >
-            <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'beacons'"></lucide-icon>
-            <span>Mesas en Campus</span>
-            @if (facade.beacons().length > 0) {
-              <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold opacity-75">
-                {{ facade.beacons().length }}
-              </span>
-            }
-          </button>
-        </div>
+ <button
+ type="button"
+ (click)="facade.setTab('beacons')"
+ class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ [ngClass]="facade.activeTab() === 'beacons'
+ ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
+ : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
+ >
+ <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'beacons'"></lucide-icon>
+ <span>Mesas en Campus</span>
+ @if (facade.beacons().length > 0) {
+ <span class="px-2 py-0.5 text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+ {{ facade.beacons().length }}
+ </span>
+ }
+ </button>
+ </div>
 
-        @if (facade.activeTab() === 'discover') {
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            @for (f of filterChips; track f.id) {
-              <button
-                type="button"
-                (click)="facade.setFilter(f.id)"
-                class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97] rounded-none"
-                [ngClass]="facade.deckFilter() === f.id
-                  ? 'bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]'
-                  : 'bg-[var(--surface-card)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
-              >
-                {{ f.label }}
-              </button>
-            }
-          </div>
-        }
-      </div>
+ @if (facade.activeTab() === 'discover') {
+ <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+ @for (f of filterChips; track f.id) {
+ <button
+ type="button"
+ (click)="facade.setFilter(f.id)"
+ class="net-btn px-3.5 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-badge)"
+ [ngClass]="facade.deckFilter() === f.id
+ ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
+ : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
+ >
+ {{ f.label }}
+ </button>
+ }
+ </div>
+ }
+ </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-7 items-start">
-        <section class="min-w-0">
-          @if (facade.activeTab() === 'discover') {
-            <app-networking-swipe-deck
-              [cards]="facade.deck()"
-              [loading]="facade.loading()"
-              [error]="facade.error()"
-              [canUndo]="facade.canUndo()"
-              [hasPassed]="facade.hasPassed()"
-              (swiped)="facade.swipe($event.id, $event.direction)"
-              (undo)="facade.undoLastSwipe()"
-              (resetDeck)="facade.resetPassedDeck()"
-              (retry)="facade.loadMatches(true)"
-              (openBeacons)="facade.setTab('beacons')"
-            />
-          } @else {
-            <app-networking-beacons-panel
-              [beacons]="facade.beacons()"
-              [loading]="facade.beaconsLoading()"
-              [error]="facade.beaconsError()"
-              [creating]="facade.creatingBeacon()"
-              [isCreateOpen]="facade.isCreateBeaconOpen()"
-              [joinedIds]="facade.joinedBeaconIds()"
-              [enrolledCourses]="facade.profile()?.enrolledCourses || []"
-              (retry)="facade.loadBeacons()"
-              (openCreate)="facade.openCreateBeacon()"
-              (closeCreate)="facade.closeCreateBeacon()"
-              (create)="facade.createBeacon($event)"
-              (join)="facade.joinBeacon($event)"
-              (leave)="facade.leaveBeacon($event)"
-              (cancel)="facade.deleteBeacon($event)"
-            />
-          }
-        </section>
+ <!-- Contenido Principal -->
+ <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-7 items-start">
+ <section class="min-w-0">
+ @if (facade.activeTab() === 'discover') {
+ <app-networking-swipe-deck
+ [cards]="facade.deck()"
+ [loading]="facade.loading()"
+ [error]="facade.error()"
+ [canUndo]="facade.canUndo()"
+ [hasPassed]="facade.hasPassed()"
+ (swiped)="facade.swipe($event.id, $event.direction)"
+ (undo)="facade.undoLastSwipe()"
+ (resetDeck)="facade.resetPassedDeck()"
+ (retry)="facade.loadMatches(true)"
+ (openBeacons)="facade.setTab('beacons')"
+ />
+ } @else {
+ <app-networking-beacons-panel
+ [beacons]="facade.beacons()"
+ [loading]="facade.beaconsLoading()"
+ [error]="facade.beaconsError()"
+ [creating]="facade.creatingBeacon()"
+ [isCreateOpen]="facade.isCreateBeaconOpen()"
+ [joinedIds]="facade.joinedBeaconIds()"
+ [enrolledCourses]="facade.profile()?.enrolledCourses || []"
+ (retry)="facade.loadBeacons()"
+ (openCreate)="facade.openCreateBeacon()"
+ (closeCreate)="facade.closeCreateBeacon()"
+ (create)="facade.createBeacon($event)"
+ (join)="facade.joinBeacon($event)"
+ (leave)="facade.leaveBeacon($event)"
+ (cancel)="facade.deleteBeacon($event)"
+ />
+ }
+ </section>
 
-        <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
-          <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 rounded-none">
-            <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
-              <h3 class="studio-section-label">
-                <span class="studio-dot"></span>
-                <span>Mis Conexiones</span>
-              </h3>
-              <span class="studio-meta">
-                {{ facade.connections().length }}
-              </span>
-            </div>
+ <!-- Barra lateral (Desktop sticky / Mobile abajo) -->
+ <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
+ <!-- Conexiones realizadas -->
+ <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
+ <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
+ <h3 class="studio-section-label">
+ <span class="studio-dot"></span>
+ <span>Mis Conexiones</span>
+ </h3>
+ <span class="studio-meta">
+ {{ facade.connections().length }}
+ </span>
+ </div>
 
-            @if (facade.connections().length === 0) {
-              <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-                Desliza a la derecha en un perfil para guardar la conexión y contactarlo por WhatsApp o Teams.
-              </p>
-            } @else {
-              <div class="space-y-2 max-h-64 overflow-y-auto no-scrollbar">
-                @for (conn of facade.connections(); track conn.id) {
-                  <button
-                    type="button"
-                    (click)="facade.select(conn.id)"
-                    class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-input)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97] rounded-none"
-                  >
-                    <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
-                      {{ conn.avatarLetter }}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ conn.name }}</p>
-                      <p class="text-[11px] text-[var(--text-muted)] truncate">{{ conn.courseName || conn.campus }}</p>
-                    </div>
-                    <lucide-icon name="message-square" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
-                  </button>
-                }
-              </div>
-            }
-          </div>
+ @if (facade.connections().length === 0) {
+ <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+ Desliza a la derecha en un perfil para guardar la conexión y contactarlo por WhatsApp o Teams.
+ </p>
+ } @else {
+ <div class="space-y-2 max-h-64 overflow-y-auto no-scrollbar">
+ @for (conn of facade.connections(); track conn.id) {
+ <button
+ type="button"
+ (click)="facade.select(conn.id)"
+ class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ >
+ <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
+ {{ conn.avatarLetter }}
+ </div>
+ <div class="min-w-0 flex-1">
+ <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ conn.name }}</p>
+ <p class="text-[11px] text-[var(--text-muted)] truncate">{{ conn.courseName || conn.campus }}</p>
+ </div>
+ <lucide-icon name="message-square" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
+ </button>
+ }
+ </div>
+ }
+ </div>
 
-          <app-networking-profile-summary [profile]="facade.profile()" (edit)="facade.openProfileSheet()" />
-        </aside>
-      </div>
+ <app-networking-profile-summary [profile]="facade.profile()" (edit)="facade.openProfileSheet()" />
+ </aside>
+ </div>
 
-      <app-networking-connect-modal
-        [match]="facade.selected()"
-        (close)="facade.close()"
-        (askAi)="onAskAi(facade.askAiPrompt())"
-      />
+ <app-networking-connect-modal
+ [match]="facade.selected()"
+ (close)="facade.close()"
+ (askAi)="onAskAi(facade.askAiPrompt())"
+ />
 
-      <app-networking-profile-sheet
-        [open]="facade.isProfileSheetOpen()"
-        [profile]="facade.profile()"
-        [saving]="facade.savingPreferences()"
-        (close)="facade.closeProfileSheet()"
-        (save)="facade.savePreferences($event)"
-      />
-    </div>
-  `,
+ <app-networking-profile-sheet
+ [open]="facade.isProfileSheetOpen()"
+ [profile]="facade.profile()"
+ [saving]="facade.savingPreferences()"
+ (close)="facade.closeProfileSheet()"
+ (save)="facade.savePreferences($event)"
+ />
+ </div>
+ `,
 })
 export class NetworkingViewComponent implements OnInit {
   @Output() askAi = new EventEmitter<string>();
