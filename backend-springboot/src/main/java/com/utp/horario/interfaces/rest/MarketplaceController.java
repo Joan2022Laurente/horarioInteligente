@@ -88,18 +88,17 @@ public class MarketplaceController {
             String title = item.getTitle() != null ? item.getTitle() : "publicación";
             String contactRaw = item.getContactMethod() != null ? item.getContactMethod() : "";
 
-            String teamsEmail = contactRaw.contains("@utp.edu.pe")
-                    ? contactRaw.replaceAll(".*([uU]\\d{8}@utp\\.edu\\.pe).*", "$1")
-                    : (tutor.matches("[uU]\\d{8}") ? tutor + "@utp.edu.pe" : "contacto@utp.edu.pe");
-
-            String teamsUrl = "https://teams.microsoft.com/l/chat/0/0?users=" + URLEncoder.encode(teamsEmail, StandardCharsets.UTF_8);
+            String teamsEmail = resolveInstitutionalEmail(contactRaw, tutor);
             String message = String.format("Hola %s, vi tu publicación de '%s' en el Marketplace de Horario UTP y me interesa coordinar.", tutor, title);
 
             Map<String, String> response = new LinkedHashMap<>();
             response.put("sellerName", tutor);
-            response.put("teamsEmail", teamsEmail);
-            response.put("teamsUrl", teamsUrl);
             response.put("prefilledMessage", message);
+            // Solo se exponen canales reales: si no hay correo institucional válido, Teams queda vacío.
+            if (teamsEmail != null && !teamsEmail.isBlank()) {
+                response.put("teamsEmail", teamsEmail);
+                response.put("teamsUrl", "https://teams.microsoft.com/l/chat/0/0?users=" + URLEncoder.encode(teamsEmail, StandardCharsets.UTF_8));
+            }
 
             resolveSellerProfile(contactRaw, tutor).ifPresent(seller -> {
                 String phone = seller.getPhoneWhatsapp();
@@ -124,23 +123,49 @@ public class MarketplaceController {
                 .or(() -> studentRepository.findByStudentCode(code.toLowerCase()));
     }
 
+    /**
+     * Resuelve únicamente un correo institucional real (uXXXXXXXX@utp.edu.pe).
+     * Nunca devuelve un correo genérico: si no hay identidad verificable, el canal se omite.
+     */
+    private String resolveInstitutionalEmail(String contactRaw, String tutorName) {
+        java.util.regex.Matcher emailMatcher = java.util.regex.Pattern
+                .compile("([uU]\\d{8}@utp\\.edu\\.pe)")
+                .matcher(contactRaw);
+        if (emailMatcher.find()) {
+            return emailMatcher.group(1).toLowerCase();
+        }
+        if (tutorName != null && tutorName.matches("[uU]\\d{8}")) {
+            return tutorName.toLowerCase() + "@utp.edu.pe";
+        }
+        return null;
+    }
+
     @Operation(summary = "Eliminar publicación propia")
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteItem(@PathVariable String id) {
-        boolean deleted = marketplaceCommandHandler.delete(id);
-        if (!deleted) {
-            return ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada o ya eliminada"));
+    public ResponseEntity<ApiResponse<Void>> deleteItem(
+            @CurrentStudent String studentId,
+            @PathVariable String id) {
+        try {
+            boolean deleted = marketplaceCommandHandler.delete(id, studentId);
+            if (!deleted) {
+                return ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada o ya eliminada"));
+            }
+            return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada exitosamente", null));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(403).body(ApiResponse.fail(e.getMessage()));
         }
-        return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada exitosamente", null));
     }
 
     @Operation(summary = "Publicar un nuevo producto o servicio en el marketplace")
     @PostMapping({"", "/publish"})
     public ResponseEntity<ApiResponse<MarketplaceDto>> publishItem(
-            @CurrentStudent(required = false) String currentStudentId,
+            @CurrentStudent String currentStudentId,
             @RequestBody MarketplacePublishRequest request) {
         if (request.getTitle() == null || request.getTitle().isBlank()) {
             return ResponseEntity.badRequest().body(ApiResponse.fail("El título es obligatorio"));
+        }
+        if (request.getImageUrl() == null || request.getImageUrl().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("La imagen de la publicación es obligatoria."));
         }
 
         Double priceVal = request.getNumericPrice() != null ? request.getNumericPrice() : 0.0;
@@ -148,7 +173,9 @@ public class MarketplaceController {
 
         String effectiveTutor = (request.getTutorName() != null && !request.getTutorName().isBlank())
                 ? request.getTutorName()
-                : (currentStudentId != null ? currentStudentId : "Estudiante UTP");
+                : currentStudentId;
+        // El canal institucional se deriva de la identidad autenticada, nunca del cuerpo de la petición.
+        String institutionalEmail = currentStudentId.trim().toLowerCase() + "@utp.edu.pe";
 
         PublishMarketplaceCommand command = PublishMarketplaceCommand.builder()
                 .itemType(request.getItemType() != null ? request.getItemType() : "PRODUCT")
@@ -161,26 +188,20 @@ public class MarketplaceController {
                 .unit(request.getUnit() != null ? request.getUnit() : "/ unidad")
                 .title(request.getTitle())
                 .description(request.getDescription() != null ? request.getDescription() : "")
-                .imageUrl(request.getImageUrl() != null && !request.getImageUrl().isBlank()
-                        ? request.getImageUrl()
-                        : "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=600&auto=format&fit=crop")
+                .imageUrl(request.getImageUrl())
                 .thumbnailUrl(request.getThumbnailUrl() != null && !request.getThumbnailUrl().isBlank()
                         ? request.getThumbnailUrl()
                         : request.getImageUrl())
                 .badge(null)
                 .location(request.getLocation() != null ? request.getLocation() : "Campus UTP")
                 .tutorName(effectiveTutor)
-                .tutorCareer(request.getTutorCareer() != null ? request.getTutorCareer() : "Ingeniería")
-                .tutorCycle(request.getTutorCycle() != null ? request.getTutorCycle() : 1)
-                .contactMethod((request.getContactMethod() != null && !request.getContactMethod().isBlank())
-                        ? request.getContactMethod()
-                        : (currentStudentId != null && !currentStudentId.isBlank()
-                                ? currentStudentId.toLowerCase() + "@utp.edu.pe"
-                                : "Coordinación en campus"))
+                .tutorCareer(request.getTutorCareer() != null && !request.getTutorCareer().isBlank() ? request.getTutorCareer().trim() : null)
+                .tutorCycle(request.getTutorCycle())
+                .contactMethod(institutionalEmail)
                 .build();
 
         MarketplaceDto saved = marketplaceCommandHandler.handle(command);
-        log.info("[MarketplaceController] ✅ Nueva publicación registrada en base de datos: {} ({})", saved.getTitle(), saved.getId());
+        log.info("[MarketplaceController] Nueva publicación registrada en base de datos: {} ({})", saved.getTitle(), saved.getId());
         return ResponseEntity.ok(ApiResponse.ok("Publicación creada exitosamente", saved));
     }
 }

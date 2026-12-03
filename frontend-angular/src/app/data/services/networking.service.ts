@@ -8,11 +8,7 @@ import {
   StudyBeaconRow,
   FreeWindow
 } from '@domain/models/matching';
-import {
-  calculateStudentFreeWindows,
-  computeDualMatchScore,
-  EMPTY_STUDENT_POOL
-} from '../networking/matching-engine';
+import { calculateStudentFreeWindows } from '../networking/matching-engine';
 import { environment } from '@env/environment';
 import { UiFeedbackService } from '@core/services/ui-feedback.service';
 import { ScheduleService } from './schedule.service';

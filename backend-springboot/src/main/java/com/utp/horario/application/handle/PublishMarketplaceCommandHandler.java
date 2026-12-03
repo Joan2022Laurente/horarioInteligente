@@ -112,7 +112,19 @@ public class PublishMarketplaceCommandHandler {
         return repository.findByCourseCode(courseCode).stream().map(assembler::toDto).toList();
     }
 
-    public boolean delete(String id) {
+    public boolean delete(String id, String studentCode) {
+        Optional<MarketplaceItem> opt = repository.findById(id);
+        if (opt.isEmpty()) return false;
+
+        MarketplaceItem item = opt.get();
+        if (studentCode != null && !studentCode.isBlank()) {
+            String tutor = (item.getTutorName() != null) ? item.getTutorName().toLowerCase() : "";
+            String contact = (item.getContactMethod() != null) ? item.getContactMethod().toLowerCase() : "";
+            String clean = studentCode.trim().toLowerCase();
+            if (!tutor.contains(clean) && !contact.contains(clean)) {
+                throw new IllegalStateException("Solo el estudiante propietario puede eliminar la publicación.");
+            }
+        }
         return repository.delete(id);
     }
 }

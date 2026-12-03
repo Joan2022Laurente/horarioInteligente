@@ -155,18 +155,20 @@ const TOOL_MAP: Record<string, ToolBadge> = {
           </div>
         }
 
-        <!-- Acciones del mensaje -->
-        @if (!isWelcome) {
+        <!-- Acciones del mensaje (ocultas mientras el modelo sigue pensando/respondiendo) -->
+        @if (!isWelcome && !isThinkingState) {
           <div class="msg-actions">
-            <button type="button" class="msg-action" [class.is-active]="copied" (click)="handleCopy()" title="Copiar respuesta">
-              @if (copied) {
-                <lucide-icon name="check" class="h-3 w-3" aria-hidden="true"></lucide-icon>
-                <span>Copiado</span>
-              } @else {
-                <lucide-icon name="copy" class="h-3 w-3" aria-hidden="true"></lucide-icon>
-                <span>Copiar</span>
-              }
-            </button>
+            @if (assistantContent) {
+              <button type="button" class="msg-action" [class.is-active]="copied" (click)="handleCopy()" title="Copiar respuesta">
+                @if (copied) {
+                  <lucide-icon name="check" class="h-3 w-3" aria-hidden="true"></lucide-icon>
+                  <span>Copiado</span>
+                } @else {
+                  <lucide-icon name="copy" class="h-3 w-3" aria-hidden="true"></lucide-icon>
+                  <span>Copiar</span>
+                }
+              </button>
+            }
 
             <button type="button" class="msg-action" (click)="retry.emit()" title="Reintentar respuesta">
               <lucide-icon name="rotate-cw" class="h-3 w-3" aria-hidden="true"></lucide-icon>

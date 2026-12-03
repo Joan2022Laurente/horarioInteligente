@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, catchError, of, throwError } from 'rxjs';
+import { Observable, map, catchError, throwError } from 'rxjs';
 import { ServiceItem } from '@domain/models/marketplace';
 import { ApiResponse } from '@domain/models/utp.model';
 import { environment } from '@env/environment';
@@ -79,8 +79,8 @@ export class MarketplaceService {
         return [];
       }),
       catchError(err => {
-        console.warn('[MarketplaceService] Error al obtener mis publicaciones:', err.message);
-        return of([]);
+        console.error('[MarketplaceService] Error al obtener mis publicaciones:', err?.message || err);
+        return throwError(() => this.httpError('No fue posible cargar mis publicaciones.', err));
       })
     );
   }
@@ -97,8 +97,8 @@ export class MarketplaceService {
         return null;
       }),
       catchError(err => {
-        console.error('[MarketplaceService] Error al actualizar estado:', err.message);
-        return of(null);
+        console.error('[MarketplaceService] Error al actualizar estado:', err?.message || err);
+        return throwError(() => this.httpError('No fue posible actualizar el estado de la publicación.', err));
       })
     );
   }
@@ -115,8 +115,8 @@ export class MarketplaceService {
         return null;
       }),
       catchError(err => {
-        console.warn('[MarketplaceService] Error obteniendo handshake de contacto:', err.message);
-        return of(null);
+        console.error('[MarketplaceService] Error obteniendo handshake de contacto:', err?.message || err);
+        return throwError(() => this.httpError('No fue posible obtener el canal de contacto.', err));
       })
     );
   }
@@ -133,8 +133,8 @@ export class MarketplaceService {
         return null;
       }),
       catchError(err => {
-        console.error('[MarketplaceService] Error al publicar en marketplace:', err.message);
-        return of(null);
+        console.error('[MarketplaceService] Error al publicar en marketplace:', err?.message || err);
+        return throwError(() => this.httpError('No fue posible publicar en el marketplace.', err));
       })
     );
   }
@@ -146,10 +146,15 @@ export class MarketplaceService {
     return this.http.delete<ApiResponse<void>>(`${this.baseUrl}/${encodeURIComponent(id)}`).pipe(
       map(res => !!res.success),
       catchError(err => {
-        console.error('[MarketplaceService] Error al eliminar publicación:', err.message);
-        return of(false);
+        console.error('[MarketplaceService] Error al eliminar publicación:', err?.message || err);
+        return throwError(() => this.httpError('No fue posible eliminar la publicación.', err));
       })
     );
+  }
+
+  /** Extrae el mensaje real devuelto por el backend; nunca lo sustituye por un dato simulado. */
+  private httpError(fallback: string, err: any): Error {
+    return new Error(err?.error?.error || err?.error?.message || err?.message || fallback);
   }
 
   private mapToServiceItem(raw: any): ServiceItem {
@@ -177,6 +182,7 @@ export class MarketplaceService {
       tutorName: raw.tutorName ?? '',
       tutorCareer: raw.tutorCareer ?? '',
       tutorCycle: raw.tutorCycle != null ? Number(raw.tutorCycle) : 0,
+      tutorEmail: raw.tutorEmail ?? undefined,
       reputation: raw.reputation != null ? Number(raw.reputation) : 0,
       tags: Array.isArray(raw.tags) ? raw.tags : [],
       contactMethod: raw.contactMethod ?? '',

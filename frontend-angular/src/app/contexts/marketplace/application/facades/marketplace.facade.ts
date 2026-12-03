@@ -139,44 +139,59 @@ export class MarketplaceFacade {
       listingId: selected.id,
       message: '',
       contactMethod: selected.contactMethod || '',
-    }).subscribe((result) => {
-      const primaryUrl = result.whatsappUrl || result.teamsUrl;
-      const channel = result.contactMethod || primaryUrl;
-      if (!channel) {
-        this.store.detailError.set('El servidor no devolvió un canal de contacto.');
-        return;
-      }
-      this.store.detailError.set(null);
-      this.store.contactChannel.set(channel);
-      if (primaryUrl) this.links.openNewTab(primaryUrl);
+    }).subscribe({
+      next: (result) => {
+        const primaryUrl = result.whatsappUrl || result.teamsUrl;
+        const channel = result.contactMethod || primaryUrl;
+        if (!channel) {
+          this.store.detailError.set('El servidor no devolvió un canal de contacto real.');
+          return;
+        }
+        this.store.detailError.set(null);
+        this.store.contactChannel.set(channel);
+        if (primaryUrl) this.links.openNewTab(primaryUrl);
+      },
+      error: (error: unknown) => {
+        this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible contactar al vendedor.');
+      },
     });
   }
 
   changeStatus(status: ListingStatus): void {
     const selected = this.store.selected();
     if (!selected) return;
-    this.repository.changeStatus(selected.id, status).subscribe((updated) => {
-      if (!updated) {
-        this.store.detailError.set('El servidor no confirmó el cambio de estado.');
-        return;
-      }
-      this.store.detailError.set(null);
-      this.store.items.update((items) => items.map((item) => item.id === updated.id ? updated : item));
-      this.store.selected.set(updated);
+    this.repository.changeStatus(selected.id, status).subscribe({
+      next: (updated) => {
+        if (!updated) {
+          this.store.detailError.set('El servidor no confirmó el cambio de estado.');
+          return;
+        }
+        this.store.detailError.set(null);
+        this.store.items.update((items) => items.map((item) => item.id === updated.id ? updated : item));
+        this.store.selected.set(updated);
+      },
+      error: (error: unknown) => {
+        this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible cambiar el estado de la publicación.');
+      },
     });
   }
 
   removeSelected(): void {
     const selected = this.store.selected();
     if (!selected) return;
-    this.repository.remove(selected.id).subscribe((ok) => {
-      if (!ok) {
-        this.store.detailError.set('El servidor no confirmó la eliminación.');
-        return;
-      }
-      this.store.detailError.set(null);
-      this.store.items.update((items) => items.filter((item) => item.id !== selected.id));
-      this.store.selected.set(null);
+    this.repository.remove(selected.id).subscribe({
+      next: (ok) => {
+        if (!ok) {
+          this.store.detailError.set('El servidor no confirmó la eliminación.');
+          return;
+        }
+        this.store.detailError.set(null);
+        this.store.items.update((items) => items.filter((item) => item.id !== selected.id));
+        this.store.selected.set(null);
+      },
+      error: (error: unknown) => {
+        this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible eliminar la publicación.');
+      },
     });
   }
 }

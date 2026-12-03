@@ -1,5 +1,5 @@
 import { StudentNetworkingProfile, StudyBuddyMatch, FreeWindow } from '@domain/models/matching';
-import { computeDualMatchScore, EMPTY_STUDENT_POOL } from '../networking/matching-engine';
+import { computeDualMatchScore } from '../networking/matching-engine';
 
 /** Construccion de candidatos de matching: sin textos inventados. */
 export function buildMatchFromCandidate(
@@ -55,7 +55,4 @@ export function buildMatchFromCandidate(
     };
   }
 
-export function generateLocalFallbackMatches(myProf: StudentNetworkingProfile): StudyBuddyMatch[] {
-    return EMPTY_STUDENT_POOL.map((candidate: StudentNetworkingProfile) => buildMatchFromCandidate(myProf, candidate));
-  }
 

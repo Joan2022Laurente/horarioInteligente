@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { WritableSignal } from '@angular/core';
-import { Observable, of, throwError, map, catchError } from 'rxjs';
+import { Observable, throwError, map, catchError } from 'rxjs';
 import { ApiResponse } from '@domain/models/utp.model';
 import { StudyBeaconRow, StudentNetworkingProfile } from '@domain/models/matching';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
@@ -35,7 +35,7 @@ export function getBeacons(ctx: NetworkingBeaconContext): Observable<StudyBeacon
         console.warn('[NetworkingService] No se pudieron cargar las mesas de estudio:', err?.message || err);
         ctx.beaconsSignal.set([]);
         ctx.uiFeedback.error('No se pudieron cargar las mesas de estudio.', err?.message);
-        return of([]);
+        return throwError(() => err);
       })
     );
   }
@@ -92,7 +92,7 @@ export function joinBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obse
       catchError(err => {
         console.warn('[NetworkingService] No se pudo unir a la mesa:', err?.message || err);
         ctx.uiFeedback.error('No fue posible unirse a la mesa.', err?.error?.message || err?.message);
-        return of(null);
+        return throwError(() => err);
       })
     );
   }
@@ -116,7 +116,7 @@ export function leaveBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obs
       catchError(err => {
         console.warn('[NetworkingService] No se pudo abandonar la mesa:', err?.message || err);
         ctx.uiFeedback.error('No fue posible abandonar la mesa.', err?.error?.message || err?.message);
-        return of(null);
+        return throwError(() => err);
       })
     );
   }
@@ -137,7 +137,8 @@ export function deleteBeacon(ctx: NetworkingBeaconContext, beaconId: string): Ob
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo cancelar la mesa:', err?.message || err);
-        return of(false);
+        ctx.uiFeedback.error('No fue posible cancelar la mesa.', err?.error?.message || err?.message);
+        return throwError(() => err);
       })
     );
   }

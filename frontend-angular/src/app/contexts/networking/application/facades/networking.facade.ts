@@ -96,8 +96,8 @@ export class NetworkingFacade {
         this.store.beacons.set(beacons);
         this.store.beaconsLoading.set(false);
       },
-      error: () => {
-        this.store.beaconsError.set('No fue posible cargar las mesas de estudio.');
+      error: (err: unknown) => {
+        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible cargar las mesas de estudio.');
         this.store.beaconsLoading.set(false);
       },
     });
@@ -202,28 +202,46 @@ export class NetworkingFacade {
   }
 
   joinBeacon(id: string): void {
-    this.repository.joinBeacon(id).subscribe((updated) => {
-      if (updated) {
-        this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
-        this.store.joinedBeaconIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
-      }
+    this.repository.joinBeacon(id).subscribe({
+      next: (updated) => {
+        if (updated) {
+          this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
+          this.store.joinedBeaconIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
+          this.store.beaconsError.set(null);
+        }
+      },
+      error: (err: unknown) => {
+        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible unirse a la mesa.');
+      },
     });
   }
 
   leaveBeacon(id: string): void {
-    this.repository.leaveBeacon(id).subscribe((updated) => {
-      if (updated) {
-        this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
-        this.store.joinedBeaconIds.update((ids) => ids.filter((x) => x !== id));
-      }
+    this.repository.leaveBeacon(id).subscribe({
+      next: (updated) => {
+        if (updated) {
+          this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
+          this.store.joinedBeaconIds.update((ids) => ids.filter((x) => x !== id));
+          this.store.beaconsError.set(null);
+        }
+      },
+      error: (err: unknown) => {
+        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible abandonar la mesa.');
+      },
     });
   }
 
   deleteBeacon(id: string): void {
-    this.repository.deleteBeacon(id).subscribe((ok) => {
-      if (ok) {
-        this.store.beacons.update((list) => list.filter((b) => b.id !== id));
-      }
+    this.repository.deleteBeacon(id).subscribe({
+      next: (ok) => {
+        if (ok) {
+          this.store.beacons.update((list) => list.filter((b) => b.id !== id));
+          this.store.beaconsError.set(null);
+        }
+      },
+      error: (err: unknown) => {
+        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible cancelar la mesa.');
+      },
     });
   }
 

@@ -31,7 +31,7 @@ export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
     const payload: PublishItemPayload = {
       itemType: draft.itemType,
       category: draft.category,
-      serviceType: 'Emprendimiento UTP',
+      serviceType: draft.category,
       condition: draft.condition ?? undefined,
       numericPrice: draft.price,
       unit: draft.unit ?? undefined,
@@ -93,7 +93,8 @@ export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
       itemType: item.itemType || 'PRODUCT',
       isMine: Boolean(myCode) && (
         (item.tutorName || '').toUpperCase().includes(myCode) ||
-        (item.contactMethod || '').toUpperCase().includes(myCode)
+        (item.contactMethod || '').toUpperCase().includes(myCode) ||
+        (item.tutorEmail || '').toUpperCase().includes(myCode)
       ),
     };
   }

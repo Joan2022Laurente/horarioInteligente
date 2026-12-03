@@ -36,7 +36,7 @@ public class MarketplaceAssembler {
                 .rating(null)
                 .reviewsCount(0)
                 .salesCount(0)
-                .reputation(100)
+                .reputation(null)
                 .status("AVAILABLE")
                 .createdAt(LocalDateTime.now())
                 .build();
