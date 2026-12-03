@@ -1,5 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { MatchIntent } from '@domain/models/matching';
+import { UI_FEEDBACK } from '../../../../kernel/index';
 import { NETWORKING_REPOSITORY } from '../../networking.tokens';
 import { NetworkingRepositoryPort } from '../../domain/ports/networking-repository.port';
 import { DeckFilter, NetworkingStore, NetworkingTab } from '../stores/networking.store';
@@ -11,6 +12,7 @@ const SWIPES_STORAGE_PREFIX = 'utp_study_match_swipes_';
 export class NetworkingFacade {
   private readonly store = inject(NetworkingStore);
   private readonly repository = inject(NETWORKING_REPOSITORY) as NetworkingRepositoryPort;
+  private readonly feedback = inject(UI_FEEDBACK);
 
   readonly activeTab = this.store.activeTab.asReadonly();
   readonly deckFilter = this.store.deckFilter.asReadonly();
@@ -23,6 +25,10 @@ export class NetworkingFacade {
   readonly isProfileSheetOpen = this.store.isProfileSheetOpen.asReadonly();
   readonly savingPreferences = this.store.savingPreferences.asReadonly();
   readonly joinedBeaconIds = this.store.joinedBeaconIds.asReadonly();
+  readonly receivedRequests = this.store.receivedRequests.asReadonly();
+  readonly sentRequests = this.store.sentRequests.asReadonly();
+  readonly respondingRequestId = this.store.respondingRequestId.asReadonly();
+  readonly pendingRequestsCount = computed(() => this.store.receivedRequests().length);
 
   readonly profile = computed(() => {
     this.store.profileVersion();
@@ -44,13 +50,16 @@ export class NetworkingFacade {
 
   readonly deck = computed(() => {
     const passed = new Set(this.store.passedIds());
-    const liked = new Set(this.store.likedIds());
-    return this.filteredMatches().filter((m) => !passed.has(m.id) && !liked.has(m.id));
+    const accepted = new Set(this.store.acceptedCodes().map((c) => c.toUpperCase()));
+    const sent = new Set(this.store.sentRequests().map((r) => r.targetCode.toUpperCase()));
+    return this.filteredMatches().filter(
+      (m) => !passed.has(m.id) && !accepted.has(m.studentCode) && !sent.has(m.studentCode)
+    );
   });
 
   readonly connections = computed(() => {
-    const liked = new Set(this.store.likedIds());
-    return this.allMatches().filter((m) => liked.has(m.id));
+    const accepted = new Set(this.store.acceptedCodes().map((c) => c.toUpperCase()));
+    return this.allMatches().filter((m) => accepted.has(m.studentCode));
   });
 
   readonly canUndo = computed(() => this.store.swipeHistory().length > 0);
@@ -70,7 +79,21 @@ export class NetworkingFacade {
     this.restoreSwipes();
     this.repository.syncProfile().subscribe();
     this.loadMatches(false);
+    this.loadMatchOverview();
     this.loadBeacons();
+  }
+
+  loadMatchOverview(): void {
+    this.repository.matchOverview().subscribe({
+      next: (overview) => {
+        this.store.receivedRequests.set(overview.received || []);
+        this.store.sentRequests.set(overview.sent || []);
+        this.store.acceptedCodes.set(overview.acceptedCodes || []);
+      },
+      error: () => {
+        // Mantiene estado actual sin inventar solicitudes.
+      },
+    });
   }
 
   loadMatches(forceRefresh = true): void {
@@ -114,15 +137,64 @@ export class NetworkingFacade {
   swipe(id: string, direction: 'left' | 'right'): void {
     if (direction === 'left') {
       this.store.passedIds.update((list) => (list.includes(id) ? list : [...list, id]));
-    } else {
-      this.store.likedIds.update((list) => (list.includes(id) ? list : [...list, id]));
-      const found = this.store.matches().find((m) => m.id === id) ?? null;
-      if (found) {
-        this.store.selected.set(found);
-      }
+      this.store.swipeHistory.update((h) => [...h, { id, direction }]);
+      this.persistSwipes();
+      return;
     }
-    this.store.swipeHistory.update((h) => [...h, { id, direction }]);
-    this.persistSwipes();
+
+    const found = this.store.matches().find((m) => m.id === id) ?? null;
+    if (!found) return;
+
+    this.repository.requestMatch(found.studentCode).subscribe({
+      next: (res) => {
+        this.store.likedIds.update((list) => (list.includes(id) ? list : [...list, id]));
+        this.store.swipeHistory.update((h) => [...h, { id, direction }]);
+        this.persistSwipes();
+
+        if (res.status === 'ACCEPTED') {
+          this.store.acceptedCodes.update((codes) =>
+            codes.includes(found.studentCode) ? codes : [...codes, found.studentCode]
+          );
+          this.loadMatches(true);
+          this.loadMatchOverview();
+          const unlocked: typeof found = res.peer
+            ? {
+                ...found,
+                whatsappPhone: res.peer.contact_channels?.whatsapp,
+                discordTag: res.peer.contact_channels?.discord,
+                email: res.peer.contact_channels?.email,
+              }
+            : found;
+          this.store.selected.set(unlocked);
+        } else {
+          this.store.sentRequests.update((list) => [res, ...list.filter((r) => r.id !== res.id)]);
+          this.feedback.info(`Solicitud enviada a ${found.name}. Cuando acepte se desbloqueará su contacto.`);
+        }
+      },
+      error: () => {
+        // Error ya notificado por NetworkingService; no mutar el deck.
+      },
+    });
+  }
+
+  respondToRequest(requestId: string, action: 'ACCEPT' | 'REJECT'): void {
+    this.store.respondingRequestId.set(requestId);
+    this.repository.respondToMatch(requestId, action).subscribe({
+      next: (res) => {
+        this.store.respondingRequestId.set(null);
+        this.store.receivedRequests.update((list) => list.filter((r) => r.id !== requestId));
+        if (res.status === 'ACCEPTED') {
+          this.loadMatches(true);
+          this.loadMatchOverview();
+          this.feedback.success('Match mutuo confirmado. Ya puedes ver sus canales de contacto en Conexiones.');
+        } else {
+          this.feedback.info('Solicitud rechazada.');
+        }
+      },
+      error: () => {
+        this.store.respondingRequestId.set(null);
+      },
+    });
   }
 
   undoLastSwipe(): void {

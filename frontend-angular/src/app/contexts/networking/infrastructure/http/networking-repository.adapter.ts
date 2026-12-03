@@ -1,7 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { NetworkingService } from '@data/services/networking.service';
-import { MatchIntent, StudentNetworkingProfile, StudyBeaconRow, StudyBuddyMatch } from '@domain/models/matching';
+import {
+  MatchIntent,
+  StudentNetworkingProfile,
+  StudyBeaconRow,
+  StudyBuddyMatch,
+  StudyMatchOverview,
+  StudyMatchRequestItem,
+} from '@domain/models/matching';
 import { NetworkingRepositoryPort } from '../../domain/ports/networking-repository.port';
 
 @Injectable()
@@ -10,6 +17,18 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
 
   matches(forceRefresh = false): Observable<readonly StudyBuddyMatch[]> {
     return this.service.getDualMatches(forceRefresh);
+  }
+
+  matchOverview(): Observable<StudyMatchOverview> {
+    return this.service.getMatchOverview();
+  }
+
+  requestMatch(targetCode: string): Observable<StudyMatchRequestItem> {
+    return this.service.requestMatch(targetCode);
+  }
+
+  respondToMatch(requestId: string, action: 'ACCEPT' | 'REJECT'): Observable<StudyMatchRequestItem> {
+    return this.service.respondToMatch(requestId, action);
   }
 
   profile(): StudentNetworkingProfile | null {

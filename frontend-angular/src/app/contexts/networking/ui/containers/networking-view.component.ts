@@ -63,13 +63,13 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <!-- Tabs principales + Filtros rápidos en 1 toque -->
  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div
- class="inline-grid grid-cols-2 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto"
+ class="inline-grid grid-cols-3 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto"
  style="border-radius: var(--r-panel)"
  >
  <button
  type="button"
  (click)="facade.setTab('discover')"
- class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  [ngClass]="facade.activeTab() === 'discover'
  ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
@@ -86,15 +86,33 @@ import { NETWORKING_STYLES } from '../networking.styles';
 
  <button
  type="button"
+ (click)="facade.setTab('requests')"
+ class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ [ngClass]="facade.activeTab() === 'requests'
+ ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
+ : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
+ >
+ <lucide-icon name="inbox" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'requests'"></lucide-icon>
+ <span>Solicitudes</span>
+ @if (facade.pendingRequestsCount() > 0) {
+ <span class="px-2 py-0.5 text-[10px] font-bold tabular-nums bg-[var(--accent-lime)] text-[var(--bg-main)] border-none" style="border-radius: var(--r-badge)">
+ {{ facade.pendingRequestsCount() }}
+ </span>
+ }
+ </button>
+
+ <button
+ type="button"
  (click)="facade.setTab('beacons')"
- class="net-btn px-4 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  [ngClass]="facade.activeTab() === 'beacons'
  ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
  >
  <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'beacons'"></lucide-icon>
- <span>Mesas en Campus</span>
+ <span>Mesas</span>
  @if (facade.beacons().length > 0) {
  <span class="px-2 py-0.5 text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
  {{ facade.beacons().length }}
@@ -138,6 +156,80 @@ import { NETWORKING_STYLES } from '../networking.styles';
  (retry)="facade.loadMatches(true)"
  (openBeacons)="facade.setTab('beacons')"
  />
+ } @else if (facade.activeTab() === 'requests') {
+ <div class="space-y-5">
+   <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-4" style="border-radius: var(--r-card)">
+     <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+       <div>
+         <h2 class="text-sm font-bold text-[var(--foreground)]">Solicitudes recibidas</h2>
+         <p class="text-xs text-[var(--text-muted)]">Tus canales de WhatsApp y Teams permanecen ocultos hasta que aceptes.</p>
+       </div>
+       <span class="px-2.5 py-1 text-[11px] font-bold tabular-nums bg-[var(--surface-subtle)] text-[var(--foreground)]">
+         {{ facade.receivedRequests().length }}
+       </span>
+     </div>
+
+     @if (facade.receivedRequests().length === 0) {
+       <p class="text-xs text-[var(--text-muted)] py-4">No tienes solicitudes pendientes por responder.</p>
+     } @else {
+       <div class="space-y-3">
+         @for (req of facade.receivedRequests(); track req.id) {
+           <div class="p-4 bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+             <div class="flex items-center gap-3 min-w-0">
+               <div class="h-10 w-10 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-bold text-sm flex items-center justify-center shrink-0">
+                 {{ req.peer?.avatar_letter || req.requesterCode.charAt(0) }}
+               </div>
+               <div class="min-w-0">
+                 <p class="text-sm font-bold text-[var(--foreground)] truncate">{{ req.peer?.full_name || req.requesterCode }}</p>
+                 <p class="text-xs text-[var(--text-muted)] truncate">
+                   {{ req.peer?.career || 'Estudiante UTP' }}
+                   @if (req.peer?.campus) { · {{ req.peer?.campus }} }
+                 </p>
+               </div>
+             </div>
+             <div class="flex items-center gap-2 shrink-0">
+               <button
+                 type="button"
+                 [disabled]="facade.respondingRequestId() === req.id"
+                 (click)="facade.respondToRequest(req.id, 'REJECT')"
+                 class="net-btn px-3.5 py-2 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-semibold border border-[var(--border-subtle)] cursor-pointer disabled:opacity-40"
+               >
+                 Rechazar
+               </button>
+               <button
+                 type="button"
+                 [disabled]="facade.respondingRequestId() === req.id"
+                 (click)="facade.respondToRequest(req.id, 'ACCEPT')"
+                 class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer disabled:opacity-40"
+               >
+                 Aceptar match
+               </button>
+             </div>
+           </div>
+         }
+       </div>
+     }
+   </div>
+
+   @if (facade.sentRequests().length > 0) {
+     <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-3" style="border-radius: var(--r-card)">
+       <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Solicitudes enviadas</h3>
+       <div class="space-y-2">
+         @for (req of facade.sentRequests(); track req.id) {
+           <div class="p-3 bg-[var(--surface-subtle)] flex items-center justify-between gap-3">
+             <div class="min-w-0">
+               <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ req.peer?.full_name || req.targetCode }}</p>
+               <p class="text-[11px] text-[var(--text-muted)] truncate">{{ req.peer?.campus || 'UTP' }}</p>
+             </div>
+             <span class="px-2.5 py-1 text-[10px] font-bold uppercase bg-[var(--surface-card)] text-[var(--text-muted)] shrink-0">
+               Pendiente
+             </span>
+           </div>
+         }
+       </div>
+     </div>
+   }
+ </div>
  } @else {
  <app-networking-beacons-panel
  [beacons]="facade.beacons()"
@@ -174,7 +266,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
 
  @if (facade.connections().length === 0) {
  <p class="text-xs text-[var(--text-muted)] leading-relaxed">
- Desliza a la derecha en un perfil para guardar la conexión y contactarlo por WhatsApp o Teams.
+ Envía una solicitud de match y, cuando ambos acepten, verás aquí sus canales de WhatsApp y Teams.
  </p>
  } @else {
  <div class="space-y-2 max-h-64 overflow-y-auto no-scrollbar">

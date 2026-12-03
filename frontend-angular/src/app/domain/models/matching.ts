@@ -3,6 +3,23 @@ import { StudentProfileRow } from './profile';
 export type MatchIntent = 'PROJECT_TEAM' | 'STUDY_BUDDY' | 'EXAM_PREP' | 'COFFEE_CHAT';
 export type BeaconStatus = 'ACTIVE' | 'FULL' | 'EXPIRED' | 'CANCELLED';
 export type SquadRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
+export type MutualMatchStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+
+export interface StudyMatchRequestItem {
+  id: string;
+  requesterCode: string;
+  targetCode: string;
+  status: MutualMatchStatus;
+  createdAt: string;
+  respondedAt?: string | null;
+  peer?: StudentNetworkingProfile | null;
+}
+
+export interface StudyMatchOverview {
+  received: StudyMatchRequestItem[];
+  sent: StudyMatchRequestItem[];
+  acceptedCodes: string[];
+}
 
 export interface NetworkingProfileRow {
   student_id: string;

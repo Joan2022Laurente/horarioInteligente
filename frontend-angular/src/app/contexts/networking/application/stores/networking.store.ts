@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
-import { StudyBeaconRow, StudyBuddyMatch } from '@domain/models/matching';
+import { StudyBeaconRow, StudyBuddyMatch, StudyMatchRequestItem } from '@domain/models/matching';
 
-export type NetworkingTab = 'discover' | 'beacons';
+export type NetworkingTab = 'discover' | 'requests' | 'beacons';
 export type DeckFilter = 'ALL' | 'COURSE' | 'WINDOW' | 'CAMPUS';
 
 export interface SwipeAction {
@@ -18,6 +18,11 @@ export class NetworkingStore {
   readonly selected = signal<StudyBuddyMatch | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly receivedRequests = signal<readonly StudyMatchRequestItem[]>([]);
+  readonly sentRequests = signal<readonly StudyMatchRequestItem[]>([]);
+  readonly acceptedCodes = signal<readonly string[]>([]);
+  readonly respondingRequestId = signal<string | null>(null);
 
   readonly passedIds = signal<readonly string[]>([]);
   readonly likedIds = signal<readonly string[]>([]);

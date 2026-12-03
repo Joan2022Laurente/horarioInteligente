@@ -23,6 +23,7 @@ export interface MatchVm {
   readonly whatsappUrl: string | null;
   readonly teamsUrl: string | null;
   readonly email: string | null;
+  readonly isMascot: boolean;
 }
 
 export interface ProfileVm {
@@ -77,7 +78,8 @@ export function toMatchVm(match: StudyBuddyMatch): MatchVm {
   const cleanPhone = (match.whatsappPhone || '').replace(/\D/g, '');
   const validPhone = /^9\d{8}$/.test(cleanPhone) ? cleanPhone : null;
   const studentCode = (match.studentCode || '').toUpperCase();
-  const institutionalEmail = match.email || (studentCode ? `${studentCode.toLowerCase()}@utp.edu.pe` : null);
+  const isMascot = studentCode === 'UTOPIK_MASCOT';
+  const institutionalEmail = isMascot ? null : (match.email || null);
   const displayName = toEditorialCase(match.name);
   const displayCareer = toEditorialCase(match.career) || null;
   const greeting = encodeURIComponent(
@@ -109,6 +111,7 @@ export function toMatchVm(match: StudyBuddyMatch): MatchVm {
     whatsappUrl: validPhone ? `https://wa.me/51${validPhone}?text=${greeting}` : null,
     teamsUrl: institutionalEmail ? `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(institutionalEmail)}` : null,
     email: institutionalEmail,
+    isMascot,
   };
 }
 

@@ -107,9 +107,17 @@ import { NETWORKING_STYLES } from '../networking.styles';
  </button>
  </div>
 
- @if (!value.whatsappUrl) {
+ @if (value.isMascot) {
+ <p class="text-[11px] text-center text-[var(--text-muted)]">
+ Mascota oficial utopik · Match mutuo instantáneo para probar conexiones y organizar repasos con IA.
+ </p>
+ } @else if (!value.whatsappUrl && value.email) {
  <p class="text-[11px] text-center text-[var(--text-muted)]">
  Este estudiante no registró WhatsApp aún; coordina directo por Microsoft Teams ({{ value.email }}).
+ </p>
+ } @else if (!value.whatsappUrl && !value.email) {
+ <p class="text-[11px] text-center text-[var(--text-muted)]">
+ Match mutuo confirmado. Usa Planear con IA para preparar tu sesión de estudio.
  </p>
  }
  </div>

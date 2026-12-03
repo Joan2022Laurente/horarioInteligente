@@ -1,6 +1,9 @@
 /** @deprecated Strangler Fase 5: el único acceso pasa por contexts/marketplace/domain/ports/media-upload.port.ts. */
-import { Injectable } from '@angular/core';
-import { Observable, from } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, catchError, map, throwError } from 'rxjs';
+import { ApiResponse } from '@domain/models/utp.model';
+import { environment } from '@env/environment';
 
 export interface ProcessedMedia {
   originalBlob: Blob;
@@ -25,9 +28,14 @@ export interface UploadMediaResult {
   providedIn: 'root'
 })
 export class MarketplaceMediaService {
-  private readonly SUPABASE_URL = 'https://flsvdobbrtvpzyatusis.supabase.co';
-  private readonly SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsc3Zkb2JicnR2cHp5YXR1c2lzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MjYyMjUsImV4cCI6MjExMDUwMjIyNX0.tlgcWJqPJhXjnzd64MS9EL7yi5jKOWYl8sDT2O8ZipE';
-  private readonly BUCKET = 'marketplace';
+  private readonly http = inject(HttpClient);
+
+  private get mediaUploadUrl(): string {
+    if (typeof window !== 'undefined' && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
+      return '/api/v1/marketplace/media';
+    }
+    return `${environment.businessApiUrl}/marketplace/media`;
+  }
 
   /**
    * Procesa la imagen en el navegador:
@@ -58,84 +66,31 @@ export class MarketplaceMediaService {
   }
 
   /**
-   * Sube los blobs procesados a Supabase Storage y registra en PostgreSQL.
+   * Sube los blobs procesados al backend autenticado, que los persiste en Supabase Storage.
    */
-  uploadMedia(media: ProcessedMedia, originalFileName: string, itemId?: string): Observable<UploadMediaResult> {
-    return from(this.executeUpload(media, originalFileName, itemId));
-  }
+  uploadMedia(media: ProcessedMedia, originalFileName: string, _itemId?: string): Observable<UploadMediaResult> {
+    const formData = new FormData();
+    const safeName = (originalFileName || 'imagen').replace(/\.[^.]+$/, '');
+    formData.append('original', media.originalBlob, `${safeName}.webp`);
+    formData.append('thumbnail', media.thumbnailBlob, `${safeName}_thumb.webp`);
 
-  private async executeUpload(media: ProcessedMedia, originalFileName: string, itemId?: string): Promise<UploadMediaResult> {
-    const timestamp = Date.now();
-    const randomSuffix = Math.random().toString(36).substring(2, 8);
-    const baseId = itemId || `${timestamp}_${randomSuffix}`;
-
-    const originalPath = `originals/${baseId}.webp`;
-    const thumbnailPath = `thumbnails/${baseId}_thumb.webp`;
-
-    // 1. Subida paralela a Supabase Storage
-    try {
-      await Promise.all([
-        this.uploadFileToStorage(originalPath, media.originalBlob),
-        this.uploadFileToStorage(thumbnailPath, media.thumbnailBlob)
-      ]);
-    } catch {
-      throw new Error('No se pudo conectar al servidor de almacenamiento de imágenes. Usa "Usar enlace URL de imagen" para publicar.');
-    }
-
-    const originalUrl = `${this.SUPABASE_URL}/storage/v1/object/public/${this.BUCKET}/${originalPath}`;
-    const thumbnailUrl = `${this.SUPABASE_URL}/storage/v1/object/public/${this.BUCKET}/${thumbnailPath}`;
-
-    // 2. Registro no bloqueante en PostgreSQL marketplace_media
-    this.recordInDatabase({
-      item_id: itemId || baseId,
-      original_url: originalUrl,
-      thumbnail_url: thumbnailUrl,
-      file_name: originalFileName,
-      mime_type: 'image/webp',
-      width: media.originalWidth,
-      height: media.originalHeight,
-      size_bytes: media.originalSizeBytes
-    }).catch(err => console.warn('[MarketplaceMediaService] Aviso al registrar auditoría en DB:', err));
-
-    return {
-      originalUrl,
-      thumbnailUrl,
-      originalSizeBytes: media.originalSizeBytes,
-      thumbnailSizeBytes: media.thumbnailSizeBytes
-    };
-  }
-
-  private async uploadFileToStorage(path: string, blob: Blob): Promise<void> {
-    const uploadUrl = `${this.SUPABASE_URL}/storage/v1/object/${this.BUCKET}/${path}`;
-    const res = await fetch(uploadUrl, {
-      method: 'POST',
-      headers: {
-        'apikey': this.SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${this.SUPABASE_ANON_KEY}`,
-        'Content-Type': 'image/webp',
-        'x-upsert': 'true'
-      },
-      body: blob
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Error al subir imagen a Supabase Storage: ${res.status} - ${errText}`);
-    }
-  }
-
-  private async recordInDatabase(payload: any): Promise<void> {
-    const restUrl = `${this.SUPABASE_URL}/rest/v1/marketplace_media`;
-    await fetch(restUrl, {
-      method: 'POST',
-      headers: {
-        'apikey': this.SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${this.SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify(payload)
-    });
+    return this.http.post<ApiResponse<{ originalUrl: string; thumbnailUrl: string }>>(this.mediaUploadUrl, formData).pipe(
+      map((res) => {
+        if (!res.success || !res.data?.originalUrl || !res.data?.thumbnailUrl) {
+          throw new Error(res.error || 'El servidor no devolvió las URLs de la imagen subida.');
+        }
+        return {
+          originalUrl: res.data.originalUrl,
+          thumbnailUrl: res.data.thumbnailUrl,
+          originalSizeBytes: media.originalSizeBytes,
+          thumbnailSizeBytes: media.thumbnailSizeBytes,
+        };
+      }),
+      catchError((err) => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo subir la imagen al servidor.';
+        return throwError(() => new Error(msg));
+      })
+    );
   }
 
   private loadImage(file: File): Promise<HTMLImageElement> {

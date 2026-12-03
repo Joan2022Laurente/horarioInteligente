@@ -1,9 +1,19 @@
 import { Observable } from 'rxjs';
-import { MatchIntent, StudentNetworkingProfile, StudyBeaconRow, StudyBuddyMatch } from '@domain/models/matching';
+import {
+  MatchIntent,
+  StudentNetworkingProfile,
+  StudyBeaconRow,
+  StudyBuddyMatch,
+  StudyMatchOverview,
+  StudyMatchRequestItem,
+} from '@domain/models/matching';
 
 /** Repositorio de Study Match y Study Beacons. Sin compatibilidades inventadas. */
 export interface NetworkingRepositoryPort {
   matches(forceRefresh?: boolean): Observable<readonly StudyBuddyMatch[]>;
+  matchOverview(): Observable<StudyMatchOverview>;
+  requestMatch(targetCode: string): Observable<StudyMatchRequestItem>;
+  respondToMatch(requestId: string, action: 'ACCEPT' | 'REJECT'): Observable<StudyMatchRequestItem>;
   profile(): StudentNetworkingProfile | null;
   syncProfile(): Observable<boolean>;
   updatePreferences(patch: {

@@ -4,6 +4,103 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PublishDraft } from '../../application/use-cases/publish-listing';
 import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
+interface CategoryFormConfig {
+  readonly itemType: 'PRODUCT' | 'SERVICE';
+  readonly conditionLabel: string;
+  readonly conditions: readonly { readonly value: string; readonly label: string }[];
+  readonly defaultUnit: string;
+  readonly titlePlaceholder: string;
+}
+
+const SERVICE_CONDITIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: 'PRESENCIAL', label: 'Presencial en campus' },
+  { value: 'VIRTUAL', label: 'Virtual (Teams / Zoom)' },
+  { value: 'HIBRIDO', label: 'Híbrido' },
+];
+
+const TECH_CONDITIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: 'NUEVO', label: 'Nuevo / sellado' },
+  { value: 'SEMINUEVO', label: 'Seminuevo' },
+  { value: 'USADO', label: 'Usado operativo' },
+];
+
+const CATEGORY_FORM_CONFIG: Record<string, CategoryFormConfig> = {
+  SNACKS_FOOD: {
+    itemType: 'PRODUCT',
+    conditionLabel: 'Preparación / Disponibilidad',
+    conditions: [
+      { value: 'CASERO', label: 'Casero / hecho hoy' },
+      { value: 'SELLADO', label: 'Empaque sellado' },
+      { value: 'BAJO_PEDIDO', label: 'Bajo pedido' },
+    ],
+    defaultUnit: '/ porción',
+    titlePlaceholder: 'Ej. Empanadas caseras o brownies',
+  },
+  CLOTHING_THRIFT: {
+    itemType: 'PRODUCT',
+    conditionLabel: 'Estado de la prenda',
+    conditions: [
+      { value: 'NUEVO', label: 'Nuevo con etiqueta' },
+      { value: 'SEMINUEVO', label: 'Seminuevo' },
+      { value: 'USADO', label: 'Buen estado / usado' },
+    ],
+    defaultUnit: '/ prenda',
+    titlePlaceholder: 'Ej. Polera UTP talla M o casaca',
+  },
+  SECOND_HAND_TECH: {
+    itemType: 'PRODUCT',
+    conditionLabel: 'Estado del equipo',
+    conditions: TECH_CONDITIONS,
+    defaultUnit: '/ unidad',
+    titlePlaceholder: 'Ej. Laptop, tablet o monitor seminuevo',
+  },
+  TECH_GADGETS: {
+    itemType: 'PRODUCT',
+    conditionLabel: 'Estado del equipo',
+    conditions: TECH_CONDITIONS,
+    defaultUnit: '/ unidad',
+    titlePlaceholder: 'Ej. Calculadora Científica Casio fx-991LA X',
+  },
+  PRINTING_SUPPLIES: {
+    itemType: 'PRODUCT',
+    conditionLabel: 'Tipo / Estado',
+    conditions: [
+      { value: 'NUEVO', label: 'Nuevo' },
+      { value: 'A_PEDIDO', label: 'Impresión al momento' },
+      { value: 'SEMINUEVO', label: 'Seminuevo' },
+    ],
+    defaultUnit: '/ unidad',
+    titlePlaceholder: 'Ej. Impresiones a color o anillado de tesis',
+  },
+  TUTORING: {
+    itemType: 'SERVICE',
+    conditionLabel: 'Modalidad',
+    conditions: SERVICE_CONDITIONS,
+    defaultUnit: '/ hora',
+    titlePlaceholder: 'Ej. Asesoría en Cálculo Integral y Ecuaciones',
+  },
+  EXAM_PREP: {
+    itemType: 'SERVICE',
+    conditionLabel: 'Modalidad',
+    conditions: SERVICE_CONDITIONS,
+    defaultUnit: '/ hora',
+    titlePlaceholder: 'Ej. Repaso intensivo para PC2 de Física II',
+  },
+  PROJECT_HELP: {
+    itemType: 'SERVICE',
+    conditionLabel: 'Modalidad de apoyo',
+    conditions: [
+      { value: 'VIRTUAL', label: 'Virtual (Teams / Zoom)' },
+      { value: 'PRESENCIAL', label: 'Presencial en campus' },
+      { value: 'HIBRIDO', label: 'Híbrido' },
+    ],
+    defaultUnit: '/ proyecto',
+    titlePlaceholder: 'Ej. Revisión de proyecto Spring Boot o RSL',
+  },
+};
+
+const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '/ proyecto']);
+
 @Component({
   selector: 'app-marketplace-publish-drawer',
   standalone: true,
@@ -88,7 +185,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 <select
                   #cat
                   [value]="selectedCategory()"
-                  (change)="selectedCategory.set(cat.value)"
+                  (change)="onCategoryChange(cat.value)"
                   class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                   style="border-radius: var(--r-control-md)"
                 >
@@ -100,39 +197,20 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               </div>
             </label>
 
-            @if (itemType() === 'PRODUCT') {
+            @if (activeConfig(); as cfg) {
               <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
-                <span>Estado / Condición</span>
+                <span>{{ cfg.conditionLabel }}</span>
                 <div class="relative">
                   <select
-                    #condition
+                    #conditionSelect
                     [value]="selectedCondition()"
-                    (change)="selectedCondition.set(condition.value)"
+                    (change)="selectedCondition.set(conditionSelect.value)"
                     class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                     style="border-radius: var(--r-control-md)"
                   >
-                    <option value="NUEVO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Nuevo</option>
-                    <option value="SEMINUEVO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Seminuevo</option>
-                    <option value="USADO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Usado</option>
-                    <option value="CASERO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Casero / del día</option>
-                  </select>
-                  <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
-                </div>
-              </label>
-            } @else {
-              <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
-                <span>Modalidad</span>
-                <div class="relative">
-                  <select
-                    #modality
-                    [value]="selectedCondition()"
-                    (change)="selectedCondition.set(modality.value)"
-                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
-                    style="border-radius: var(--r-control-md)"
-                  >
-                    <option value="PRESENCIAL" class="bg-[var(--surface-input)] text-[var(--foreground)]">Presencial en campus</option>
-                    <option value="VIRTUAL" class="bg-[var(--surface-input)] text-[var(--foreground)]">Virtual (Teams / Zoom)</option>
-                    <option value="HIBRIDO" class="bg-[var(--surface-input)] text-[var(--foreground)]">Híbrido</option>
+                    @for (opt of cfg.conditions; track opt.value) {
+                      <option [value]="opt.value" class="bg-[var(--surface-input)] text-[var(--foreground)]">{{ opt.label }}</option>
+                    }
                   </select>
                   <lucide-icon name="chevron-down" class="h-3.5 w-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></lucide-icon>
                 </div>
@@ -149,7 +227,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               maxlength="120"
               [value]="title()"
               (input)="title.set(titleInput.value); validationError.set(null)"
-              [placeholder]="itemType() === 'PRODUCT' ? 'Ej. Calculadora Científica Casio fx-991LA X' : 'Ej. Asesoría en Cálculo Integral y Ecuaciones'"
+              [placeholder]="activeConfig().titlePlaceholder"
               class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
               style="border-radius: var(--r-control-md)"
             />
@@ -195,7 +273,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                 maxlength="30"
                 [value]="unit()"
                 (input)="unit.set(unitInput.value)"
-                [placeholder]="itemType() === 'PRODUCT' ? '/ unidad' : '/ hora'"
+                [placeholder]="activeConfig().defaultUnit"
                 class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
@@ -357,10 +435,6 @@ export class PublishDrawerComponent {
   readonly fileSelected = output<File>();
   readonly fileCleared = output<void>();
 
-  readonly publishableCategories = computed(() =>
-    this.categories().filter((c) => c.id !== 'ALL')
-  );
-
   readonly itemType = signal<'PRODUCT' | 'SERVICE'>('PRODUCT');
   readonly selectedCategory = signal('TECH_GADGETS');
   readonly selectedCondition = signal('SEMINUEVO');
@@ -374,6 +448,19 @@ export class PublishDrawerComponent {
   readonly selectedFileName = signal<string | null>(null);
   readonly validationError = signal<string | null>(null);
 
+  readonly publishableCategories = computed(() => {
+    const type = this.itemType();
+    return this.categories().filter((c) => {
+      if (c.id === 'ALL') return false;
+      const cfg = CATEGORY_FORM_CONFIG[c.id];
+      return cfg ? cfg.itemType === type : type === 'PRODUCT';
+    });
+  });
+
+  readonly activeConfig = computed<CategoryFormConfig>(() =>
+    CATEGORY_FORM_CONFIG[this.selectedCategory()] ?? CATEGORY_FORM_CONFIG['TECH_GADGETS']
+  );
+
   private selectedFile: File | null = null;
 
   @HostListener('document:keydown.escape')
@@ -383,19 +470,28 @@ export class PublishDrawerComponent {
 
   setItemType(type: 'PRODUCT' | 'SERVICE'): void {
     this.itemType.set(type);
-    if (type === 'SERVICE') {
-      if (this.unit() === '/ unidad') this.unit.set('/ hora');
-      if (['NUEVO', 'SEMINUEVO', 'USADO', 'CASERO'].includes(this.selectedCondition())) {
-        this.selectedCondition.set('PRESENCIAL');
-      }
-      if (!['TUTORING', 'EXAM_PREP', 'PROJECT_HELP'].includes(this.selectedCategory())) {
-        this.selectedCategory.set('TUTORING');
-      }
-    } else {
-      if (this.unit() === '/ hora') this.unit.set('/ unidad');
-      if (['PRESENCIAL', 'VIRTUAL', 'HIBRIDO'].includes(this.selectedCondition())) {
-        this.selectedCondition.set('SEMINUEVO');
-      }
+    const valid = this.publishableCategories();
+    if (!valid.some((c) => c.id === this.selectedCategory()) && valid.length > 0) {
+      this.onCategoryChange(valid[0].id);
+      return;
+    }
+    this.syncDefaultsForCategory(this.selectedCategory());
+  }
+
+  onCategoryChange(categoryId: string): void {
+    this.selectedCategory.set(categoryId);
+    this.syncDefaultsForCategory(categoryId);
+  }
+
+  private syncDefaultsForCategory(categoryId: string): void {
+    const cfg = CATEGORY_FORM_CONFIG[categoryId];
+    if (!cfg) return;
+    if (!cfg.conditions.some((opt) => opt.value === this.selectedCondition())) {
+      this.selectedCondition.set(cfg.conditions[0].value);
+    }
+    const currentUnit = this.unit().trim();
+    if (!currentUnit || DEFAULT_UNITS.has(currentUnit)) {
+      this.unit.set(cfg.defaultUnit);
     }
   }
 

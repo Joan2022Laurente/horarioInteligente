@@ -1,6 +1,7 @@
 package com.utp.horario.interfaces.rest;
 
 import com.utp.horario.application.service.NetworkingApplicationService;
+import com.utp.horario.application.service.StudyMatchService;
 import com.utp.horario.domain.model.aggregate.StudentNetworkingProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
 import com.utp.horario.infrastructure.mappers.NetworkingProfileMapper;
@@ -10,6 +11,10 @@ import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.CreateBeaconRequest;
 import com.utp.horario.interfaces.rest.dto.StudentNetworkingProfileDto;
 import com.utp.horario.interfaces.rest.dto.StudyBeaconDto;
+import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.RequestMatchBody;
+import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.RespondMatchBody;
+import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.StudyMatchItemDto;
+import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.StudyMatchOverviewDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * API REST del Networking Universitario (Fase 1.0). Doble ruteo institucional
@@ -40,6 +46,7 @@ import java.util.List;
 public class NetworkingController {
 
     private final NetworkingApplicationService networkingService;
+    private final StudyMatchService studyMatchService;
     private final StudyBeaconMapper beaconMapper;
     private final NetworkingProfileMapper profileMapper;
 
@@ -98,16 +105,61 @@ public class NetworkingController {
         return ResponseEntity.ok(ApiResponse.ok("Mesa de estudio cancelada exitosamente", null));
     }
 
-    /** Perfiles candidatos REALES para el Matching Dual (sin ghost y sin el consultante). */
+    /** Perfiles candidatos REALES para el Matching Dual (canales ocultos hasta match mutuo ACCEPTED). */
     @GetMapping("/profiles")
     public ResponseEntity<ApiResponse<List<StudentNetworkingProfileDto>>> getProfiles(
             @CurrentStudent String studentId,
             @RequestParam(required = false) String campus) {
+        studyMatchService.ensureMascotProfile(studentId);
+        Set<String> acceptedPartners = studyMatchService.findAcceptedPartnerCodes(studentId);
         List<StudentNetworkingProfile> profiles = networkingService.listEligibleProfiles(studentId, campus);
         List<StudentNetworkingProfileDto> dtos = profiles.stream()
                 .map(profileMapper::toDto)
+                .map(dto -> studyMatchService.sanitizeContactForViewer(dto, studentId, acceptedPartners))
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(dtos));
+    }
+
+    /** Estado de solicitudes enviadas, recibidas y matches mutuos aceptados del estudiante. */
+    @GetMapping("/matches")
+    public ResponseEntity<ApiResponse<StudyMatchOverviewDto>> getMatchesOverview(
+            @CurrentStudent String studentId) {
+        return ResponseEntity.ok(ApiResponse.ok(studyMatchService.getOverview(studentId)));
+    }
+
+    /** Envía una solicitud de match; se concreta al instante si es mutuo o hacia la mascota oficial. */
+    @PostMapping("/matches/request")
+    public ResponseEntity<ApiResponse<StudyMatchItemDto>> requestMatch(
+            @CurrentStudent String studentId,
+            @RequestBody RequestMatchBody body) {
+        if (body == null || body.getTargetCode() == null || body.getTargetCode().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("El código del compañero es obligatorio."));
+        }
+        try {
+            StudyMatchItemDto result = studyMatchService.requestMatch(studentId, body.getTargetCode());
+            return ResponseEntity.ok(ApiResponse.ok("Solicitud procesada", result));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
+        }
+    }
+
+    /** Acepta o rechaza una solicitud de match recibida. */
+    @PostMapping("/matches/{id}/respond")
+    public ResponseEntity<ApiResponse<StudyMatchItemDto>> respondToMatch(
+            @CurrentStudent String studentId,
+            @PathVariable String id,
+            @RequestBody RespondMatchBody body) {
+        if (body == null || body.getAction() == null || body.getAction().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("La acción es obligatoria (ACCEPT o REJECT)."));
+        }
+        try {
+            StudyMatchItemDto result = studyMatchService.respondToMatch(studentId, id, body.getAction());
+            return ResponseEntity.ok(ApiResponse.ok("Respuesta registrada", result));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(403).body(ApiResponse.fail(e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
+        }
     }
 
     /** Upsert del perfil de networking del estudiante autenticado (identidad por token). */

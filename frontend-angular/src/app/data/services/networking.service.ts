@@ -6,6 +6,8 @@ import {
   StudentNetworkingProfile,
   StudyBuddyMatch,
   StudyBeaconRow,
+  StudyMatchOverview,
+  StudyMatchRequestItem,
   FreeWindow
 } from '@domain/models/matching';
 import { calculateStudentFreeWindows } from '../networking/matching-engine';
@@ -258,4 +260,53 @@ export class NetworkingService {
   joinBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return joinBeacon(this.beaconContext(), beaconId); }
   leaveBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return leaveBeacon(this.beaconContext(), beaconId); }
   deleteBeacon(beaconId: string): Observable<boolean> { return deleteBeacon(this.beaconContext(), beaconId); }
+
+  getMatchOverview(): Observable<StudyMatchOverview> {
+    return this.http.get<ApiResponse<StudyMatchOverview>>(`${this.apiUrl}/matches`).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudieron cargar las solicitudes de match.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        return throwError(() => new Error(err?.error?.error || err?.error?.message || err?.message || 'No se pudieron cargar las solicitudes de match.'));
+      })
+    );
+  }
+
+  requestMatch(targetCode: string): Observable<StudyMatchRequestItem> {
+    return this.http.post<ApiResponse<StudyMatchRequestItem>>(`${this.apiUrl}/matches/request`, { targetCode }).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudo enviar la solicitud de match.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo enviar la solicitud de match.';
+        this.uiFeedback.error('No se pudo enviar la solicitud.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  respondToMatch(requestId: string, action: 'ACCEPT' | 'REJECT'): Observable<StudyMatchRequestItem> {
+    return this.http.post<ApiResponse<StudyMatchRequestItem>>(
+      `${this.apiUrl}/matches/${encodeURIComponent(requestId)}/respond`,
+      { action }
+    ).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudo responder la solicitud de match.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo responder la solicitud.';
+        this.uiFeedback.error('No se pudo responder la solicitud.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
 }
