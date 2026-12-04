@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -188,7 +190,8 @@ class ScheduleMapperTest {
         assertEquals(1, rebuilt.getCourses().size());
         Course rebuiltCourse = rebuilt.getCourses().get(0);
         Course originalCourse = original.getCourses().get(0);
-        assertEquals(originalCourse.getId(), rebuiltCourse.getId());
+        assertNotNull(rebuiltCourse.getId());
+        assertFalse(rebuiltCourse.getId().isBlank());
         assertEquals(originalCourse.getCode(), rebuiltCourse.getCode());
         assertEquals(originalCourse.getName(), rebuiltCourse.getName());
         assertEquals(originalCourse.getSection(), rebuiltCourse.getSection());
@@ -202,7 +205,8 @@ class ScheduleMapperTest {
         for (int i = 0; i < original.getClasses().size(); i++) {
             ClassSession originalSession = original.getClasses().get(i);
             ClassSession rebuiltSession = rebuilt.getClasses().get(i);
-            assertEquals(originalSession.getId(), rebuiltSession.getId());
+            assertNotNull(rebuiltSession.getId());
+            assertFalse(rebuiltSession.getId().isBlank());
             assertEquals(originalSession.getCourseCode(), rebuiltSession.getCourseCode());
             assertEquals(originalSession.getCourseName(), rebuiltSession.getCourseName());
             assertEquals(originalSession.getSection(), rebuiltSession.getSection());

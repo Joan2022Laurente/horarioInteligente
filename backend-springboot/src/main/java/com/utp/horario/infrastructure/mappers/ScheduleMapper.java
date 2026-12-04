@@ -386,10 +386,13 @@ public class ScheduleMapper {
                 && session.getCourseName().trim().equalsIgnoreCase(course.getCourseName().trim());
     }
 
+    /**
+     * Genera una clave primaria única por fila (UUID v4 de 36 caracteres).
+     * Nunca reutiliza el slug/ID global de la pasarela (ej. "c-lenguajes-de-programaci-n")
+     * porque distintos estudiantes comparten cursos y colisionarían en PRIMARY KEY.
+     */
     private String rowId(String candidate) {
-        return candidate != null && !candidate.isBlank() && candidate.trim().length() <= 36
-                ? candidate.trim()
-                : UUID.randomUUID().toString();
+        return UUID.randomUUID().toString();
     }
 
     /**
