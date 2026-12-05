@@ -63,7 +63,15 @@ export class NetworkingFacade {
   });
 
   readonly canUndo = computed(() => this.store.swipeHistory().length > 0);
-  readonly hasPassed = computed(() => this.store.passedIds().length > 0);
+  readonly hasPassed = computed(() => {
+    const passed = new Set(this.store.passedIds());
+    if (passed.size === 0) return false;
+    const accepted = new Set(this.store.acceptedCodes().map((c) => c.toUpperCase()));
+    const sent = new Set(this.store.sentRequests().map((r) => r.targetCode.toUpperCase()));
+    return this.filteredMatches().some(
+      (m) => passed.has(m.id) && !accepted.has(m.studentCode) && !sent.has(m.studentCode)
+    );
+  });
 
   readonly beacons = computed(() => {
     const myCode = this.profile()?.studentCode || '';
@@ -214,6 +222,8 @@ export class NetworkingFacade {
     this.store.passedIds.set([]);
     this.store.swipeHistory.update((h) => h.filter((item) => item.direction === 'right'));
     this.persistSwipes();
+    this.loadMatches(true);
+    this.loadMatchOverview();
   }
 
   select(id: string): void {

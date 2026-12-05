@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 
 /** Dumb: rejilla de compatibilidades reales. */
 @Component({
   selector: 'app-networking-matches-grid',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, DefaultAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -20,7 +21,13 @@ import { MatchVm } from '../../application/view-models/match.view-model';
         @for (match of matches(); track match.id) {
           <article (click)="open.emit(match.id)" class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 cursor-pointer hover:border-[var(--border-medium)] transition">
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0">{{ match.avatarLetter }}</div>
+              <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                @if (match.avatarUrl) {
+                  <img [src]="match.avatarUrl" [alt]="match.name" class="w-full h-full object-cover" />
+                } @else {
+                  <app-default-avatar [name]="match.name" [interactive]="false" />
+                }
+              </div>
               <div class="min-w-0">
                 <h3 class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">{{ match.name }}</h3>
                 <p class="text-[11px] text-[var(--text-muted)] truncate">{{ match.courseName }}</p>

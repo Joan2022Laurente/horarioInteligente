@@ -3,6 +3,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PROFILE_PROVIDERS } from '../../profile.providers';
 import { ProfileFacade } from '../../application/facades/profile.facade';
 import { AdminOpenRouterKeysCardComponent } from '../components/admin-openrouter-keys-card.component';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { AvatarUploadComponent } from '../components/avatar-upload.component';
 import { ContactFormComponent } from '../components/contact-form.component';
 import { McpLinkCardComponent } from '../components/mcp-link-card.component';
@@ -14,6 +15,7 @@ import { PROFILE_STYLES } from '../profile.styles';
   standalone: true,
   imports: [
     LucideAngularModule,
+    DefaultAvatarComponent,
     AvatarUploadComponent,
     ContactFormComponent,
     SessionCardComponent,
@@ -79,7 +81,7 @@ import { PROFILE_STYLES } from '../profile.styles';
  @if (facade.profile(); as profile) {
  <header class="stagger-1 space-y-6 pb-2">
  <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
- <app-profile-avatar-upload [avatarUrl]="profile.avatarUrl" [initials]="initials(profile.fullName)"
+ <app-profile-avatar-upload [avatarUrl]="profile.avatarUrl" [fullName]="profile.fullName" [initials]="initials(profile.fullName)"
  [uploading]="facade.uploadingAvatar()" (fileSelected)="facade.uploadAvatar($event)" />
  <div class="min-w-0 flex-1 space-y-2">
  <div class="flex flex-wrap items-center gap-2.5">
@@ -147,11 +149,11 @@ import { PROFILE_STYLES } from '../profile.styles';
  <aside class="stagger-3 space-y-5 lg:sticky lg:top-6 min-w-0">
  <div class="profile-card p-6 space-y-4">
  <div class="flex items-center justify-between gap-2">
- <div class="profile-avatar h-12 w-12 text-base font-bold select-none">
+ <div class="profile-avatar h-12 w-12 text-base font-bold select-none overflow-hidden">
  @if (profile.avatarUrl) {
  <img [src]="profile.avatarUrl" alt="Avatar" class="w-full h-full object-cover">
  } @else {
- <span>{{ initials(profile.fullName) }}</span>
+ <app-default-avatar [name]="profile.fullName" />
  }
  </div>
  <span class="rounded-[var(--r-badge)] bg-[var(--surface-subtle)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">

@@ -41,7 +41,7 @@ public class StudyMatchService {
     private final INetworkingProfileRepository profileRepository;
     private final NetworkingProfileMapper profileMapper;
 
-    public void ensureMascotProfile(String viewerStudentCode) {
+    public synchronized void ensureMascotProfile(String viewerStudentCode) {
         if (profileRepository.findById(MASCOT_CODE).isPresent()) {
             return;
         }

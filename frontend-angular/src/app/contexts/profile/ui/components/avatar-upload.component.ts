@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { PROFILE_STYLES } from '../profile.styles';
 
 /** Dumb: selecciona el archivo; la validación vive en el dominio/infraestructura. */
 @Component({
   selector: 'app-profile-avatar-upload',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, DefaultAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     PROFILE_STYLES,
@@ -18,7 +19,7 @@ import { PROFILE_STYLES } from '../profile.styles';
         @if (avatarUrl()) {
           <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover transition-opacity duration-200" />
         } @else {
-          <span class="transition-opacity duration-200">{{ initials() }}</span>
+          <app-default-avatar [name]="fullName() || initials()" />
         }
       </div>
       <button type="button" (click)="input.click()" [disabled]="uploading()" aria-label="Cambiar foto de perfil"
@@ -35,6 +36,7 @@ import { PROFILE_STYLES } from '../profile.styles';
 })
 export class AvatarUploadComponent {
   readonly avatarUrl = input<string | null>(null);
+  readonly fullName = input('');
   readonly initials = input('UTP');
   readonly uploading = input(false);
   readonly fileSelected = output<File>();

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { NETWORKING_PROVIDERS } from '../../networking.providers';
 import { NetworkingFacade } from '../../application/facades/networking.facade';
 import { DeckFilter } from '../../application/stores/networking.store';
@@ -17,6 +18,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
   imports: [
     CommonModule,
     LucideAngularModule,
+    DefaultAvatarComponent,
     SwipeDeckComponent,
     BeaconsPanelComponent,
     ProfileSummaryComponent,
@@ -176,8 +178,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
          @for (req of facade.receivedRequests(); track req.id) {
            <div class="p-4 bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
              <div class="flex items-center gap-3 min-w-0">
-               <div class="h-10 w-10 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-bold text-sm flex items-center justify-center shrink-0">
-                 {{ req.peer?.avatar_letter || req.requesterCode.charAt(0) }}
+               <div class="h-10 w-10 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
+                 @if (req.peer?.avatar_url) {
+                   <img [src]="req.peer!.avatar_url!" [alt]="req.peer?.full_name || req.requesterCode" class="w-full h-full object-cover" />
+                 } @else {
+                   <app-default-avatar [name]="req.peer?.full_name || req.requesterCode" [interactive]="false" />
+                 }
                </div>
                <div class="min-w-0">
                  <p class="text-sm font-bold text-[var(--foreground)] truncate">{{ req.peer?.full_name || req.requesterCode }}</p>
@@ -277,8 +283,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
  class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  >
- <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0">
- {{ conn.avatarLetter }}
+ <div class="h-9 w-9 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] text-xs font-bold flex items-center justify-center shrink-0 overflow-hidden">
+ @if (conn.avatarUrl) {
+ <img [src]="conn.avatarUrl" [alt]="conn.name" class="w-full h-full object-cover" />
+ } @else {
+ <app-default-avatar [name]="conn.name" [interactive]="false" />
+ }
  </div>
  <div class="min-w-0 flex-1">
  <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ conn.name }}</p>

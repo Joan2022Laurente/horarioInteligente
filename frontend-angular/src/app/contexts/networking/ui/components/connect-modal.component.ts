@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
 
@@ -7,7 +8,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
 @Component({
   selector: 'app-networking-connect-modal',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, DefaultAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -25,8 +26,12 @@ import { NETWORKING_STYLES } from '../networking.styles';
  >
  <div class="flex items-start justify-between gap-3">
  <div class="flex items-center gap-3 min-w-0">
- <div class="h-12 w-12 circle bg-[var(--surface-card)] text-[var(--accent-lime)] font-bold text-lg flex items-center justify-center shrink-0">
- {{ value.avatarLetter }}
+ <div class="h-12 w-12 circle bg-[var(--surface-card)] text-[var(--accent-lime)] font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden">
+ @if (value.avatarUrl) {
+ <img [src]="value.avatarUrl" [alt]="value.name" class="w-full h-full object-cover" />
+ } @else {
+ <app-default-avatar [name]="value.name" />
+ }
  </div>
  <div class="min-w-0">
  <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-lime)]">

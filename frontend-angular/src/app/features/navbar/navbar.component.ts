@@ -54,7 +54,7 @@ export type { NavigationTab } from './navbar.types';
             <span>Copiloto</span>
           </button>
 
-          <!-- Account Code Indicator / Perfil -->
+          <!-- Account First Name Indicator / Perfil -->
           <button
             type="button"
             class="account-pill"
@@ -64,8 +64,8 @@ export type { NavigationTab } from './navbar.types';
             title="Mi Perfil y Canales de Contacto"
           >
             <span class="account-dot" aria-hidden="true"></span>
-            @if (codeLabel()) {
-              <span class="account-code">{{ codeLabel() }}</span>
+            @if (firstNameLabel()) {
+              <span class="account-code">{{ firstNameLabel() }}</span>
             }
           </button>
         </div>
@@ -89,10 +89,13 @@ export class NavbarComponent {
 
   readonly navTabs = DESKTOP_NAV_TABS;
 
-  /** Único consumo reactivo de identidad: signal del AuthService. */
-  readonly codeLabel = computed(() => {
+  /** Único consumo reactivo de identidad: primer nombre desde el signal de AuthService. */
+  readonly firstNameLabel = computed(() => {
     const student = this.authService.currentStudent();
-    return (student?.studentCode || student?.username || '').trim();
+    const raw = (student?.fullName || student?.name || '').trim();
+    if (!raw) return '';
+    const first = raw.split(/\s+/)[0];
+    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
   });
 
   constructor(public authService: AuthService) {}

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
 
@@ -24,7 +25,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
 @Component({
   selector: 'app-networking-swipe-deck',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -92,6 +93,16 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <lucide-icon name="rotate-ccw" class="h-3.5 w-3.5"></lucide-icon>
  <span>Reiniciar pila</span>
  </button>
+ } @else {
+ <button
+ type="button"
+ (click)="retry.emit()"
+ class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ >
+ <lucide-icon name="refresh-cw" class="h-3.5 w-3.5"></lucide-icon>
+ <span>Actualizar perfiles</span>
+ </button>
  }
  <button
  type="button"
@@ -117,8 +128,12 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <span class="text-[11px] text-[var(--text-muted)]">{{ behind.campus || 'UTP' }}</span>
  </div>
  <div class="flex items-center gap-3.5 my-auto opacity-80">
- <div class="h-14 w-14 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold text-xl flex items-center justify-center">
- {{ behind.avatarLetter }}
+ <div class="h-14 w-14 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold text-xl flex items-center justify-center overflow-hidden">
+ @if (behind.avatarUrl) {
+ <img [src]="behind.avatarUrl" [alt]="behind.name" class="w-full h-full object-cover" />
+ } @else {
+ <app-default-avatar [name]="behind.name" [interactive]="false" />
+ }
  </div>
  <div class="min-w-0">
  <h4 class="text-base font-bold tracking-tight text-[var(--foreground)] truncate">{{ behind.name }}</h4>
@@ -168,7 +183,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  @if (card.avatarUrl) {
  <img [src]="card.avatarUrl" [alt]="card.name" class="w-full h-full object-cover" />
  } @else {
- {{ card.avatarLetter }}
+ <app-default-avatar [name]="card.name" />
  }
  </div>
  <div class="min-w-0 flex-1">
