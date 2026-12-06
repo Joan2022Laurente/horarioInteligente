@@ -5,6 +5,7 @@ import { Observable, tap } from 'rxjs';
 import { StudentProfile, ApiResponse } from '@domain/models/utp.model';
 import { getCachedStudentProfile, saveCachedStudentProfile, clearAllLocalUserData } from '@data/syllabus/client-storage';
 import { AppDiagnosticLogger } from '@data/diagnostic-logger';
+import { isJwtExpired } from '@core/utils/jwt.utils';
 import { environment } from '@env/environment';
 
 /**
@@ -160,6 +161,11 @@ export class AuthService {
   private restoreSession(): void {
     const cachedProfile = getCachedStudentProfile();
     if (cachedProfile && (cachedProfile.token || cachedProfile.username)) {
+      if (!cachedProfile.token || isJwtExpired(cachedProfile.token)) {
+        console.warn('[AuthService] Sesión expirada al iniciar; redirigiendo al login.');
+        this.logout();
+        return;
+      }
       console.log('[AuthService] 🔄 Sesión restaurada desde perfil cifrado:', {
         student: cachedProfile.name,
         hasToken: !!cachedProfile.token,
@@ -193,6 +199,11 @@ export class AuthService {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
+        if (!parsed?.token || isJwtExpired(parsed.token)) {
+          console.warn('[AuthService] Sesión utp_auth_profile expirada al iniciar; redirigiendo al login.');
+          this.logout();
+          return;
+        }
         console.log('[AuthService] 🔄 Sesión restaurada desde utp_auth_profile:', {
           student: parsed.fullName || parsed.name,
           hasToken: !!parsed.token,

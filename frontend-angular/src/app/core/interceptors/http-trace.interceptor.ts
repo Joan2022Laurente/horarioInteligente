@@ -96,6 +96,10 @@ export const httpTraceInterceptor: HttpInterceptorFn = (req, next) => {
         const status = err?.status ?? 0;
         const msg = err?.error?.message || err?.message || '';
         console.error(`[HTTP-TRACE] ❌ ${req.method} ${url} falló en ${ms}ms [Status: ${status}] ${msg}`);
+        const isExpiredAuth = status === 401 || (status === 403 && !url.includes('/admin/'));
+        if (isExpiredAuth) {
+          return;
+        }
         const studentHeader = req.headers.get('x-user-id');
         sendClientErrorTelemetry(`${req.method} ${url}`, status, msg, ms, studentHeader);
       }
