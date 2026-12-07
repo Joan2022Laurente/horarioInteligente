@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
-import { ListingCardVm } from '../../application/view-models/listing.view-model';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
+import { ListingCardVm, listingStatusLabel, ownershipBadgeLabel } from '../../application/view-models/listing.view-model';
 import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
 /** Dumb: tarjeta de publicación. Sin servicios, sin datos de relleno. */
 @Component({
   selector: 'app-marketplace-listing-card',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [MARKETPLACE_STYLES],
   template: `
@@ -22,15 +24,21 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  >
  <!-- Card Image Aspect Square Frame -->
  <div class="relative aspect-square w-full bg-[var(--surface-input)] flex items-center justify-center overflow-hidden">
+ @if (imageUrl(); as src) {
  <img
- [src]="card().thumbnailUrl || card().imageUrl || defaultImage"
+ [src]="src"
  [alt]="card().title"
- (error)="onImgError($event)"
+ (error)="imageFailed.set(true)"
  loading="lazy"
  class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300 ease-out"
  />
+ } @else {
+ <div class="flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
+ <lucide-icon name="image-off" class="h-7 w-7"></lucide-icon>
+ <span class="text-[11px]">Sin imagen</span>
+ </div>
+ }
 
- <!-- Single Clean Status Pill Overlay (Solo estados reales o Mía) -->
  @if (card().status && card().status !== 'AVAILABLE') {
  <div class="absolute top-3 left-3 pointer-events-none">
  <span
@@ -49,7 +57,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <span
  class="px-3 py-1 text-[10.5px] font-bold tracking-wide uppercase bg-black/65 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)] backdrop-blur-md"
  >
- Mía
+ {{ ownershipLabel(card().itemType) }}
  </span>
  </div>
  }
@@ -60,25 +68,47 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <div class="space-y-1.5">
  <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
  <span class="font-semibold uppercase tracking-wider">
- {{ card().itemType === 'SERVICE' ? 'Servicio' : 'Producto' }}
+ {{ itemTypeLabel() }}
  </span>
  @if (card().condition) {
  <span class="truncate">{{ card().condition }}</span>
  }
  </div>
 
- <!-- Title (Hero of the card) -->
  <h3 class="text-sm font-bold tracking-[-0.02em] text-[var(--foreground)] line-clamp-2 leading-snug group-hover:text-[var(--accent-lime)] transition-colors">
  {{ card().title }}
  </h3>
 
- <p class="text-[11.5px] text-[var(--text-muted)] truncate">
- {{ card().location && card().location !== '—' ? card().location : card().sellerName }}
+ @if (card().courseName) {
+ <p class="text-[10px] font-semibold text-[var(--accent-lime)] truncate">{{ card().courseName }}</p>
+ }
+ </div>
+
+ <!-- Real Seller Row -->
+ <div class="flex items-center gap-2 min-w-0">
+ <div class="h-7 w-7 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] text-[10px] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+ @if (card().sellerAvatarUrl) {
+ <img [src]="card().sellerAvatarUrl!" [alt]="card().sellerName" class="w-full h-full object-cover" />
+ } @else {
+ <app-default-avatar
+ [name]="card().sellerName"
+ [color]="card().sellerAvatarColor"
+ [interactive]="false" />
+ }
+ </div>
+ <div class="min-w-0">
+ <p class="flex items-center gap-1 text-[11px] font-bold text-[var(--foreground)] min-w-0">
+ <span class="truncate">{{ card().sellerName }}</span>
+ <app-verified-badge size="xs" />
  </p>
+ <p class="text-[10px] text-[var(--text-muted)] truncate">
+ {{ card().location !== '—' ? card().location : (card().sellerCampus || 'Sede no registrada') }}
+ </p>
+ </div>
  </div>
 
  <!-- Real Price Row -->
- <div class="pt-3 border-t border-[var(--border-subtle)] flex items-baseline justify-between mt-auto">
+ <div class="pt-3 flex items-baseline justify-between mt-auto">
  <div class="flex items-baseline gap-1">
  <span class="text-base font-extrabold tracking-[-0.03em] tabular-nums text-[var(--foreground)] group-hover:text-[var(--accent-lime)] transition-colors">
  {{ card().priceLabel }}
@@ -102,18 +132,23 @@ export class ListingCardComponent {
   readonly card = input.required<ListingCardVm>();
   readonly select = output<string>();
 
-  readonly defaultImage = 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?q=80&w=600&auto=format&fit=crop';
+  readonly imageFailed = signal(false);
+  readonly imageUrl = computed(() => {
+    if (this.imageFailed()) return null;
+    return this.card().thumbnailUrl || this.card().imageUrl;
+  });
 
-  statusLabel(status: string): string {
-    if (status === 'SOLD') return 'VENDIDO';
-    if (status === 'PAUSED') return 'PAUSADO';
-    return 'APARTADO';
+  itemTypeLabel(): string {
+    if (this.card().itemType === 'SERVICE') return 'Servicio';
+    if (this.card().itemType === 'PRODUCT') return 'Producto';
+    return 'Publicación';
   }
 
-  onImgError(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (img && img.src !== this.defaultImage) {
-      img.src = this.defaultImage;
-    }
+  statusLabel(status: string | null): string {
+    return listingStatusLabel(status);
+  }
+
+  ownershipLabel(itemType: string | null): string {
+    return ownershipBadgeLabel(itemType);
   }
 }

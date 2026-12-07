@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, effect, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { MatchIntent } from '@domain/models/matching';
@@ -32,11 +32,11 @@ const SUGGESTED_SKILLS = [
         aria-modal="true"
       >
         <div
-          class="net-sheet w-full max-w-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 sm:p-6 space-y-5 shadow-none max-h-[90vh] overflow-y-auto text-left"
+          class="net-sheet w-full max-w-lg bg-[var(--surface-card)] p-5 sm:p-6 space-y-5 shadow-none max-h-[90vh] overflow-y-auto text-left"
           style="border-radius: var(--r-card)"
           (click)="$event.stopPropagation()"
         >
-          <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+          <div class="flex items-center justify-between pb-3">
             <div>
               <h3 class="text-base font-bold tracking-tight text-[var(--foreground)]">Preferencias de Study Match</h3>
               <p class="text-xs text-[var(--text-muted)] mt-0.5">Define qué buscas y tus habilidades visibles</p>
@@ -79,7 +79,7 @@ const SUGGESTED_SKILLS = [
               Tus habilidades ({{ selectedSkills().length }}/6)
             </span>
             <div class="flex flex-wrap gap-1.5">
-              @for (skill of suggestedSkills; track skill) {
+              @for (skill of skillOptions(); track skill) {
                 <button
                   type="button"
                   (click)="toggleSkill(skill)"
@@ -101,7 +101,7 @@ const SUGGESTED_SKILLS = [
                 maxlength="24"
                 placeholder="Otra habilidad (ej. TypeScript)"
                 (keydown.enter)="addCustomSkill(customSkill.value, customSkill); $event.preventDefault()"
-                class="net-input flex-1 bg-[var(--surface-input)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
+                class="net-input flex-1 bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
                 style="border-radius: var(--r-control-md)"
               />
               <button
@@ -116,7 +116,7 @@ const SUGGESTED_SKILLS = [
           </div>
 
           <!-- Modo Invisible -->
-          <div class="flex items-center justify-between gap-3 py-3 border-t border-[var(--border-subtle)]">
+          <div class="flex items-center justify-between gap-3 py-3">
             <div>
               <p class="text-xs font-bold tracking-tight text-[var(--foreground)]">Modo Invisible</p>
               <p class="text-[11px] text-[var(--text-muted)]">Oculta tu tarjeta del deck de otros estudiantes</p>
@@ -134,7 +134,11 @@ const SUGGESTED_SKILLS = [
             </button>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          @if (error()) {
+            <p class="text-xs text-[var(--accent-rose)] leading-relaxed">{{ error() }}</p>
+          }
+
+          <div class="flex justify-end gap-2 pt-2">
             <button
               type="button"
               (click)="close.emit()"
@@ -162,16 +166,20 @@ export class NetworkingProfileSheetComponent {
   readonly open = input(false);
   readonly profile = input<ProfileVm | null>(null);
   readonly saving = input(false);
+  readonly error = input<string | null>(null);
 
   readonly close = output<void>();
   readonly save = output<{ skills: string[]; match_intent: MatchIntent; ghost_mode: boolean }>();
 
   readonly intentOptions = INTENT_OPTIONS;
-  readonly suggestedSkills = SUGGESTED_SKILLS;
 
   readonly selectedIntent = signal<MatchIntent>('PROJECT_TEAM');
   readonly selectedSkills = signal<string[]>([]);
   readonly ghostMode = signal(false);
+  readonly skillOptions = computed(() => {
+    const custom = this.selectedSkills().filter((skill) => !SUGGESTED_SKILLS.includes(skill));
+    return [...SUGGESTED_SKILLS, ...custom];
+  });
 
   constructor() {
     effect(() => {

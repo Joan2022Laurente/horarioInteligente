@@ -22,6 +22,9 @@ public class PublishMarketplaceCommand {
     private final String thumbnailUrl;
     private final String badge;
     private final String location;
+    private final String sellerCode;
+    private final String campus;
+    private final String courseName;
     private final String tutorName;
     private final String tutorCareer;
     private final Integer tutorCycle;

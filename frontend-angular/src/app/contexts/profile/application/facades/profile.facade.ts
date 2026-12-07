@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import { PROFILE_REPOSITORY } from '../../profile.tokens';
 import { ProfileRepositoryPort } from '../../domain/ports/profile-repository.port';
 import { CampusLocation, PhoneNumber, SocialLink } from '../../domain/value-objects/profile-value-objects';
@@ -25,6 +25,15 @@ export class ProfileFacade {
   readonly saving = this.store.saving.asReadonly();
   readonly saveSuccess = this.store.saveSuccess.asReadonly();
   readonly uploadingAvatar = this.store.uploadingAvatar.asReadonly();
+  readonly savingAvatarColor = this.store.savingAvatarColor.asReadonly();
+  readonly pendingAvatarColor = this.store.pendingAvatarColor.asReadonly();
+  readonly effectiveAvatarColor = computed(
+    () => this.store.pendingAvatarColor() ?? this.store.profile()?.avatarColor ?? 'cream',
+  );
+  readonly avatarColorDirty = computed(() => {
+    const saved = this.store.profile()?.avatarColor ?? 'cream';
+    return (this.store.pendingAvatarColor() ?? saved) !== saved;
+  });
   readonly error = this.store.error.asReadonly();
   readonly isMcpGuideOpen = this.store.isMcpGuideOpen.asReadonly();
 
@@ -40,6 +49,7 @@ export class ProfileFacade {
           return;
         }
         this.store.profile.set(profile);
+        this.store.pendingAvatarColor.set(profile.avatarColor ?? 'cream');
         this.store.phone.set(profile.phone ?? '');
         this.store.socialLink.set(profile.socialLink ?? '');
         this.store.campusLocation.set(profile.campusLocation ?? '');
@@ -134,6 +144,51 @@ export class ProfileFacade {
     } finally {
       this.store.uploadingAvatar.set(false);
     }
+  }
+
+  /** Sólo actualiza la vista previa local; no toca el backend. */
+  selectAvatarColor(colorId: string): void {
+    if (!this.store.profile()) return;
+    this.store.error.set(null);
+    this.store.pendingAvatarColor.set(colorId);
+  }
+
+  /** Persiste el color pendiente únicamente cuando el servidor confirma la entidad guardada. */
+  confirmAvatarColor(): void {
+    const current = this.store.profile();
+    const colorId = this.store.pendingAvatarColor();
+    if (!current || !colorId || this.store.savingAvatarColor()) return;
+    if (colorId === (current.avatarColor ?? 'cream')) return;
+
+    this.store.savingAvatarColor.set(true);
+    this.store.error.set(null);
+    this.repository.update({ avatarColor: colorId }).subscribe({
+      next: (saved) => {
+        this.store.savingAvatarColor.set(false);
+        if (!saved) {
+          this.store.error.set('El servidor no confirmó el color de avatar.');
+          return;
+        }
+        this.store.profile.set(saved);
+        this.store.pendingAvatarColor.set(saved.avatarColor ?? 'cream');
+      },
+      error: (err: unknown) => {
+        this.store.savingAvatarColor.set(false);
+        const status = err instanceof HttpErrorResponse ? err.status : 0;
+        if (status === 401 || status === 403) {
+          this.store.error.set('Tu sesión expiró. Vuelve a iniciar sesión para guardar el color del avatar.');
+          return;
+        }
+        this.store.error.set(err instanceof Error ? err.message : 'No fue posible actualizar el color del avatar.');
+      },
+    });
+  }
+
+  /** Descarta la vista previa y restaura el color persistido, sin llamar al backend. */
+  cancelAvatarColor(): void {
+    if (this.store.savingAvatarColor()) return;
+    this.store.pendingAvatarColor.set(this.store.profile()?.avatarColor ?? 'cream');
+    this.store.error.set(null);
   }
 
   logout(): void {

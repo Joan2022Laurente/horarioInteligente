@@ -99,7 +99,7 @@ import { PROFILE_STYLES } from '../profile.styles';
  <div class="pt-2 flex flex-wrap items-center gap-3">
  <button type="submit" [disabled]="saving()"
  class="btn-primary-action w-full sm:w-auto px-6 py-2.5 flex items-center justify-center gap-2 text-sm font-bold cursor-pointer disabled:opacity-50">
- <lucide-icon [name]="saving() ? 'loader-2' : 'check'" class="h-4 w-4" [class.animate-spin]="saving()"></lucide-icon>
+ <lucide-icon [name]="saving() ? 'loader-circle' : 'check'" class="h-4 w-4" [class.animate-spin]="saving()"></lucide-icon>
  <span>{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</span>
  </button>
  </div>

@@ -35,7 +35,7 @@ const INTENT_LABELS: Record<string, string> = {
         </div>
 
         <p class="text-xs text-[var(--text-muted)]">
-          {{ value.career || 'Pregrado UTP' }}
+          {{ value.career || 'Carrera no registrada' }}
           @if (value.cycleLabel) { · {{ value.cycleLabel }} }
           @if (value.campus) { · {{ value.campus }} }
         </p>
@@ -70,7 +70,8 @@ export class ProfileSummaryComponent {
   readonly profile = input<ProfileVm | null>(null);
   readonly edit = output<void>();
 
-  intentLabel(intent: string): string {
-    return INTENT_LABELS[intent] || 'Equipo de Proyecto';
+  intentLabel(intent: string | null): string {
+    if (!intent) return 'Sin preferencia';
+    return INTENT_LABELS[intent] ?? intent;
   }
 }

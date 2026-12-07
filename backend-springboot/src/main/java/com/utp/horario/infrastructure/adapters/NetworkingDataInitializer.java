@@ -42,7 +42,7 @@ public class NetworkingDataInitializer implements CommandLineRunner {
             return;
         }
 
-        log.info("[NetworkingDataInitializer] 🚀 Sembrando mesas de estudio activas en study_beacons...");
+        log.info("[NetworkingDataInitializer] Sembrando mesas de estudio activas en study_beacons...");
         LocalDateTime now = LocalDateTime.now();
 
         List<StudyBeaconEntity> beacons = List.of(
@@ -99,7 +99,7 @@ public class NetworkingDataInitializer implements CommandLineRunner {
         );
 
         beaconRepository.saveAll(beacons);
-        log.info("[NetworkingDataInitializer] ✅ {} mesas de estudio sembradas como demo de sustentación.", beacons.size());
+        log.info("[NetworkingDataInitializer] {} mesas de estudio sembradas como demo de sustentación.", beacons.size());
     }
 
     private void seedCandidateProfiles() {
@@ -108,7 +108,7 @@ public class NetworkingDataInitializer implements CommandLineRunner {
             return;
         }
 
-        log.info("[NetworkingDataInitializer] 🚀 Sembrando perfiles candidatos para el Matching Dual...");
+        log.info("[NetworkingDataInitializer] Sembrando perfiles candidatos para el Matching Dual...");
         LocalDateTime now = LocalDateTime.now();
 
         List<StudentNetworkingProfileEntity> profiles = List.of(
@@ -165,6 +165,6 @@ public class NetworkingDataInitializer implements CommandLineRunner {
         );
 
         profileRepository.saveAll(profiles);
-        log.info("[NetworkingDataInitializer] ✅ {} perfiles candidatos sembrados como demo de sustentación.", profiles.size());
+        log.info("[NetworkingDataInitializer] {} perfiles candidatos sembrados como demo de sustentación.", profiles.size());
     }
 }

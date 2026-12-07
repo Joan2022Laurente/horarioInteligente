@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { MARKETPLACE_PROVIDERS } from '../../marketplace.providers';
 import { MarketplaceFacade } from '../../application/facades/marketplace.facade';
+import { listingStatusLabel, ownershipBadgeLabel } from '../../application/view-models/listing.view-model';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { CatalogGridComponent } from '../components/catalog-grid.component';
 import { FiltersPanelComponent } from '../components/filters-panel.component';
 import { PublishDrawerComponent } from '../components/publish-drawer.component';
@@ -11,7 +14,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 @Component({
   selector: 'app-marketplace-view',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, CatalogGridComponent, FiltersPanelComponent, PublishDrawerComponent],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, CatalogGridComponent, FiltersPanelComponent, PublishDrawerComponent],
   providers: MARKETPLACE_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [MARKETPLACE_STYLES],
@@ -23,7 +26,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <!-- ===================================================================== -->
  <main class="w-full md:col-span-3 space-y-6">
  <!-- Top Editorial Header Bar -->
- <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+ <header class="pt-1 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
  <div class="space-y-1.5">
  <div class="flex items-center gap-3 flex-wrap">
  <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">
@@ -125,11 +128,18 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  >
  <!-- Left Modal Image Frame -->
  <div class="md:w-5/12 bg-[var(--bg-main)] relative flex items-center justify-center overflow-hidden">
+ @if (item.imageUrl || item.thumbnailUrl) {
  <img
- [src]="item.imageUrl || item.thumbnailUrl || defaultItemImage"
+ [src]="item.imageUrl || item.thumbnailUrl!"
  [alt]="item.title"
  class="w-full h-52 md:h-full object-cover"
  />
+ } @else {
+ <div class="h-52 md:h-full w-full flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
+ <lucide-icon name="image-off" class="h-8 w-8"></lucide-icon>
+ <span class="text-xs">Sin imagen</span>
+ </div>
+ }
  <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent md:hidden"></div>
 
  @if (item.status && item.status !== 'AVAILABLE') {
@@ -141,13 +151,13 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  'bg-[var(--accent-orange)]/10 text-[var(--accent-orange)]': item.status === 'RESERVED'
  }"
  >
- {{ item.status === 'SOLD' ? 'VENDIDO' : (item.status === 'PAUSED' ? 'PAUSADO' : 'APARTADO') }}
+ {{ statusLabel(item.status) }}
  </span>
  } @else if (item.isMine) {
  <span
  class="absolute top-4 left-4 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider bg-[var(--accent-lime)]/15 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)]"
  >
- Mía
+ {{ ownershipLabel(item.itemType) }}
  </span>
  }
  </div>
@@ -163,6 +173,11 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  class="px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--surface-subtle)] border-none shadow-none rounded-[var(--r-badge)]"
  >
  {{ item.condition }}
+ </span>
+ }
+ @if (item.courseName) {
+ <span class="px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 border-none shadow-none rounded-[var(--r-badge)]">
+ {{ item.courseName }}
  </span>
  }
  @if (item.location && item.location !== '—') {
@@ -201,36 +216,47 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  </div>
 
  <!-- Seller Profile -->
- <div class="flex items-center gap-3 pt-4 border-t border-[var(--border-subtle)]">
- <div class="h-9 w-9 circle bg-[var(--surface-subtle)] text-[var(--foreground)] font-bold text-xs flex items-center justify-center shrink-0 border-none">
- {{ item.sellerName.charAt(0) }}
+ <div class="flex items-center gap-3 pt-4">
+ <div class="h-9 w-9 circle bg-[var(--surface-subtle)] text-[var(--foreground)] font-bold text-xs flex items-center justify-center shrink-0 border-none overflow-hidden">
+ @if (item.sellerAvatarUrl) {
+ <img [src]="item.sellerAvatarUrl!" [alt]="item.sellerName" class="w-full h-full object-cover" />
+ } @else {
+ <app-default-avatar [name]="item.sellerName" [color]="item.sellerAvatarColor" [interactive]="false" />
+ }
  </div>
  <div class="min-w-0 flex-1">
  <p class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5 truncate">
  <span class="truncate">{{ item.sellerName }}</span>
- <span
- class="px-2.5 py-1 text-[11px] font-semibold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none shadow-none rounded-[var(--r-badge)] shrink-0"
- >
- UTP
- </span>
+ <app-verified-badge size="xs" />
  </p>
  <p class="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
- {{ item.sellerCareer || 'Estudiante Pregrado' }} @if (item.sellerCycleLabel) { · {{ item.sellerCycleLabel }} }
+ {{ item.sellerCareer || 'Carrera no registrada' }} @if (item.sellerCycleLabel) { · {{ item.sellerCycleLabel }} }
+ @if (item.sellerCampus) { · {{ item.sellerCampus }} }
  </p>
  </div>
  </div>
 
  <!-- Clean Description -->
- <div class="border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)] leading-relaxed max-h-36 overflow-y-auto no-scrollbar">
+ <div class=" pt-4 text-xs text-[var(--text-muted)] leading-relaxed max-h-36 overflow-y-auto no-scrollbar">
  <p>{{ item.description || 'Sin descripción adicional especificada.' }}</p>
  </div>
 
  <!-- Campus Trust & Direct Channel Info -->
- <div class="border-t border-[var(--border-subtle)] pt-4 flex items-center gap-2">
+ <div class=" pt-4 flex items-center gap-2">
  <lucide-icon name="shield-check" class="h-4 w-4 text-[var(--accent-lime)] shrink-0"></lucide-icon>
  <div class="min-w-0 flex-1">
- <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Punto de entrega en campus • Teams institucional</p>
+ <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Punto de entrega en campus • Canal directo</p>
  <p class="text-xs text-[var(--foreground)] truncate font-sans tabular-nums mt-0.5">{{ facade.contactChannel() || 'Coordinación directa entre estudiantes UTP' }}</p>
+ @if (facade.contactUrl(); as contactUrl) {
+ <a
+ [href]="contactUrl"
+ target="_blank"
+ rel="noopener noreferrer"
+ class="text-[11px] font-semibold text-[var(--accent-lime)] hover:underline break-all"
+ >
+ Abrir canal de contacto
+ </a>
+ }
  </div>
  </div>
 
@@ -240,32 +266,35 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  </div>
 
  <!-- Modal Action Buttons Footer -->
- <div class="pt-4 border-t border-[var(--border-subtle)] mt-4">
+ <div class="pt-4 mt-4">
  @if (item.isMine) {
  <div class="flex flex-wrap gap-2">
- @if (item.status === 'PAUSED') {
+ @if (item.status === 'PAUSED' || item.status === 'RESERVED') {
  <button
  type="button"
+ [disabled]="facade.mutating()"
  (click)="facade.changeStatus('AVAILABLE')"
- class="mkt-btn flex-1 px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
+ class="mkt-btn flex-1 px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40"
  >
  Reactivar
  </button>
  } @else if (item.status !== 'SOLD') {
  <button
  type="button"
- (click)="facade.changeStatus('PAUSED')"
- class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
+ [disabled]="facade.mutating()"
+ (click)="facade.changeStatus(item.itemType === 'SERVICE' ? 'PAUSED' : 'RESERVED')"
+ class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40"
  >
- Pausar
+ {{ item.itemType === 'SERVICE' ? 'Pausar' : 'Apartar' }}
  </button>
  }
 
- @if (item.status !== 'SOLD') {
+ @if (item.itemType !== 'SERVICE' && item.status !== 'SOLD') {
  <button
  type="button"
+ [disabled]="facade.mutating()"
  (click)="facade.changeStatus('SOLD')"
- class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
+ class="mkt-btn flex-1 px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40"
  >
  Marcar Vendido
  </button>
@@ -273,8 +302,9 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 
  <button
  type="button"
+ [disabled]="facade.mutating()"
  (click)="facade.removeSelected()"
- class="mkt-btn px-4 py-2 bg-[var(--accent-orange)]/10 hover:bg-[var(--accent-orange)]/20 text-[var(--accent-orange)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]"
+ class="mkt-btn px-4 py-2 bg-[var(--accent-orange)]/10 hover:bg-[var(--accent-orange)]/20 text-[var(--accent-orange)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40"
  >
  Eliminar
  </button>
@@ -282,11 +312,17 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  } @else {
  <button
  type="button"
+ [disabled]="facade.contacting()"
  (click)="facade.contactSeller()"
- class="mkt-btn w-full px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] font-bold text-xs border-none shadow-none cursor-pointer flex items-center justify-center gap-2 active:scale-[0.97] rounded-[var(--r-button)]"
+ class="mkt-btn w-full px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] font-bold text-xs border-none shadow-none cursor-pointer flex items-center justify-center gap-2 active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40"
  >
+ @if (facade.contacting()) {
+ <lucide-icon name="loader-circle" class="h-4 w-4 animate-spin"></lucide-icon>
+ <span>Buscando canal…</span>
+ } @else {
  <lucide-icon name="message-square" class="h-4 w-4"></lucide-icon>
- <span>{{ item.itemType === 'PRODUCT' ? 'Pedir / Contactar' : 'Coordinar Asesoría' }}</span>
+ <span>{{ item.itemType === 'PRODUCT' ? 'Pedir / Contactar' : item.itemType === 'SERVICE' ? 'Coordinar Asesoría' : 'Contactar vendedor' }}</span>
+ }
  </button>
  }
  </div>
@@ -315,7 +351,6 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 })
 export class MarketplaceViewComponent implements OnInit {
   readonly facade = inject(MarketplaceFacade);
-  readonly defaultItemImage = 'https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?q=80&w=600&auto=format&fit=crop';
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -326,6 +361,14 @@ export class MarketplaceViewComponent implements OnInit {
 
   categoryLabel(categoryId: string): string {
     return this.facade.categories.find((c) => c.id === categoryId)?.label ?? categoryId;
+  }
+
+  statusLabel(status: string | null): string {
+    return listingStatusLabel(status);
+  }
+
+  ownershipLabel(itemType: string | null): string {
+    return ownershipBadgeLabel(itemType);
   }
 
   ngOnInit(): void {

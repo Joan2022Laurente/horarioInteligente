@@ -1,9 +1,9 @@
 import { Observable } from 'rxjs';
-import { Listing, ListingFilter, ListingStatus, Offer } from '../entities/listing.entity';
+import { Listing, ListingStatus } from '../entities/listing.entity';
 
 /** Repositorio del marketplace. Mutaciones sólo con confirmación del servidor. */
 export interface MarketplaceRepositoryPort {
-  list(filter: ListingFilter): Observable<readonly Listing[]>;
+  list(): Observable<readonly Listing[]>;
   publish(draft: {
     title: string;
     description: string;
@@ -14,9 +14,10 @@ export interface MarketplaceRepositoryPort {
     location: string | null;
     imageUrl: string | null;
     thumbnailUrl: string | null;
+    courseName: string | null;
     itemType: 'PRODUCT' | 'SERVICE';
   }): Observable<Listing | null>;
   changeStatus(id: string, status: ListingStatus): Observable<Listing | null>;
   remove(id: string): Observable<boolean>;
-  contact(offer: Offer): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }>;
+  contact(listingId: string): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }>;
 }

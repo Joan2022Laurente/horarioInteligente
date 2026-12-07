@@ -62,9 +62,9 @@ public class AuthenticateStudentCommandHandler {
                     String name = payload.hasNonNull("name") 
                             ? payload.path("name").asText() 
                             : (payload.hasNonNull("given_name") ? payload.path("given_name").asText() : studentCode);
-                    String email = payload.hasNonNull("email") 
-                            ? payload.path("email").asText() 
-                            : (!studentCode.isBlank() ? studentCode.toLowerCase() + "@utp.edu.pe" : "");
+                    String email = payload.hasNonNull("email")
+                            ? payload.path("email").asText()
+                            : "";
                     String userId = payload.hasNonNull("userId") 
                             ? payload.path("userId").asText() 
                             : (payload.hasNonNull("sub") ? payload.path("sub").asText() : (!studentCode.isBlank() ? "usr-" + studentCode.toLowerCase() : "usr-guest"));
@@ -80,6 +80,7 @@ public class AuthenticateStudentCommandHandler {
 
                     String phoneWhatsapp = null;
                     String avatarUrl = null;
+                    String avatarColor = null;
                     String socialLink = null;
                     String campusLocation = null;
                     String bio = null;
@@ -102,6 +103,7 @@ public class AuthenticateStudentCommandHandler {
                             }
                             phoneWhatsapp = existing.getPhoneWhatsapp();
                             avatarUrl = existing.getAvatarUrl();
+                            avatarColor = existing.getAvatarColor();
                             socialLink = existing.getSocialLink();
                             campusLocation = existing.getCampusLocation();
                             bio = existing.getBio();
@@ -122,6 +124,7 @@ public class AuthenticateStudentCommandHandler {
                             .currentCycle(cycle)
                             .phoneWhatsapp(phoneWhatsapp)
                             .avatarUrl(avatarUrl)
+                            .avatarColor(avatarColor)
                             .socialLink(socialLink)
                             .campusLocation(campusLocation)
                             .bio(bio)

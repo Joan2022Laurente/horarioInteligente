@@ -7,9 +7,40 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
   inject,
   input,
 } from '@angular/core';
+import {
+  AvatarExpression,
+  AvatarGesture,
+  AvatarGestureContext,
+  AvatarGestureScheduler,
+  DEFAULT_AVATAR_GESTURES,
+} from './avatar-motion';
+
+export interface AvatarColorPreset {
+  readonly id: 'cream' | 'lime' | 'mint' | 'sky' | 'sand' | 'lavender' | 'black';
+  readonly label: string;
+  readonly stop0: string;
+  readonly stop1: string;
+  /** Color del trazo facial: oscuro sobre fondos claros, claro sobre fondo negro. */
+  readonly ink: string;
+}
+
+export const AVATAR_COLOR_PRESETS: readonly AvatarColorPreset[] = [
+  { id: 'cream', label: 'Marfil', stop0: '#EEEAE3', stop1: '#E3DED5', ink: '#111111' },
+  { id: 'lime', label: 'Lima utopik', stop0: '#DDF67A', stop1: '#C8F135', ink: '#111111' },
+  { id: 'mint', label: 'Menta', stop0: '#D8EFE2', stop1: '#BFE2CE', ink: '#111111' },
+  { id: 'sky', label: 'Cielo', stop0: '#DAE9F8', stop1: '#C1D8EE', ink: '#111111' },
+  { id: 'sand', label: 'Arena', stop0: '#F2E2CC', stop1: '#E4CCA9', ink: '#111111' },
+  { id: 'lavender', label: 'Lavanda', stop0: '#E7E0F8', stop1: '#D3C7EE', ink: '#111111' },
+  { id: 'black', label: 'Negro', stop0: '#202020', stop1: '#050505', ink: '#F7F7F7' },
+];
+
+function resolveAvatarPalette(colorId?: string | null): AvatarColorPreset {
+  return AVATAR_COLOR_PRESETS.find((p) => p.id === colorId) ?? AVATAR_COLOR_PRESETS[0];
+}
 
 let nextAvatarUid = 0;
 
@@ -54,6 +85,7 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host {
+      --avatar-ink: #111111;
       display: block;
       width: 100%;
       height: 100%;
@@ -66,10 +98,10 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
       height: 100%;
     }
 
-    .ink { fill: #111111; }
+    .ink { fill: var(--avatar-ink); }
     .st {
       fill: none;
-      stroke: #111111;
+      stroke: var(--avatar-ink);
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -80,12 +112,13 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 400 400"
       role="img"
+      [style.--avatar-ink]="palette().ink"
       [attr.aria-label]="name() ? 'Avatar de ' + name() : 'Avatar por defecto'"
     >
       <defs>
         <radialGradient [attr.id]="gradId" cx="50%" cy="46%" r="70%">
-          <stop offset="0" stop-color="#EEEAE3" />
-          <stop offset="1" stop-color="#E3DED5" />
+          <stop offset="0" [attr.stop-color]="palette().stop0" />
+          <stop offset="1" [attr.stop-color]="palette().stop1" />
         </radialGradient>
       </defs>
 
@@ -135,10 +168,18 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
 export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
   readonly name = input<string>('');
   readonly gender = input<'male' | 'female' | 'auto'>('auto');
+  readonly color = input<string | null>(null);
   readonly interactive = input<boolean>(true);
+  /** Permite desactivar el seguimiento del mouse y dejar solo gestos aleatorios. */
+  readonly followPointer = input<boolean>(true);
+  /** Controla si la animación corre; úsalo con visibilidad real (IntersectionObserver). */
+  readonly active = input<boolean>(true);
+  /** Permite reemplazar el conjunto de gestos, por ejemplo en el laboratorio de avatares. */
+  readonly gestures = input<readonly AvatarGesture[]>(DEFAULT_AVATAR_GESTURES);
 
   readonly gradId = `utopik-av-g-${++nextAvatarUid}`;
   readonly variant = computed(() => inferAvatarVariant(this.name(), this.gender()));
+  readonly palette = computed(() => resolveAvatarPalette(this.color()));
 
   @ViewChild('svgEl', { static: true }) private svgEl?: ElementRef<SVGSVGElement>;
   @ViewChild('headGroup', { static: true }) private headGroup?: ElementRef<SVGGElement>;
@@ -152,11 +193,26 @@ export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
 
   private readonly ngZone = inject(NgZone);
   private rafId?: number;
-  private wanderTimer?: ReturnType<typeof setTimeout>;
-  private blinkTimer?: ReturnType<typeof setTimeout>;
-  private blinkCloseTimer?: ReturnType<typeof setTimeout>;
+  private lastFrameAt = 0;
   private mouseListener?: (e: MouseEvent) => void;
-  private lastMouseAt = 0;
+  private lastMouseAt = Number.NEGATIVE_INFINITY;
+  private gestureScheduler?: AvatarGestureScheduler;
+  private gestureSchedulerGestures?: readonly AvatarGesture[];
+  private blinkGeneration = 0;
+  private targetExpression: AvatarExpression = {};
+  private currentExpression: Required<Omit<AvatarExpression, 'durationMs'>> = {
+    mouthX: 0,
+    mouthY: 0,
+    mouthScaleX: 1,
+    mouthScaleY: 1,
+    mouthRotate: 0,
+    leftEyeScaleY: 1,
+    rightEyeScaleY: 1,
+    headTilt: 0,
+    headY: 0,
+    headScale: 1,
+  };
+  private expressionTimer?: ReturnType<typeof setTimeout>;
 
   // Estado suavizado vs objetivo normalizado [-1, 1]
   private targetX = 0;
@@ -165,29 +221,110 @@ export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
   private currentY = 0;
   private blinkScale = 1;
 
-  ngAfterViewInit(): void {
-    if (typeof window === 'undefined' || !this.interactive()) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  private readonly gestureContext: AvatarGestureContext = {
+    look: (x, y) => {
+      if (this.followPointer() && performance.now() - this.lastMouseAt < 2800) return;
+      this.targetX = x;
+      this.targetY = y;
+    },
+    blink: () => this.runBlinkSequence([{ scale: 0.06, at: 0 }, { scale: 1, at: 115 }]),
+    doubleBlink: () => this.runBlinkSequence([
+      { scale: 0.06, at: 0 },
+      { scale: 1, at: 115 },
+      { scale: 0.06, at: 255 },
+      { scale: 1, at: 360 },
+    ]),
+    express: (patch) => this.applyExpression(patch),
+  };
 
-    this.ngZone.runOutsideAngular(() => {
-      const hasFinePointer = window.matchMedia?.('(pointer: fine)').matches;
-      if (hasFinePointer) {
-        this.mouseListener = (e: MouseEvent) => this.onMouseMove(e);
-        window.addEventListener('mousemove', this.mouseListener, { passive: true });
+  constructor() {
+    effect(() => {
+      if (this.interactive() && this.active()) {
+        this.startMotion();
+      } else {
+        this.stopMotion();
       }
+    });
+    effect(() => {
+      this.togglePointerTracking(this.interactive() && this.followPointer());
+    });
+  }
 
-      this.scheduleWander();
-      this.scheduleBlink();
+  ngAfterViewInit(): void {
+    this.renderPose();
+  }
+
+  ngOnDestroy(): void {
+    this.stopMotion();
+    this.togglePointerTracking(false);
+  }
+
+  private prefersReducedMotion(): boolean {
+    return typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  }
+
+  private startMotion(): void {
+    if (typeof window === 'undefined' || this.prefersReducedMotion()) return;
+    const gestures = this.gestures();
+    this.ngZone.runOutsideAngular(() => {
+      if (!this.gestureScheduler || this.gestureSchedulerGestures !== gestures) {
+        this.gestureScheduler?.stop();
+        this.gestureScheduler = new AvatarGestureScheduler(this.gestureContext, gestures);
+        this.gestureSchedulerGestures = gestures;
+      }
+      this.gestureScheduler.start();
       this.startLoop();
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.rafId) cancelAnimationFrame(this.rafId);
-    if (this.wanderTimer) clearTimeout(this.wanderTimer);
-    if (this.blinkTimer) clearTimeout(this.blinkTimer);
-    if (this.blinkCloseTimer) clearTimeout(this.blinkCloseTimer);
-    if (this.mouseListener) window.removeEventListener('mousemove', this.mouseListener);
+  private stopMotion(): void {
+    this.gestureScheduler?.stop();
+    this.blinkGeneration++;
+    this.blinkScale = 1;
+    this.targetX = 0;
+    this.targetY = 0;
+    this.currentX = 0;
+    this.currentY = 0;
+    this.targetExpression = {};
+    this.currentExpression = {
+      mouthX: 0, mouthY: 0, mouthScaleX: 1, mouthScaleY: 1, mouthRotate: 0,
+      leftEyeScaleY: 1, rightEyeScaleY: 1, headTilt: 0, headY: 0, headScale: 1,
+    };
+    if (this.expressionTimer) {
+      clearTimeout(this.expressionTimer);
+      this.expressionTimer = undefined;
+    }
+    this.stopLoop();
+    this.renderPose();
+  }
+
+  private applyExpression(patch: AvatarExpression): void {
+    this.targetExpression = { ...patch };
+    if (this.expressionTimer) clearTimeout(this.expressionTimer);
+    const holdMs = patch.durationMs ?? 780;
+    this.expressionTimer = setTimeout(() => {
+      this.targetExpression = {};
+      this.expressionTimer = undefined;
+    }, holdMs);
+  }
+
+  private togglePointerTracking(enabled: boolean): void {
+    if (typeof window === 'undefined') return;
+    const shouldTrack = enabled && !this.prefersReducedMotion();
+    if (shouldTrack && !this.mouseListener) {
+      this.mouseListener = (event: MouseEvent) => this.onMouseMove(event);
+      this.ngZone.runOutsideAngular(() => {
+        window.addEventListener('mousemove', this.mouseListener!, { passive: true });
+      });
+      return;
+    }
+    if (!shouldTrack && this.mouseListener) {
+      window.removeEventListener('mousemove', this.mouseListener);
+      this.mouseListener = undefined;
+      this.targetX = 0;
+      this.targetY = 0;
+    }
   }
 
   private onMouseMove(event: MouseEvent): void {
@@ -205,87 +342,97 @@ export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
     this.lastMouseAt = performance.now();
   }
 
-  private scheduleWander(): void {
-    const delay = 1300 + Math.random() * 2200;
-    this.wanderTimer = setTimeout(() => {
-      // En móvil o si el mouse lleva > 2.8s quieto, realiza movimientos aleatorios vivos.
-      if (performance.now() - this.lastMouseAt > 2800) {
-        const snapCenter = Math.random() < 0.25;
-        this.targetX = snapCenter ? 0 : (Math.random() * 2 - 1) * 0.92;
-        this.targetY = snapCenter ? 0 : (Math.random() * 2 - 1) * 0.72;
-      }
-      this.scheduleWander();
-    }, delay);
-  }
-
-  private scheduleBlink(): void {
-    const delay = 2200 + Math.random() * 3400;
-    this.blinkTimer = setTimeout(() => {
-      this.triggerBlink(Math.random() < 0.18);
-      this.scheduleBlink();
-    }, delay);
-  }
-
-  private triggerBlink(doubleBlink: boolean): void {
-    this.blinkScale = 0.06;
-    this.blinkCloseTimer = setTimeout(() => {
-      this.blinkScale = 1;
-      if (doubleBlink) {
-        this.blinkCloseTimer = setTimeout(() => {
-          this.blinkScale = 0.06;
-          this.blinkCloseTimer = setTimeout(() => {
-            this.blinkScale = 1;
-          }, 105);
-        }, 140);
-      }
-    }, 115);
+  private runBlinkSequence(steps: readonly { scale: number; at: number }[]): void {
+    const generation = ++this.blinkGeneration;
+    for (const step of steps) {
+      setTimeout(() => {
+        if (generation === this.blinkGeneration) {
+          this.blinkScale = step.scale;
+        }
+      }, step.at);
+    }
   }
 
   private startLoop(): void {
-    const step = () => {
-      // Interpolación orgánica suave
-      this.currentX += (this.targetX - this.currentX) * 0.11;
-      this.currentY += (this.targetY - this.currentY) * 0.11;
+    if (this.rafId) return;
+    this.lastFrameAt = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameAt) / 1000));
+      this.lastFrameAt = now;
+      const alphaLook = 1 - Math.exp(-dt / 0.09);
+      const alphaEye = 1 - Math.exp(-dt / 0.055);
+      const alphaMouth = 1 - Math.exp(-dt / 0.09);
+      const alphaHead = 1 - Math.exp(-dt / 0.13);
 
-      const x = this.currentX;
-      const y = this.currentY;
-
-      const headTilt = x * 3.4;
-      const faceShiftX = x * 16;
-      const faceShiftY = y * 11;
-      const pupilX = x * 8.5;
-      const pupilY = y * 5.2;
-
-      this.headGroup?.nativeElement.setAttribute(
-        'transform',
-        `rotate(${headTilt.toFixed(2)} 200 212)`
-      );
-
-      this.leftEyePos?.nativeElement.setAttribute(
-        'transform',
-        `translate(${(135 + faceShiftX).toFixed(2)} ${(190 + faceShiftY).toFixed(2)})`
-      );
-      this.rightEyePos?.nativeElement.setAttribute(
-        'transform',
-        `translate(${(265 + faceShiftX).toFixed(2)} ${(190 + faceShiftY).toFixed(2)})`
-      );
-
-      const blinkAttr = `scale(1 ${this.blinkScale})`;
-      this.leftBlink?.nativeElement.setAttribute('transform', blinkAttr);
-      this.rightBlink?.nativeElement.setAttribute('transform', blinkAttr);
-
-      const pupilAttr = `translate(${pupilX.toFixed(2)} ${pupilY.toFixed(2)})`;
-      this.leftPupil?.nativeElement.setAttribute('transform', pupilAttr);
-      this.rightPupil?.nativeElement.setAttribute('transform', pupilAttr);
-
-      this.mouthGroup?.nativeElement.setAttribute(
-        'transform',
-        `translate(${(faceShiftX * 0.72).toFixed(2)} ${(faceShiftY * 0.65).toFixed(2)})`
-      );
-
+      this.currentX += (this.targetX - this.currentX) * alphaLook;
+      this.currentY += (this.targetY - this.currentY) * alphaLook;
+      const e = this.currentExpression;
+      const t = this.targetExpression;
+      e.mouthX += ((t.mouthX ?? 0) - e.mouthX) * alphaMouth;
+      e.mouthY += ((t.mouthY ?? 0) - e.mouthY) * alphaMouth;
+      e.mouthScaleX += ((t.mouthScaleX ?? 1) - e.mouthScaleX) * alphaMouth;
+      e.mouthScaleY += ((t.mouthScaleY ?? 1) - e.mouthScaleY) * alphaMouth;
+      e.mouthRotate += ((t.mouthRotate ?? 0) - e.mouthRotate) * alphaMouth;
+      e.leftEyeScaleY += ((t.leftEyeScaleY ?? 1) - e.leftEyeScaleY) * alphaEye;
+      e.rightEyeScaleY += ((t.rightEyeScaleY ?? 1) - e.rightEyeScaleY) * alphaEye;
+      e.headTilt += ((t.headTilt ?? 0) - e.headTilt) * alphaHead;
+      e.headY += ((t.headY ?? 0) - e.headY) * alphaHead;
+      e.headScale += ((t.headScale ?? 1) - e.headScale) * alphaHead;
+      this.renderPose();
       this.rafId = requestAnimationFrame(step);
     };
-
     this.rafId = requestAnimationFrame(step);
+  }
+
+  private stopLoop(): void {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = undefined;
+  }
+
+  private renderPose(): void {
+    const x = this.currentX;
+    const y = this.currentY;
+    const e = this.currentExpression;
+
+    const headTilt = x * 3.4 + e.headTilt;
+    const faceShiftX = x * 16;
+    const faceShiftY = y * 11;
+    const pupilX = x * 8.5;
+    const pupilY = y * 5.2;
+    const leftScaleY = Math.min(1.28, Math.max(0.06, this.blinkScale * e.leftEyeScaleY));
+    const rightScaleY = Math.min(1.28, Math.max(0.06, this.blinkScale * e.rightEyeScaleY));
+
+    this.headGroup?.nativeElement.setAttribute(
+      'transform',
+      `translate(200 ${(212 + e.headY).toFixed(2)}) rotate(${headTilt.toFixed(2)}) scale(${e.headScale.toFixed(3)}) translate(-200 -212)`
+    );
+
+    this.leftEyePos?.nativeElement.setAttribute(
+      'transform',
+      `translate(${(135 + faceShiftX).toFixed(2)} ${(190 + faceShiftY).toFixed(2)})`
+    );
+    this.rightEyePos?.nativeElement.setAttribute(
+      'transform',
+      `translate(${(265 + faceShiftX).toFixed(2)} ${(190 + faceShiftY).toFixed(2)})`
+    );
+
+    this.leftBlink?.nativeElement.setAttribute(
+      'transform',
+      `scale(1 ${leftScaleY.toFixed(3)})`
+    );
+    this.rightBlink?.nativeElement.setAttribute(
+      'transform',
+      `scale(1 ${rightScaleY.toFixed(3)})`
+    );
+
+    const pupilAttr = `translate(${pupilX.toFixed(2)} ${pupilY.toFixed(2)})`;
+    this.leftPupil?.nativeElement.setAttribute('transform', pupilAttr);
+    this.rightPupil?.nativeElement.setAttribute('transform', pupilAttr);
+
+    this.mouthGroup?.nativeElement.setAttribute(
+      'transform',
+      `translate(${(faceShiftX * 0.72 + e.mouthX).toFixed(2)} ${(faceShiftY * 0.65 + e.mouthY).toFixed(2)}) `
+      + `translate(200 275) rotate(${e.mouthRotate.toFixed(2)}) scale(${e.mouthScaleX.toFixed(2)} ${e.mouthScaleY.toFixed(2)}) translate(-200 -275)`
+    );
   }
 }

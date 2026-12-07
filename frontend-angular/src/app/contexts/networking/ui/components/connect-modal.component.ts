@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
 
@@ -8,7 +9,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
 @Component({
   selector: 'app-networking-connect-modal',
   standalone: true,
-  imports: [LucideAngularModule, DefaultAvatarComponent],
+  imports: [LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -20,7 +21,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  aria-modal="true"
  >
  <div
- class="net-modal w-full max-w-md bg-[var(--surface-card)] p-5 sm:p-6 space-y-4 shadow-none text-left"
+ class="net-modal w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--surface-card)] p-5 sm:p-6 space-y-4 shadow-none text-left"
  style="border-radius: var(--r-card)"
  (click)="$event.stopPropagation()"
  >
@@ -30,16 +31,19 @@ import { NETWORKING_STYLES } from '../networking.styles';
  @if (value.avatarUrl) {
  <img [src]="value.avatarUrl" [alt]="value.name" class="w-full h-full object-cover" />
  } @else {
- <app-default-avatar [name]="value.name" />
+ <app-default-avatar [name]="value.name" [color]="value.avatarColor" />
  }
  </div>
  <div class="min-w-0">
  <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-lime)]">
  Conexión lista
  </span>
- <h3 class="text-base font-bold tracking-tight text-[var(--foreground)] truncate">{{ value.name }}</h3>
+ <h3 class="flex items-center gap-1.5 text-base font-bold tracking-tight text-[var(--foreground)] min-w-0">
+ <span class="truncate">{{ value.name }}</span>
+ <app-verified-badge size="xs" />
+ </h3>
  <p class="text-xs text-[var(--text-muted)] truncate">
- {{ value.career || 'Estudiante UTP' }}
+ {{ value.career || 'Carrera no registrada' }}
  @if (value.cycleLabel) { · {{ value.cycleLabel }} }
  </p>
  </div>
@@ -55,7 +59,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  </button>
  </div>
 
- <div class="pt-3 border-t border-[var(--border-subtle)] space-y-2 text-xs">
+ <div class="pt-3 space-y-2 text-xs">
  @if (value.courseName) {
  <p class="text-[var(--foreground)] font-semibold flex items-center gap-2">
  <lucide-icon name="book-open" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
@@ -112,13 +116,9 @@ import { NETWORKING_STYLES } from '../networking.styles';
  </button>
  </div>
 
- @if (value.isMascot) {
+ @if (!value.whatsappUrl && value.email) {
  <p class="text-[11px] text-center text-[var(--text-muted)]">
- Mascota oficial utopik · Match mutuo instantáneo para probar conexiones y organizar repasos con IA.
- </p>
- } @else if (!value.whatsappUrl && value.email) {
- <p class="text-[11px] text-center text-[var(--text-muted)]">
- Este estudiante no registró WhatsApp aún; coordina directo por Microsoft Teams ({{ value.email }}).
+ Este estudiante no registró WhatsApp aún; puedes escribirle a {{ value.email }}.
  </p>
  } @else if (!value.whatsappUrl && !value.email) {
  <p class="text-[11px] text-center text-[var(--text-muted)]">

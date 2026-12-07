@@ -20,10 +20,11 @@ export class HttpProfileRepository implements ProfileRepositoryPort {
 
   update(draft: ProfileDraft): Observable<StudentProfileEntity | null> {
     return this.profile.updateMyProfile({
-      phoneWhatsapp: draft.phone ?? '',
-      socialLink: draft.socialLink ?? '',
-      campusLocation: draft.campusLocation ?? '',
-      bio: draft.bio ?? '',
+      ...(draft.phone !== undefined ? { phoneWhatsapp: draft.phone ?? '' } : {}),
+      ...(draft.socialLink !== undefined ? { socialLink: draft.socialLink ?? '' } : {}),
+      ...(draft.campusLocation !== undefined ? { campusLocation: draft.campusLocation ?? '' } : {}),
+      ...(draft.bio !== undefined ? { bio: draft.bio ?? '' } : {}),
+      ...(draft.avatarColor !== undefined ? { avatarColor: draft.avatarColor ?? '' } : {}),
     }).pipe(map((res) => (res.success && res.data ? this.toEntity(res.data) : null)));
   }
 
@@ -50,6 +51,7 @@ export class HttpProfileRepository implements ProfileRepositoryPort {
       campusLocation: cached.campusLocation,
       bio: cached.bio,
       avatarUrl: cached.avatarUrl,
+      avatarColor: cached.avatarColor,
       username: cached.username || '',
     } as StudentProfile);
   }
@@ -70,6 +72,7 @@ export class HttpProfileRepository implements ProfileRepositoryPort {
       campusLocation: raw.campusLocation ?? null,
       bio: raw.bio ?? null,
       avatarUrl: raw.avatarUrl ?? null,
+      avatarColor: raw.avatarColor ?? null,
     };
   }
 }

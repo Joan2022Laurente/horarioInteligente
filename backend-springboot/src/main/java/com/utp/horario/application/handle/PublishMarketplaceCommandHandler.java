@@ -6,6 +6,7 @@ import com.utp.horario.application.dtos.MarketplaceDto;
 import com.utp.horario.domain.model.aggregate.MarketplaceItem;
 import com.utp.horario.domain.model.repositories.IMarketplaceRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,18 +25,16 @@ public class PublishMarketplaceCommandHandler {
         return assembler.toDto(saved);
     }
 
-    public List<MarketplaceDto> listAll() {
-        return repository.list().stream().map(assembler::toDto).toList();
-    }
-
-    public List<MarketplaceDto> search(String q, String type, String category, String status, String course) {
+    public List<MarketplaceDto> search(String q, String type, String category, String status, String course, int limit) {
         String cleanQ = (q != null) ? q.trim().toLowerCase() : null;
         String cleanType = (type != null && !type.isBlank() && !type.equalsIgnoreCase("ALL")) ? type.trim().toUpperCase() : null;
         String cleanCategory = (category != null && !category.isBlank() && !category.equalsIgnoreCase("ALL")) ? category.trim().toUpperCase() : null;
         String cleanStatus = (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) ? status.trim().toUpperCase() : null;
         String cleanCourse = (course != null && !course.isBlank() && !course.equalsIgnoreCase("ALL")) ? course.trim().toLowerCase() : null;
+        int safeLimit = Math.max(1, Math.min(limit, 100));
+        int scanLimit = Math.min(500, Math.max(100, safeLimit * 4));
 
-        return repository.list().stream()
+        return repository.listRecent(scanLimit).stream()
                 .filter(item -> {
                     if (cleanType != null && (item.getItemType() == null || !item.getItemType().equalsIgnoreCase(cleanType))) {
                         return false;
@@ -44,13 +43,14 @@ public class PublishMarketplaceCommandHandler {
                         return false;
                     }
                     if (cleanStatus != null) {
-                        String st = (item.getStatus() != null) ? item.getStatus().toUpperCase() : "AVAILABLE";
-                        if (!st.equals(cleanStatus)) return false;
+                        String st = item.getStatus() != null ? item.getStatus().toUpperCase() : null;
+                        if (st == null || !st.equals(cleanStatus)) return false;
                     }
                     if (cleanCourse != null) {
+                        String courseName = (item.getCourseName() != null) ? item.getCourseName().toLowerCase() : "";
                         String title = (item.getTitle() != null) ? item.getTitle().toLowerCase() : "";
                         String desc = (item.getDescription() != null) ? item.getDescription().toLowerCase() : "";
-                        if (!title.contains(cleanCourse) && !desc.contains(cleanCourse)) {
+                        if (!courseName.contains(cleanCourse) && !title.contains(cleanCourse) && !desc.contains(cleanCourse)) {
                             return false;
                         }
                     }
@@ -63,6 +63,7 @@ public class PublishMarketplaceCommandHandler {
                     }
                     return true;
                 })
+                .limit(safeLimit)
                 .map(assembler::toDto)
                 .toList();
     }
@@ -71,13 +72,7 @@ public class PublishMarketplaceCommandHandler {
         if (studentCode == null || studentCode.isBlank()) {
             return List.of();
         }
-        String clean = studentCode.trim().toLowerCase();
-        return repository.list().stream()
-                .filter(item -> {
-                    String tutor = (item.getTutorName() != null) ? item.getTutorName().toLowerCase() : "";
-                    String contact = (item.getContactMethod() != null) ? item.getContactMethod().toLowerCase() : "";
-                    return tutor.contains(clean) || contact.contains(clean);
-                })
+        return repository.findByStudentCode(studentCode.trim().toUpperCase()).stream()
                 .map(assembler::toDto)
                 .toList();
     }
@@ -87,14 +82,7 @@ public class PublishMarketplaceCommandHandler {
         if (opt.isEmpty()) return Optional.empty();
 
         MarketplaceItem item = opt.get();
-        if (studentCode != null && !studentCode.isBlank()) {
-            String tutor = (item.getTutorName() != null) ? item.getTutorName().toLowerCase() : "";
-            String contact = (item.getContactMethod() != null) ? item.getContactMethod().toLowerCase() : "";
-            String clean = studentCode.trim().toLowerCase();
-            if (!tutor.contains(clean) && !contact.contains(clean)) {
-                throw new IllegalStateException("Solo el estudiante propietario puede cambiar el estado de la publicación.");
-            }
-        }
+        requireOwner(item, studentCode, "cambiar el estado");
         item.changeStatus(newStatus);
         MarketplaceItem updated = repository.save(item);
         return Optional.of(assembler.toDto(updated));
@@ -104,27 +92,20 @@ public class PublishMarketplaceCommandHandler {
         return repository.findById(id).map(assembler::toDto);
     }
 
-    public List<MarketplaceDto> findByCategory(String category) {
-        return repository.findByCategory(category).stream().map(assembler::toDto).toList();
-    }
-
-    public List<MarketplaceDto> findByCourseCode(String courseCode) {
-        return repository.findByCourseCode(courseCode).stream().map(assembler::toDto).toList();
-    }
-
     public boolean delete(String id, String studentCode) {
         Optional<MarketplaceItem> opt = repository.findById(id);
         if (opt.isEmpty()) return false;
 
         MarketplaceItem item = opt.get();
-        if (studentCode != null && !studentCode.isBlank()) {
-            String tutor = (item.getTutorName() != null) ? item.getTutorName().toLowerCase() : "";
-            String contact = (item.getContactMethod() != null) ? item.getContactMethod().toLowerCase() : "";
-            String clean = studentCode.trim().toLowerCase();
-            if (!tutor.contains(clean) && !contact.contains(clean)) {
-                throw new IllegalStateException("Solo el estudiante propietario puede eliminar la publicación.");
-            }
-        }
+        requireOwner(item, studentCode, "eliminar");
         return repository.delete(id);
+    }
+
+    private void requireOwner(MarketplaceItem item, String studentCode, String action) {
+        String owner = item.getSellerCode();
+        String me = studentCode == null ? null : studentCode.trim();
+        if (owner == null || owner.isBlank() || me == null || me.isBlank() || !owner.equalsIgnoreCase(me)) {
+            throw new AccessDeniedException("Solo el estudiante propietario puede " + action + " la publicación.");
+        }
     }
 }

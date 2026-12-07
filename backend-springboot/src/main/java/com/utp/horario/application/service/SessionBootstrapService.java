@@ -21,7 +21,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -176,7 +178,7 @@ public class SessionBootstrapService {
         log.info("[SessionBootstrap] 📚 {} curso(s) matriculado(s) detectado(s) para [{}]", targets.size(), studentCode);
 
         // Paso 3: sílabos locales-first, faltantes en paralelo
-        int synced = resolveSyllabiConcurrently(targets, token);
+        int synced = resolveSyllabiConcurrently(studentCode, targets, token);
 
         // Paso 4 (no bloqueante): pre-sincronización de actividades/tareas oficiales en
         // segundo plano — la vista HOY servirá del Read Model de MySQL sin scraping.
@@ -225,6 +227,14 @@ public class SessionBootstrapService {
                 } catch (Exception ex) {
                     log.warn("[SessionBootstrap] ⚠️ Pre-sync de actividades pendiente para [{}]: {}",
                             studentCode, safeMessage(ex));
+                    if (telemetryService != null) {
+                        telemetryService.recordExceptionAsync(
+                                studentCode,
+                                "TASKS_SYNC",
+                                resolveTelemetryStatus(ex, 502),
+                                "/api/v1/auth/bootstrap#tasks-primer",
+                                ex);
+                    }
                 }
             });
         } finally {
@@ -275,13 +285,14 @@ public class SessionBootstrapService {
      * {@link #SYLLABUS_RESOLUTION_BUDGET_SECONDS}: los downloads inconclusos
      * continúan en segundo plano y persisten al completarse.
      */
-    private int resolveSyllabiConcurrently(List<CourseTarget> targets, String token) {
+    private int resolveSyllabiConcurrently(String studentCode, List<CourseTarget> targets, String token) {
         if (targets.isEmpty()) {
             return 0;
         }
         ExecutorService pool = Executors.newFixedThreadPool(
                 Math.min(targets.size(), MAX_PARALLEL_SYLLABUS_FETCHES));
         AtomicInteger synced = new AtomicInteger();
+        Set<String> settledCourses = ConcurrentHashMap.newKeySet();
         try {
             List<CompletableFuture<Void>> jobs = targets.stream()
                     .map(target -> CompletableFuture.runAsync(() -> {
@@ -290,10 +301,31 @@ public class SessionBootstrapService {
                                     target.courseCode(), target.sectionId(), null, token);
                             if (syllabus != null) {
                                 synced.incrementAndGet();
+                            } else if (telemetryService != null) {
+                                telemetryService.recordAsync(
+                                        studentCode,
+                                        "SYLLABUS_SYNC",
+                                        "WARN",
+                                        404,
+                                        "SyllabusNull",
+                                        syllabusEndpoint(target),
+                                        "Sílabo nulo para curso=[" + target.courseCode() + "] sectionId=[" + target.sectionId() + "]",
+                                        null,
+                                        null);
                             }
                         } catch (Exception ex) {
                             log.warn("[SessionBootstrap] ⚠️ Sílabo pendiente de [{}]: {}",
                                     target.courseCode(), safeMessage(ex));
+                            if (telemetryService != null) {
+                                telemetryService.recordExceptionAsync(
+                                        studentCode,
+                                        "SYLLABUS_SYNC",
+                                        resolveTelemetryStatus(ex, 502),
+                                        syllabusEndpoint(target),
+                                        ex);
+                            }
+                        } finally {
+                            settledCourses.add(target.courseCode());
                         }
                     }, pool))
                     .toList();
@@ -301,9 +333,25 @@ public class SessionBootstrapService {
                 CompletableFuture.allOf(jobs.toArray(new CompletableFuture[0]))
                         .get(SYLLABUS_RESOLUTION_BUDGET_SECONDS, TimeUnit.SECONDS);
             } catch (TimeoutException timeoutEx) {
+                List<String> pending = targets.stream()
+                        .map(CourseTarget::courseCode)
+                        .filter(code -> !settledCourses.contains(code))
+                        .toList();
                 log.warn("[SessionBootstrap] ⏱️ Presupuesto de {} s agotado esperando sílabos remotos: "
-                        + "los pendientes continúan en segundo plano y quedan reintentables.",
-                        SYLLABUS_RESOLUTION_BUDGET_SECONDS);
+                        + "pendientes={}",
+                        SYLLABUS_RESOLUTION_BUDGET_SECONDS, pending);
+                if (telemetryService != null) {
+                    telemetryService.recordAsync(
+                            studentCode,
+                            "SYLLABUS_SYNC",
+                            "WARN",
+                            504,
+                            "TimeoutException",
+                            "/api/v1/auth/bootstrap#syllabi-timeout",
+                            "Presupuesto de " + SYLLABUS_RESOLUTION_BUDGET_SECONDS + "s agotado; pendientes=" + pending,
+                            null,
+                            SYLLABUS_RESOLUTION_BUDGET_SECONDS * 1000L);
+                }
             } catch (ExecutionException ex) {
                 log.warn("[SessionBootstrap] ⚠️ Fallo agregado resolviendo sílabos: {}", safeMessage(ex));
             } catch (InterruptedException ex) {
@@ -314,6 +362,23 @@ public class SessionBootstrapService {
             pool.shutdown();
         }
         return synced.get();
+    }
+
+    private String syllabusEndpoint(CourseTarget target) {
+        String base = "/api/v1/auth/bootstrap#syllabus/" + target.courseCode();
+        return target.sectionId() != null ? base + "?sectionId=" + target.sectionId() : base;
+    }
+
+    private int resolveTelemetryStatus(Exception ex, int fallback) {
+        String msg = ex.getMessage();
+        if (msg != null) {
+            if (msg.contains("401")) return 401;
+            if (msg.contains("403")) return 403;
+            if (msg.contains("404")) return 404;
+            if (msg.contains("400")) return 400;
+            if (msg.contains("503")) return 503;
+        }
+        return fallback;
     }
 
     /** Objetivo de resolución de sílabo: código oficial de asignatura + su sección. */

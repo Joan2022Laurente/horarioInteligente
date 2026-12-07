@@ -2,6 +2,7 @@ package com.utp.horario.application.service;
 
 import com.utp.horario.domain.model.aggregate.StudentNetworkingProfile;
 import com.utp.horario.domain.model.repositories.INetworkingProfileRepository;
+import com.utp.horario.domain.model.repositories.IStudentRepository;
 import com.utp.horario.infrastructure.entities.StudyMatchRequestEntity;
 import com.utp.horario.infrastructure.mappers.NetworkingProfileMapper;
 import com.utp.horario.infrastructure.repositories.JPAStudyMatchRequestRepository;
@@ -9,14 +10,12 @@ import com.utp.horario.interfaces.rest.dto.StudentNetworkingProfileDto;
 import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.StudyMatchItemDto;
 import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.StudyMatchOverviewDto;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -24,56 +23,20 @@ import java.util.UUID;
 /**
  * Servicio de Match Mutuo multi-tenant.
  * Los canales de contacto (WhatsApp/Discord/Email) permanecen ocultos hasta que
- * ambas partes aceptan el match (status = ACCEPTED). Incluye la mascota oficial
- * de la app (UTOPIK_MASCOT), que acepta automáticamente para pruebas y demos.
+ * ambas partes aceptan el match (status = ACCEPTED).
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StudyMatchService {
 
-    public static final String MASCOT_CODE = "UTOPIK_MASCOT";
     private static final String STATUS_PENDING = "PENDING";
     private static final String STATUS_ACCEPTED = "ACCEPTED";
     private static final String STATUS_REJECTED = "REJECTED";
 
     private final JPAStudyMatchRequestRepository matchRepository;
     private final INetworkingProfileRepository profileRepository;
+    private final IStudentRepository studentRepository;
     private final NetworkingProfileMapper profileMapper;
-
-    public synchronized void ensureMascotProfile(String viewerStudentCode) {
-        if (profileRepository.findById(MASCOT_CODE).isPresent()) {
-            return;
-        }
-        String viewerCampus = Optional.ofNullable(viewerStudentCode)
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .flatMap(code -> profileRepository.findById(code.toUpperCase()))
-                .map(StudentNetworkingProfile::getCampus)
-                .filter(c -> c != null && !c.isBlank())
-                .orElse("Lima Centro");
-
-        StudentNetworkingProfile mascot = StudentNetworkingProfile.builder()
-                .studentCode(MASCOT_CODE)
-                .fullName("utopik · Mascota Oficial")
-                .avatarLetter("U")
-                .bio("Mascota oficial de utopik. Acepto tus solicitudes de match al instante para que pruebes conexiones y repasos con el Copiloto IA.")
-                .career("Asistente de Estudio")
-                .campus(viewerCampus)
-                .cycle(null)
-                .program("Mascota Oficial utopik")
-                .enrolledCoursesJson("[]")
-                .freeWindowsJson("[]")
-                .skillsJson("[\"Organización\",\"Repaso IA\",\"Sílabos UTP\"]")
-                .matchIntent("STUDY_BUDDY")
-                .contactChannelsJson("{}")
-                .ghostMode(false)
-                .updatedAt(LocalDateTime.now())
-                .build();
-
-        profileRepository.save(mascot);
-        log.info("[StudyMatch] Mascota oficial {} registrada en student_networking_profiles.", MASCOT_CODE);
-    }
 
     public Set<String> findAcceptedPartnerCodes(String studentCode) {
         String me = normalizeCode(studentCode);
@@ -103,7 +66,6 @@ public class StudyMatchService {
 
     public StudyMatchOverviewDto getOverview(String studentCode) {
         String me = requireCode(studentCode);
-        ensureMascotProfile(me);
 
         List<StudyMatchRequestEntity> all = matchRepository.findByRequesterCodeOrTargetCodeOrderByCreatedAtDesc(me, me);
         Set<String> acceptedCodes = new HashSet<>();
@@ -111,15 +73,18 @@ public class StudyMatchService {
         List<StudyMatchItemDto> sent = new ArrayList<>();
 
         for (StudyMatchRequestEntity row : all) {
-            if (STATUS_ACCEPTED.equals(row.getStatus())) {
-                String partner = me.equalsIgnoreCase(row.getRequesterCode()) ? row.getTargetCode() : row.getRequesterCode();
-                if (partner != null) acceptedCodes.add(partner.toUpperCase());
-            } else if (STATUS_PENDING.equals(row.getStatus())) {
-                if (me.equalsIgnoreCase(row.getTargetCode())) {
-                    received.add(toItemDto(row, row.getRequesterCode(), false));
-                } else if (me.equalsIgnoreCase(row.getRequesterCode())) {
-                    sent.add(toItemDto(row, row.getTargetCode(), false));
-                }
+            if (!STATUS_ACCEPTED.equals(row.getStatus())) continue;
+            String partner = me.equalsIgnoreCase(row.getRequesterCode()) ? row.getTargetCode() : row.getRequesterCode();
+            if (partner != null) acceptedCodes.add(partner.toUpperCase());
+        }
+        for (StudyMatchRequestEntity row : all) {
+            if (!STATUS_PENDING.equals(row.getStatus())) continue;
+            String partner = me.equalsIgnoreCase(row.getRequesterCode()) ? row.getTargetCode() : row.getRequesterCode();
+            if (partner != null && acceptedCodes.contains(partner.toUpperCase())) continue;
+            if (me.equalsIgnoreCase(row.getTargetCode())) {
+                received.add(toItemDto(row, row.getRequesterCode(), false));
+            } else if (me.equalsIgnoreCase(row.getRequesterCode())) {
+                sent.add(toItemDto(row, row.getTargetCode(), false));
             }
         }
 
@@ -139,9 +104,7 @@ public class StudyMatchService {
         if (me.equalsIgnoreCase(target)) {
             throw new IllegalArgumentException("No puedes enviarte una solicitud de match a ti mismo.");
         }
-        if (MASCOT_CODE.equals(target)) {
-            ensureMascotProfile(me);
-        } else if (profileRepository.findById(target).isEmpty()) {
+        if (profileRepository.findById(target).isEmpty()) {
             throw new IllegalArgumentException("El perfil seleccionado ya no está disponible.");
         }
 
@@ -153,9 +116,11 @@ public class StudyMatchService {
                 reverse.setStatus(STATUS_ACCEPTED);
                 reverse.setRespondedAt(LocalDateTime.now());
                 StudyMatchRequestEntity savedReverse = matchRepository.save(reverse);
+                resolveMirrorRequest(me, target, STATUS_ACCEPTED);
                 return toItemDto(savedReverse, target, true);
             }
             if (STATUS_ACCEPTED.equals(reverse.getStatus())) {
+                resolveMirrorRequest(me, target, STATUS_ACCEPTED);
                 return toItemDto(reverse, target, true);
             }
         }
@@ -172,12 +137,11 @@ public class StudyMatchService {
             return toItemDto(entity, target, true);
         }
 
-        boolean autoAccept = MASCOT_CODE.equals(target);
-        entity.setStatus(autoAccept ? STATUS_ACCEPTED : STATUS_PENDING);
-        entity.setRespondedAt(autoAccept ? LocalDateTime.now() : null);
+        entity.setStatus(STATUS_PENDING);
+        entity.setRespondedAt(null);
 
         StudyMatchRequestEntity saved = matchRepository.save(entity);
-        return toItemDto(saved, target, autoAccept);
+        return toItemDto(saved, target, false);
     }
 
     public StudyMatchItemDto respondToMatch(String studentCode, String requestId, String actionRaw) {
@@ -196,19 +160,59 @@ public class StudyMatchService {
         if (!me.equalsIgnoreCase(entity.getTargetCode())) {
             throw new IllegalStateException("Solo el destinatario puede responder esta solicitud de match.");
         }
+        if (!STATUS_PENDING.equals(entity.getStatus())) {
+            throw new IllegalArgumentException("La solicitud de match ya fue respondida.");
+        }
 
         boolean accepted = "ACCEPT".equals(action);
         entity.setStatus(accepted ? STATUS_ACCEPTED : STATUS_REJECTED);
         entity.setRespondedAt(LocalDateTime.now());
 
         StudyMatchRequestEntity saved = matchRepository.save(entity);
+        resolveMirrorRequest(me, entity.getRequesterCode(), accepted ? STATUS_ACCEPTED : STATUS_REJECTED);
         return toItemDto(saved, entity.getRequesterCode(), accepted);
     }
 
+    /** Mantiene ambas direcciones de una solicitud en el mismo estado para no dejar pendientes fantasma. */
+    private void resolveMirrorRequest(String requesterCode, String targetCode, String status) {
+        matchRepository.findByRequesterCodeAndTargetCode(requesterCode, targetCode).ifPresent(mirror -> {
+            if (STATUS_PENDING.equals(mirror.getStatus())) {
+                mirror.setStatus(status);
+                mirror.setRespondedAt(LocalDateTime.now());
+                matchRepository.save(mirror);
+            }
+        });
+    }
+
     private StudyMatchItemDto toItemDto(StudyMatchRequestEntity row, String peerCode, boolean includeContacts) {
-        StudentNetworkingProfileDto peerDto = profileRepository.findById(peerCode)
-                .map(profileMapper::toDto)
-                .orElse(null);
+        String normalizedPeer = peerCode == null ? null : peerCode.trim().toUpperCase();
+        StudentNetworkingProfileDto peerDto = normalizedPeer == null
+                ? null
+                : profileRepository.findById(normalizedPeer).map(profileMapper::toDto).orElse(null);
+        if (peerDto != null) {
+            studentRepository.findByStudentCode(normalizedPeer)
+                    .ifPresent(student -> {
+                        peerDto.setAvatarUrl(student.getAvatarUrl());
+                        peerDto.setAvatarColor(student.getAvatarColor());
+                        if (peerDto.getBio() == null || peerDto.getBio().isBlank()) {
+                            peerDto.setBio(student.getBio());
+                        }
+                        if (includeContacts) {
+                            java.util.Map<String, String> channels = peerDto.getContactChannels() == null
+                                    ? new java.util.LinkedHashMap<>()
+                                    : new java.util.LinkedHashMap<>(peerDto.getContactChannels());
+                            if ((channels.get("whatsapp") == null || channels.get("whatsapp").isBlank())
+                                    && student.getPhoneWhatsapp() != null && !student.getPhoneWhatsapp().isBlank()) {
+                                channels.put("whatsapp", student.getPhoneWhatsapp().trim());
+                            }
+                            if ((channels.get("email") == null || channels.get("email").isBlank())
+                                    && student.getEmail() != null && !student.getEmail().isBlank()) {
+                                channels.put("email", student.getEmail().trim());
+                            }
+                            peerDto.setContactChannels(channels);
+                        }
+                    });
+        }
         if (peerDto != null && !includeContacts) {
             peerDto.setContactChannels(null);
         }

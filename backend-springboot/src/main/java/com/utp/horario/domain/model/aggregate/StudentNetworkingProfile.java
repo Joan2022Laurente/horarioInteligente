@@ -21,12 +21,14 @@ public class StudentNetworkingProfile {
     private String fullName;
     private String avatarLetter;
     private String avatarUrl;
+    private String avatarColor;
     private String bio;
     private String career;
     private String campus;
     private Integer cycle;
     private String program;
     private String enrolledCoursesJson;
+    private String enrolledCourseCodesJson;
     private String freeWindowsJson;
     private String skillsJson;
     private String matchIntent;

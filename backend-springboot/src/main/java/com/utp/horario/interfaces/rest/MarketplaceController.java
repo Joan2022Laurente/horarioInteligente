@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Tag(name = "06. Marketplace Estudiantil", description = "Publicación y gestión de materiales académicos y tutorías")
@@ -40,7 +41,7 @@ public class MarketplaceController {
     private final PublishMarketplaceCommandHandler marketplaceCommandHandler;
     private final IStudentRepository studentRepository;
 
-    @Value("${SUPABASE_URL:https://vngkmsmyuuukyzvqbovs.supabase.co}")
+    @Value("${SUPABASE_URL:}")
     private String supabaseUrl;
 
     @Value("${SUPABASE_SERVICE_ROLE_KEY:}")
@@ -53,13 +54,15 @@ public class MarketplaceController {
     @Operation(summary = "Catálogo unificado con filtros por tipo, categoría, estado y búsqueda")
     @GetMapping
     public ResponseEntity<ApiResponse<List<MarketplaceDto>>> getItems(
+            @CurrentStudent(required = false) String studentId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String course) {
-        List<MarketplaceDto> items = marketplaceCommandHandler.search(q, type, category, status, course);
-        return ResponseEntity.ok(ApiResponse.ok(items));
+            @RequestParam(required = false) String course,
+            @RequestParam(defaultValue = "60") int limit) {
+        List<MarketplaceDto> items = marketplaceCommandHandler.search(q, type, category, status, course, limit);
+        return ResponseEntity.ok(ApiResponse.ok(enrichSellerData(items, studentId)));
     }
 
     @Operation(summary = "Listado de publicaciones del estudiante autenticado")
@@ -67,14 +70,16 @@ public class MarketplaceController {
     public ResponseEntity<ApiResponse<List<MarketplaceDto>>> getMyListings(
             @CurrentStudent String studentId) {
         List<MarketplaceDto> items = marketplaceCommandHandler.findByStudentCode(studentId);
-        return ResponseEntity.ok(ApiResponse.ok(items));
+        return ResponseEntity.ok(ApiResponse.ok(enrichSellerData(items, studentId)));
     }
 
     @Operation(summary = "Detalle de una publicación específica")
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<MarketplaceDto>> getItemById(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<MarketplaceDto>> getItemById(
+            @CurrentStudent(required = false) String studentId,
+            @PathVariable String id) {
         return marketplaceCommandHandler.findById(id)
-                .map(item -> ResponseEntity.ok(ApiResponse.ok(item)))
+                .map(item -> ResponseEntity.ok(ApiResponse.ok(enrichSellerData(List.of(item), studentId).get(0))))
                 .orElseGet(() -> ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada")));
     }
 
@@ -100,63 +105,45 @@ public class MarketplaceController {
     @Operation(summary = "Registra intención de contacto y devuelve deep links seguros (Teams / WhatsApp)")
     @PostMapping("/{id}/contact")
     public ResponseEntity<ApiResponse<Map<String, String>>> getContactHandshake(
-            @CurrentStudent(required = false) String studentId,
+            @CurrentStudent String studentId,
             @PathVariable String id) {
         return marketplaceCommandHandler.findById(id).map(item -> {
-            String tutor = item.getTutorName() != null ? item.getTutorName() : "Estudiante UTP";
-            String title = item.getTitle() != null ? item.getTitle() : "publicación";
-            String contactRaw = item.getContactMethod() != null ? item.getContactMethod() : "";
+            String sellerCode = trimToNull(item.getSellerCode());
+            StudentProfile seller = sellerCode == null
+                    ? null
+                    : studentRepository.findByStudentCode(sellerCode).orElse(null);
 
-            String teamsEmail = resolveInstitutionalEmail(contactRaw, tutor);
-            String message = String.format("Hola %s, vi tu publicación de '%s' en el Marketplace de Horario UTP y me interesa coordinar.", tutor, title);
+            String sellerName = seller != null && seller.getFullName() != null
+                    ? seller.getFullName()
+                    : (item.getTutorName() != null ? item.getTutorName() : sellerCode);
+            String title = item.getTitle() != null ? item.getTitle() : "publicación";
+            String message = String.format(
+                    "Hola %s, vi tu publicación de '%s' en el Marketplace de Horario UTP y me interesa coordinar.",
+                    sellerName != null ? sellerName : "estudiante",
+                    title);
 
             Map<String, String> response = new LinkedHashMap<>();
-            response.put("sellerName", tutor);
+            if (sellerName != null && !sellerName.isBlank()) {
+                response.put("sellerName", sellerName);
+            }
             response.put("prefilledMessage", message);
-            // Solo se exponen canales reales: si no hay correo institucional válido, Teams queda vacío.
-            if (teamsEmail != null && !teamsEmail.isBlank()) {
+
+            String teamsEmail = seller == null ? null : trimToNull(seller.getEmail());
+            if (teamsEmail != null) {
                 response.put("teamsEmail", teamsEmail);
-                response.put("teamsUrl", "https://teams.microsoft.com/l/chat/0/0?users=" + URLEncoder.encode(teamsEmail, StandardCharsets.UTF_8));
+                response.put("teamsUrl", "https://teams.microsoft.com/l/chat/0/0?users="
+                        + URLEncoder.encode(teamsEmail, StandardCharsets.UTF_8));
             }
 
-            resolveSellerProfile(contactRaw, tutor).ifPresent(seller -> {
-                String phone = seller.getPhoneWhatsapp();
-                if (phone != null && phone.trim().matches("9\\d{8}")) {
-                    String cleanPhone = phone.trim();
-                    response.put("whatsappNumber", cleanPhone);
-                    response.put("whatsappUrl", "https://wa.me/51" + cleanPhone + "?text=" + URLEncoder.encode(message, StandardCharsets.UTF_8));
-                }
-            });
+            String phone = seller == null ? null : trimToNull(seller.getPhoneWhatsapp());
+            if (phone != null && phone.matches("9\\d{8}")) {
+                response.put("whatsappNumber", phone);
+                response.put("whatsappUrl", "https://wa.me/51" + phone
+                        + "?text=" + URLEncoder.encode(message, StandardCharsets.UTF_8));
+            }
 
             return ResponseEntity.ok(ApiResponse.ok("Handshake institucional generado", response));
         }).orElseGet(() -> ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada")));
-    }
-
-    private java.util.Optional<StudentProfile> resolveSellerProfile(String contactRaw, String tutorName) {
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("([uU]\\d{8})").matcher(contactRaw + " " + tutorName);
-        if (!matcher.find()) {
-            return java.util.Optional.empty();
-        }
-        String code = matcher.group(1).toUpperCase();
-        return studentRepository.findByStudentCode(code)
-                .or(() -> studentRepository.findByStudentCode(code.toLowerCase()));
-    }
-
-    /**
-     * Resuelve únicamente un correo institucional real (uXXXXXXXX@utp.edu.pe).
-     * Nunca devuelve un correo genérico: si no hay identidad verificable, el canal se omite.
-     */
-    private String resolveInstitutionalEmail(String contactRaw, String tutorName) {
-        java.util.regex.Matcher emailMatcher = java.util.regex.Pattern
-                .compile("([uU]\\d{8}@utp\\.edu\\.pe)")
-                .matcher(contactRaw);
-        if (emailMatcher.find()) {
-            return emailMatcher.group(1).toLowerCase();
-        }
-        if (tutorName != null && tutorName.matches("[uU]\\d{8}")) {
-            return tutorName.toLowerCase() + "@utp.edu.pe";
-        }
-        return null;
     }
 
     @Operation(summary = "Sube imagen optimizada (original + thumbnail WebP) a Supabase Storage")
@@ -171,7 +158,13 @@ public class MarketplaceController {
         if (original.getSize() > 5 * 1024 * 1024 || thumbnail.getSize() > 2 * 1024 * 1024) {
             return ResponseEntity.badRequest().body(ApiResponse.fail("La imagen excede el tamaño máximo permitido (5 MB)."));
         }
-        if (supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()) {
+        String originalType = original.getContentType();
+        String thumbnailType = thumbnail.getContentType();
+        if (!"image/webp".equalsIgnoreCase(originalType) || !"image/webp".equalsIgnoreCase(thumbnailType)) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("Las imágenes deben estar comprimidas en WebP."));
+        }
+        if (supabaseUrl == null || supabaseUrl.isBlank()
+                || supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()) {
             return ResponseEntity.status(503).body(ApiResponse.fail("Almacenamiento de imágenes no configurado en el servidor."));
         }
 
@@ -179,10 +172,19 @@ public class MarketplaceController {
         String originalPath = "originals/" + baseId + ".webp";
         String thumbnailPath = "thumbnails/" + baseId + "_thumb.webp";
 
+        boolean originalUploaded = false;
         try {
             uploadObjectToSupabase(originalPath, original.getBytes());
+            originalUploaded = true;
             uploadObjectToSupabase(thumbnailPath, thumbnail.getBytes());
         } catch (Exception e) {
+            if (originalUploaded) {
+                try {
+                    deleteObjectFromSupabase(originalPath);
+                } catch (Exception cleanupError) {
+                    log.warn("[MarketplaceController] No se pudo limpiar la imagen original tras fallo de subida: {}", cleanupError.getMessage());
+                }
+            }
             log.error("[MarketplaceController] Error subiendo imagen a Supabase Storage: {}", e.getMessage());
             return ResponseEntity.status(502).body(ApiResponse.fail("No se pudo subir la imagen al almacenamiento: " + e.getMessage()));
         }
@@ -217,14 +219,60 @@ public class MarketplaceController {
     public ResponseEntity<ApiResponse<Void>> deleteItem(
             @CurrentStudent String studentId,
             @PathVariable String id) {
-        try {
-            boolean deleted = marketplaceCommandHandler.delete(id, studentId);
-            if (!deleted) {
-                return ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada o ya eliminada"));
+        MarketplaceDto item = marketplaceCommandHandler.findById(id).orElse(null);
+        boolean deleted = marketplaceCommandHandler.delete(id, studentId);
+        if (!deleted) {
+            return ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada o ya eliminada"));
+        }
+        boolean mediaCleaned = cleanupMarketplaceMedia(item);
+        String message = mediaCleaned
+                ? "Publicación eliminada exitosamente"
+                : "Publicación eliminada; no se pudieron limpiar todas las imágenes almacenadas";
+        return ResponseEntity.ok(ApiResponse.ok(message, null));
+    }
+
+    private boolean cleanupMarketplaceMedia(MarketplaceDto item) {
+        if (item == null) return true;
+        Set<String> objectPaths = new java.util.LinkedHashSet<>();
+        addStoragePath(item.getImageUrl(), objectPaths);
+        addStoragePath(item.getThumbnailUrl(), objectPaths);
+        if (objectPaths.isEmpty()) return true;
+        if (supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()) return false;
+
+        boolean allCleaned = true;
+        for (String objectPath : objectPaths) {
+            try {
+                deleteObjectFromSupabase(objectPath);
+            } catch (Exception e) {
+                allCleaned = false;
+                log.warn("[MarketplaceController] No se pudo eliminar la imagen [{}]: {}", objectPath, e.getMessage());
             }
-            return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada exitosamente", null));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(403).body(ApiResponse.fail(e.getMessage()));
+        }
+        return allCleaned;
+    }
+
+    private void addStoragePath(String publicUrl, Set<String> target) {
+        if (publicUrl == null || publicUrl.isBlank()) return;
+        String marker = "/storage/v1/object/public/marketplace/";
+        int index = publicUrl.indexOf(marker);
+        if (index < 0) return;
+        String path = publicUrl.substring(index + marker.length());
+        if (!path.isBlank()) target.add(path);
+    }
+
+    private void deleteObjectFromSupabase(String objectPath) throws Exception {
+        String cleanBase = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
+        String endpoint = cleanBase + "/storage/v1/object/marketplace/" + objectPath;
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(endpoint))
+                .timeout(Duration.ofSeconds(15))
+                .header("apikey", supabaseServiceRoleKey)
+                .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                .DELETE()
+                .build();
+        HttpResponse<String> res = storageHttpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 404 && (res.statusCode() < 200 || res.statusCode() >= 300)) {
+            throw new IllegalStateException("Supabase Storage HTTP " + res.statusCode() + ": " + res.body());
         }
     }
 
@@ -233,47 +281,106 @@ public class MarketplaceController {
     public ResponseEntity<ApiResponse<MarketplaceDto>> publishItem(
             @CurrentStudent String currentStudentId,
             @RequestBody MarketplacePublishRequest request) {
-        if (request.getTitle() == null || request.getTitle().isBlank()) {
-            return ResponseEntity.badRequest().body(ApiResponse.fail("El título es obligatorio"));
+        String title = trimToNull(request.getTitle());
+        if (title == null || title.length() > 255) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("El título es obligatorio y no puede exceder 255 caracteres."));
         }
-        if (request.getImageUrl() == null || request.getImageUrl().isBlank()) {
-            return ResponseEntity.badRequest().body(ApiResponse.fail("La imagen de la publicación es obligatoria."));
+        String imageUrl = trimToNull(request.getImageUrl());
+        if (imageUrl == null || !imageUrl.matches("^https?://.+")) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("La imagen de la publicación es obligatoria y debe ser una URL http(s)."));
+        }
+        Double priceVal = request.getNumericPrice();
+        if (priceVal == null || !Double.isFinite(priceVal) || priceVal <= 0) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("El precio debe ser mayor a 0."));
+        }
+        String category = trimToNull(request.getCategory());
+        if (category == null || category.length() > 64) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("La categoría es obligatoria."));
+        }
+        String itemType = trimToNull(request.getItemType());
+        if (itemType == null || (!itemType.equalsIgnoreCase("PRODUCT") && !itemType.equalsIgnoreCase("SERVICE"))) {
+            return ResponseEntity.badRequest().body(ApiResponse.fail("El tipo debe ser PRODUCT o SERVICE."));
         }
 
-        Double priceVal = request.getNumericPrice() != null ? request.getNumericPrice() : 0.0;
+        StudentProfile seller = studentRepository
+                .findByStudentCode(currentStudentId.trim().toUpperCase())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No existe el perfil del vendedor para la sesión autenticada."));
+
         String formattedPrice = String.format("S/ %.2f", priceVal);
-
-        String effectiveTutor = (request.getTutorName() != null && !request.getTutorName().isBlank())
-                ? request.getTutorName()
-                : currentStudentId;
-        // El canal institucional se deriva de la identidad autenticada, nunca del cuerpo de la petición.
-        String institutionalEmail = currentStudentId.trim().toLowerCase() + "@utp.edu.pe";
+        String thumbnailUrl = trimToNull(request.getThumbnailUrl());
 
         PublishMarketplaceCommand command = PublishMarketplaceCommand.builder()
-                .itemType(request.getItemType() != null ? request.getItemType() : "PRODUCT")
-                .category(request.getCategory() != null ? request.getCategory() : "CLOTHING_THRIFT")
-                .serviceType(request.getServiceType() != null ? request.getServiceType() : "General")
-                .condition(request.getCondition() != null ? request.getCondition() : "SEMINUEVO")
+                .itemType(itemType.toUpperCase())
+                .category(category.toUpperCase())
+                .serviceType(trimToNull(request.getServiceType()))
+                .condition(trimToNull(request.getCondition()))
                 .price(formattedPrice)
                 .numericPrice(priceVal)
-                .originalPrice(priceVal)
-                .unit(request.getUnit() != null ? request.getUnit() : "/ unidad")
-                .title(request.getTitle())
-                .description(request.getDescription() != null ? request.getDescription() : "")
-                .imageUrl(request.getImageUrl())
-                .thumbnailUrl(request.getThumbnailUrl() != null && !request.getThumbnailUrl().isBlank()
-                        ? request.getThumbnailUrl()
-                        : request.getImageUrl())
+                .originalPrice(null)
+                .unit(trimToNull(request.getUnit()))
+                .title(title)
+                .description(trimToNull(request.getDescription()))
+                .imageUrl(imageUrl)
+                .thumbnailUrl(thumbnailUrl != null ? thumbnailUrl : imageUrl)
                 .badge(null)
-                .location(request.getLocation() != null ? request.getLocation() : "Campus UTP")
-                .tutorName(effectiveTutor)
-                .tutorCareer(request.getTutorCareer() != null && !request.getTutorCareer().isBlank() ? request.getTutorCareer().trim() : null)
-                .tutorCycle(request.getTutorCycle())
-                .contactMethod(institutionalEmail)
+                .location(trimToNull(request.getLocation()) != null
+                        ? request.getLocation().trim()
+                        : seller.getCampus())
+                .sellerCode(seller.getStudentCode())
+                .campus(seller.getCampus())
+                .courseName(trimToNull(request.getCourseName()))
+                .tutorName(seller.getFullName() != null ? seller.getFullName() : seller.getStudentCode())
+                .tutorCareer(seller.getCareer())
+                .tutorCycle(seller.getCurrentCycle())
+                .contactMethod(null)
                 .build();
 
         MarketplaceDto saved = marketplaceCommandHandler.handle(command);
         log.info("[MarketplaceController] Nueva publicación registrada en base de datos: {} ({})", saved.getTitle(), saved.getId());
-        return ResponseEntity.ok(ApiResponse.ok("Publicación creada exitosamente", saved));
+        return ResponseEntity.ok(ApiResponse.ok("Publicación creada exitosamente",
+                enrichSellerData(List.of(saved), currentStudentId).get(0)));
+    }
+
+    private List<MarketplaceDto> enrichSellerData(List<MarketplaceDto> items, String viewerCode) {
+        if (items == null || items.isEmpty()) return List.of();
+
+        Set<String> sellerCodes = new java.util.LinkedHashSet<>();
+        for (MarketplaceDto item : items) {
+            String code = trimToNull(item.getSellerCode());
+            if (code != null) sellerCodes.add(code.toUpperCase());
+        }
+
+        Map<String, StudentProfile> byCode = new LinkedHashMap<>();
+        if (!sellerCodes.isEmpty()) {
+            for (StudentProfile profile : studentRepository.findByStudentCodeIn(sellerCodes)) {
+                if (profile.getStudentCode() != null) {
+                    byCode.put(profile.getStudentCode().toUpperCase(), profile);
+                }
+            }
+        }
+
+        String viewer = trimToNull(viewerCode);
+        for (MarketplaceDto item : items) {
+            String code = trimToNull(item.getSellerCode());
+            StudentProfile seller = code == null ? null : byCode.get(code.toUpperCase());
+            if (seller != null) {
+                item.setAvatarUrl(seller.getAvatarUrl());
+                item.setAvatarColor(seller.getAvatarColor());
+                item.setPhoneWhatsapp(seller.getPhoneWhatsapp());
+                if (item.getCampus() == null) item.setCampus(seller.getCampus());
+                if (item.getTutorName() == null) item.setTutorName(seller.getFullName());
+                if (item.getTutorCareer() == null) item.setTutorCareer(seller.getCareer());
+                if (item.getTutorCycle() == null) item.setTutorCycle(seller.getCurrentCycle());
+            }
+            item.setMine(viewer != null && code != null && viewer.equalsIgnoreCase(code));
+        }
+        return items;
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

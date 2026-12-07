@@ -16,6 +16,7 @@ export interface StudentProfileEntity {
   readonly campusLocation: string | null;
   readonly bio: string | null;
   readonly avatarUrl: string | null;
+  readonly avatarColor: string | null;
 }
 
 export interface OpenRouterKeySummary {
@@ -41,8 +42,9 @@ export interface CreateOpenRouterKeyPayload {
 }
 
 export interface ProfileDraft {
-  readonly phone: string | null;
-  readonly socialLink: string | null;
-  readonly campusLocation: string | null;
-  readonly bio: string;
+  readonly phone?: string | null;
+  readonly socialLink?: string | null;
+  readonly campusLocation?: string | null;
+  readonly bio?: string;
+  readonly avatarColor?: string | null;
 }

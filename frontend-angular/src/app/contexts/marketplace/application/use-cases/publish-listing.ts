@@ -14,6 +14,7 @@ export interface PublishDraft {
   unit: string | null;
   condition: string | null;
   location: string | null;
+  courseName: string | null;
   itemType: 'PRODUCT' | 'SERVICE';
   file: File | null;
   manualUrl: string | null;
@@ -45,6 +46,7 @@ export class PublishListing {
       unit: draft.unit,
       condition: draft.condition,
       location: draft.location,
+      courseName: draft.courseName,
       imageUrl,
       thumbnailUrl,
       itemType: draft.itemType,

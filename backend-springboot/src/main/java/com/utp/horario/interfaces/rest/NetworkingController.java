@@ -1,6 +1,7 @@
 package com.utp.horario.interfaces.rest;
 
 import com.utp.horario.application.service.NetworkingApplicationService;
+import com.utp.horario.application.service.NetworkingPostService;
 import com.utp.horario.application.service.StudyMatchService;
 import com.utp.horario.domain.model.aggregate.StudentNetworkingProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
@@ -9,6 +10,8 @@ import com.utp.horario.infrastructure.mappers.StudyBeaconMapper;
 import com.utp.horario.infrastructure.security.CurrentStudent;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.CreateBeaconRequest;
+import com.utp.horario.interfaces.rest.dto.CreateNetworkingPostRequest;
+import com.utp.horario.interfaces.rest.dto.NetworkingPostDto;
 import com.utp.horario.interfaces.rest.dto.StudentNetworkingProfileDto;
 import com.utp.horario.interfaces.rest.dto.StudyBeaconDto;
 import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.RequestMatchBody;
@@ -28,6 +31,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -47,6 +52,7 @@ public class NetworkingController {
 
     private final NetworkingApplicationService networkingService;
     private final StudyMatchService studyMatchService;
+    private final NetworkingPostService networkingPostService;
     private final StudyBeaconMapper beaconMapper;
     private final NetworkingProfileMapper profileMapper;
 
@@ -56,7 +62,10 @@ public class NetworkingController {
             @CurrentStudent(required = false) String studentId,
             @RequestParam(required = false) String campus) {
         List<StudyBeacon> beacons = networkingService.listActiveBeacons(campus);
-        return ResponseEntity.ok(ApiResponse.ok(beaconMapper.toDtoList(beacons)));
+        List<StudyBeaconDto> dtos = beacons.stream()
+                .map(beacon -> withViewerFlags(beaconMapper.toDto(beacon), beacon, studentId))
+                .toList();
+        return ResponseEntity.ok(ApiResponse.ok(dtos));
     }
 
     /** Crea una Mesa de Estudio con el estudiante del token como anfitrión. */
@@ -70,12 +79,14 @@ public class NetworkingController {
         StudyBeacon created = networkingService.createBeacon(
                 hostId,
                 request.getCampus(),
+                request.getCategory(),
                 request.getLocationName(),
                 request.getCourseName(),
                 request.getSectionCode(),
                 request.getObjective(),
                 request.getMaxCollaborators());
-        return ResponseEntity.ok(ApiResponse.ok("Mesa de estudio creada exitosamente", beaconMapper.toDto(created)));
+        return ResponseEntity.ok(ApiResponse.ok("Mesa de estudio creada exitosamente",
+                withViewerFlags(beaconMapper.toDto(created), created, hostId)));
     }
 
     /** El estudiante autenticado se une a una mesa; el agregado decide el aforo. */
@@ -84,7 +95,8 @@ public class NetworkingController {
             @CurrentStudent String studentId,
             @PathVariable String id) {
         StudyBeacon updated = networkingService.joinBeacon(id, studentId);
-        return ResponseEntity.ok(ApiResponse.ok("Te uniste a la mesa de estudio", beaconMapper.toDto(updated)));
+        return ResponseEntity.ok(ApiResponse.ok("Te uniste a la mesa de estudio",
+                withViewerFlags(beaconMapper.toDto(updated), updated, studentId)));
     }
 
     /** El estudiante autenticado abandona la mesa de estudio liberando un cupo. */
@@ -93,7 +105,8 @@ public class NetworkingController {
             @CurrentStudent String studentId,
             @PathVariable String id) {
         StudyBeacon updated = networkingService.leaveBeacon(id, studentId);
-        return ResponseEntity.ok(ApiResponse.ok("Has salido de la mesa de estudio", beaconMapper.toDto(updated)));
+        return ResponseEntity.ok(ApiResponse.ok("Has salido de la mesa de estudio",
+                withViewerFlags(beaconMapper.toDto(updated), updated, studentId)));
     }
 
     /** El anfitrión cancela y elimina la mesa de estudio que convocó. */
@@ -105,14 +118,64 @@ public class NetworkingController {
         return ResponseEntity.ok(ApiResponse.ok("Mesa de estudio cancelada exitosamente", null));
     }
 
+    /** Feed social de Study Match con filtros opcionales y datos reales del autor. */
+    @GetMapping("/posts")
+    public ResponseEntity<ApiResponse<List<NetworkingPostDto>>> getPosts(
+            @CurrentStudent String studentId,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String campus,
+            @RequestParam(required = false) String authorCode,
+            @RequestParam(required = false) String course) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                networkingPostService.listPosts(studentId, category, campus, authorCode, course)));
+    }
+
+    /** Crea una publicación asociada al estudiante autenticado. */
+    @PostMapping("/posts")
+    public ResponseEntity<ApiResponse<NetworkingPostDto>> createPost(
+            @CurrentStudent String studentId,
+            @RequestBody CreateNetworkingPostRequest request) {
+        NetworkingPostDto created = networkingPostService.createPost(studentId, request);
+        return ResponseEntity.ok(ApiResponse.ok("Publicación creada", created));
+    }
+
+    /** Alterna el like del estudiante autenticado; el conjunto persistido evita duplicados. */
+    @PostMapping("/posts/{id}/like")
+    public ResponseEntity<ApiResponse<NetworkingPostDto>> togglePostLike(
+            @CurrentStudent String studentId,
+            @PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Like actualizado", networkingPostService.toggleLike(id, studentId)));
+    }
+
+    /** Elimina una publicación; solo su autor real puede hacerlo. */
+    @DeleteMapping("/posts/{id}")
+    public ResponseEntity<ApiResponse<Void>> deletePost(
+            @CurrentStudent String studentId,
+            @PathVariable String id) {
+        networkingPostService.deletePost(id, studentId);
+        return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada", null));
+    }
+
     /** Perfiles candidatos REALES para el Matching Dual (canales ocultos hasta match mutuo ACCEPTED). */
     @GetMapping("/profiles")
     public ResponseEntity<ApiResponse<List<StudentNetworkingProfileDto>>> getProfiles(
             @CurrentStudent String studentId,
             @RequestParam(required = false) String campus) {
-        studyMatchService.ensureMascotProfile(studentId);
         Set<String> acceptedPartners = studyMatchService.findAcceptedPartnerCodes(studentId);
-        List<StudentNetworkingProfile> profiles = networkingService.listEligibleProfiles(studentId, campus);
+        List<StudentNetworkingProfile> profiles = new ArrayList<>(networkingService.listEligibleProfiles(studentId, campus));
+        Set<String> listedCodes = new HashSet<>();
+        for (StudentNetworkingProfile profile : profiles) {
+            if (profile.getStudentCode() != null) {
+                listedCodes.add(profile.getStudentCode().toUpperCase());
+            }
+        }
+        // Una conexión aceptada sigue visible aunque el compañero active ghost mode o cambie de sede.
+        for (String partnerCode : acceptedPartners) {
+            if (listedCodes.add(partnerCode)) {
+                networkingService.getProfile(partnerCode).ifPresent(profiles::add);
+            }
+        }
         List<StudentNetworkingProfileDto> dtos = profiles.stream()
                 .map(profileMapper::toDto)
                 .map(dto -> studyMatchService.sanitizeContactForViewer(dto, studentId, acceptedPartners))
@@ -127,7 +190,7 @@ public class NetworkingController {
         return ResponseEntity.ok(ApiResponse.ok(studyMatchService.getOverview(studentId)));
     }
 
-    /** Envía una solicitud de match; se concreta al instante si es mutuo o hacia la mascota oficial. */
+    /** Envía una solicitud de match; se concreta al instante si ya existe una solicitud inversa pendiente. */
     @PostMapping("/matches/request")
     public ResponseEntity<ApiResponse<StudyMatchItemDto>> requestMatch(
             @CurrentStudent String studentId,
@@ -162,6 +225,16 @@ public class NetworkingController {
         }
     }
 
+    /** Perfil de networking persistido del estudiante autenticado (preferencias reales). */
+    @GetMapping("/profile/me")
+    public ResponseEntity<ApiResponse<StudentNetworkingProfileDto>> getMyProfile(
+            @CurrentStudent String studentId) {
+        StudentNetworkingProfileDto profile = networkingService.getProfile(studentId)
+                .map(profileMapper::toDto)
+                .orElse(null);
+        return ResponseEntity.ok(ApiResponse.ok(profile));
+    }
+
     /** Upsert del perfil de networking del estudiante autenticado (identidad por token). */
     @PostMapping("/profile/sync")
     public ResponseEntity<ApiResponse<StudentNetworkingProfileDto>> syncProfile(
@@ -173,5 +246,12 @@ public class NetworkingController {
         StudentNetworkingProfile incoming = profileMapper.toDomain(request);
         StudentNetworkingProfile saved = networkingService.syncProfile(studentId, incoming);
         return ResponseEntity.ok(ApiResponse.ok("Perfil de networking sincronizado", profileMapper.toDto(saved)));
+    }
+
+    private StudyBeaconDto withViewerFlags(StudyBeaconDto dto, StudyBeacon beacon, String viewerCode) {
+        if (dto == null) return null;
+        dto.setHostViewer(beacon.isHost(viewerCode));
+        dto.setMemberViewer(beacon.isMember(viewerCode));
+        return dto;
     }
 }

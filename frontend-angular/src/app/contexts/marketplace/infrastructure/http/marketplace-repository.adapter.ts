@@ -2,9 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { MarketplaceService, PublishItemPayload } from '@data/services/marketplace.service';
 import { ServiceItem } from '@domain/models/marketplace';
-import { getCachedStudentProfile } from '@data/syllabus/client-storage';
-import { CourseCode, StudentCode } from '../../../../kernel/index';
-import { Listing, ListingFilter, ListingStatus, Offer } from '../../domain/entities/listing.entity';
+import { StudentCode } from '../../../../kernel/index';
+import { Listing, ListingStatus } from '../../domain/entities/listing.entity';
 import { Price } from '../../domain/value-objects/price.vo';
 import { MarketplaceRepositoryPort } from '../../domain/ports/marketplace-repository.port';
 
@@ -13,21 +12,16 @@ import { MarketplaceRepositoryPort } from '../../domain/ports/marketplace-reposi
 export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
   private readonly service = inject(MarketplaceService);
 
-  list(filter: ListingFilter): Observable<readonly Listing[]> {
-    return this.service.getItems({
-      category: filter.category === 'ALL' ? undefined : String(filter.category),
-      q: filter.query || undefined,
-      course: filter.courseName === 'ALL' ? undefined : filter.courseName,
-    }).pipe(map((items) => items.map((item) => this.toListing(item))));
+  list(): Observable<readonly Listing[]> {
+    return this.service.getItems().pipe(map((items) => items.map((item) => this.toListing(item))));
   }
 
   publish(draft: {
     title: string; description: string; category: string; price: number;
     unit: string | null; condition: string | null; location: string | null;
-    imageUrl: string | null; thumbnailUrl: string | null;
+    imageUrl: string | null; thumbnailUrl: string | null; courseName: string | null;
     itemType: 'PRODUCT' | 'SERVICE';
   }): Observable<Listing | null> {
-    const profile = getCachedStudentProfile();
     const payload: PublishItemPayload = {
       itemType: draft.itemType,
       category: draft.category,
@@ -40,62 +34,56 @@ export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
       imageUrl: draft.imageUrl ?? undefined,
       thumbnailUrl: draft.thumbnailUrl ?? undefined,
       location: draft.location ?? undefined,
-      // El canal institucional lo resuelve el backend; no se sintetiza correo.
-      contactMethod: undefined,
-      tutorName: profile?.fullName || profile?.name || '',
-      tutorCareer: profile?.career || '',
-      tutorCycle: profile?.currentCycle ?? undefined,
+      courseName: draft.courseName ?? undefined,
     };
-    return this.service.publishItem(payload).pipe(map((item) => (item ? this.toListing(item) : null)));
+    return this.service.publishItem(payload).pipe(map((item) => this.toListing(item)));
   }
 
   changeStatus(id: string, status: ListingStatus): Observable<Listing | null> {
-    return this.service.updateStatus(id, status).pipe(map((item) => (item ? this.toListing(item) : null)));
+    return this.service.updateStatus(id, status).pipe(map((item) => this.toListing(item)));
   }
 
   remove(id: string): Observable<boolean> {
     return this.service.deleteItem(id);
   }
 
-  contact(offer: Offer): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }> {
-    return this.service.getContactHandshake(offer.listingId).pipe(
+  contact(listingId: string): Observable<{ teamsUrl: string | null; whatsappUrl: string | null; contactMethod: string | null }> {
+    return this.service.getContactHandshake(listingId).pipe(
       map((handshake) => ({
-        teamsUrl: handshake?.teamsUrl || null,
-        whatsappUrl: handshake?.whatsappUrl || null,
-        contactMethod: handshake?.whatsappNumber ? `WhatsApp +51 ${handshake.whatsappNumber}` : (handshake?.teamsEmail || null),
+        teamsUrl: handshake.teamsUrl ?? null,
+        whatsappUrl: handshake.whatsappUrl ?? null,
+        contactMethod: handshake.whatsappNumber
+          ? `WhatsApp +51 ${handshake.whatsappNumber}`
+          : (handshake.teamsEmail ?? null),
       })),
     );
   }
 
   private toListing(item: ServiceItem): Listing {
-    const profile = getCachedStudentProfile();
-    const myCode = (profile?.studentCode || profile?.username || '').toUpperCase();
-    const courseResult = CourseCode.tryCreate(item.courseName || '');
-    const priceResult = Price.tryCreate(item.numericPrice);
+    const priceResult = item.numericPrice != null ? Price.tryCreate(item.numericPrice) : null;
+    const sellerResult = item.sellerCode ? StudentCode.tryCreate(item.sellerCode) : null;
     return {
       id: item.id,
-      title: item.title || '',
-      description: item.description || '',
+      title: item.title,
+      description: item.description,
       category: item.category,
-      price: priceResult.ok ? priceResult.value : null,
-      unit: item.unit || null,
-      condition: item.condition || null,
-      location: item.location || null,
-      imageUrl: item.imageUrl || item.thumbnailUrl || null,
-      thumbnailUrl: item.thumbnailUrl || null,
-      status: item.status || 'AVAILABLE',
-      sellerCode: StudentCode.tryCreate(item.tutorEmail || '').ok ? StudentCode.create(item.tutorEmail) : null,
-      sellerName: item.tutorName || null,
-      sellerCareer: item.tutorCareer || null,
-      sellerCycle: typeof item.tutorCycle === 'number' ? item.tutorCycle : null,
-      courseCode: courseResult.ok ? courseResult.value : null,
-      contactMethod: item.contactMethod || null,
-      itemType: item.itemType || 'PRODUCT',
-      isMine: Boolean(myCode) && (
-        (item.tutorName || '').toUpperCase().includes(myCode) ||
-        (item.contactMethod || '').toUpperCase().includes(myCode) ||
-        (item.tutorEmail || '').toUpperCase().includes(myCode)
-      ),
+      price: priceResult?.ok ? priceResult.value : null,
+      unit: item.unit ?? null,
+      condition: item.condition ?? null,
+      location: item.location ?? null,
+      imageUrl: item.imageUrl ?? null,
+      thumbnailUrl: item.thumbnailUrl ?? null,
+      status: (item.status as ListingStatus | undefined) ?? null,
+      sellerCode: sellerResult?.ok ? sellerResult.value : null,
+      sellerName: item.tutorName ?? null,
+      sellerCareer: item.tutorCareer ?? null,
+      sellerCycle: item.tutorCycle ?? null,
+      sellerAvatarUrl: item.avatarUrl ?? null,
+      sellerAvatarColor: item.avatarColor ?? null,
+      sellerCampus: item.campus ?? null,
+      courseName: item.courseName ?? null,
+      itemType: item.itemType ?? null,
+      isMine: Boolean(item.isMine),
     };
   }
 }

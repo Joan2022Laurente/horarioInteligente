@@ -1,5 +1,11 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { MatchIntent } from '@domain/models/matching';
+import {
+  BeaconCategory,
+  CreateNetworkingPostDraft,
+  MatchIntent,
+  NetworkingPostCategory,
+  NetworkingPostRow,
+} from '@domain/models/matching';
 import { UI_FEEDBACK } from '../../../../kernel/index';
 import { NETWORKING_REPOSITORY } from '../../networking.tokens';
 import { NetworkingRepositoryPort } from '../../domain/ports/networking-repository.port';
@@ -24,11 +30,29 @@ export class NetworkingFacade {
   readonly isCreateBeaconOpen = this.store.isCreateBeaconOpen.asReadonly();
   readonly isProfileSheetOpen = this.store.isProfileSheetOpen.asReadonly();
   readonly savingPreferences = this.store.savingPreferences.asReadonly();
-  readonly joinedBeaconIds = this.store.joinedBeaconIds.asReadonly();
+  readonly preferencesError = this.store.preferencesError.asReadonly();
   readonly receivedRequests = this.store.receivedRequests.asReadonly();
   readonly sentRequests = this.store.sentRequests.asReadonly();
   readonly respondingRequestId = this.store.respondingRequestId.asReadonly();
+  readonly overviewError = this.store.overviewError.asReadonly();
+  readonly sendingMatchId = this.store.sendingMatchId.asReadonly();
+  readonly beaconActionError = this.store.beaconActionError.asReadonly();
+  readonly actingBeaconId = this.store.actingBeaconId.asReadonly();
   readonly pendingRequestsCount = computed(() => this.store.receivedRequests().length);
+
+  readonly posts = this.store.posts.asReadonly();
+  readonly postsLoading = this.store.postsLoading.asReadonly();
+  readonly postsError = this.store.postsError.asReadonly();
+  readonly postActionError = this.store.postActionError.asReadonly();
+  readonly creatingPost = this.store.creatingPost.asReadonly();
+  readonly likingPostId = this.store.likingPostId.asReadonly();
+  readonly deletingPostId = this.store.deletingPostId.asReadonly();
+  readonly connectingPostId = this.store.connectingPostId.asReadonly();
+  readonly postCategoryFilter = this.store.postCategoryFilter.asReadonly();
+  readonly postCampusMine = this.store.postCampusMine.asReadonly();
+  readonly postAuthorFilter = this.store.postAuthorFilter.asReadonly();
+  readonly postComposerReset = this.store.postComposerReset.asReadonly();
+  readonly myStudentCode = computed(() => this.profile()?.studentCode ?? '');
 
   readonly profile = computed(() => {
     this.store.profileVersion();
@@ -62,7 +86,12 @@ export class NetworkingFacade {
     return this.allMatches().filter((m) => accepted.has(m.studentCode));
   });
 
-  readonly canUndo = computed(() => this.store.swipeHistory().length > 0);
+  readonly hasFilteredOut = computed(
+    () => this.store.deckFilter() !== 'ALL'
+      && this.allMatches().length > 0
+      && this.filteredMatches().length === 0
+  );
+  readonly canUndo = computed(() => this.store.swipeHistory().at(-1)?.direction === 'left');
   readonly hasPassed = computed(() => {
     const passed = new Set(this.store.passedIds());
     if (passed.size === 0) return false;
@@ -73,10 +102,7 @@ export class NetworkingFacade {
     );
   });
 
-  readonly beacons = computed(() => {
-    const myCode = this.profile()?.studentCode || '';
-    return this.store.beacons().map((b) => toBeaconVm(b, myCode));
-  });
+  readonly beacons = computed(() => this.store.beacons().map(toBeaconVm));
 
   readonly selected = computed(() => {
     const item = this.store.selected();
@@ -84,33 +110,60 @@ export class NetworkingFacade {
   });
 
   initialize(): void {
+    this.repository.loadProfileFromServer().subscribe({
+      next: () => this.afterProfileLoaded(true),
+      // Sin perfil remoto no se sincroniza: evita sobrescribir preferencias reales con valores locales.
+      error: () => this.afterProfileLoaded(false),
+    });
+  }
+
+  private afterProfileLoaded(syncPreferences: boolean): void {
     this.restoreSwipes();
-    this.repository.syncProfile().subscribe();
-    this.loadMatches(false);
+    if (syncPreferences) {
+      this.repository.syncProfile().subscribe();
+    }
+    // Siempre revalida contra el backend: la caché puede tener contactos aún ocultos.
+    this.loadMatches(true);
     this.loadMatchOverview();
     this.loadBeacons();
+    this.loadPosts();
   }
 
   loadMatchOverview(): void {
+    this.store.overviewError.set(null);
     this.repository.matchOverview().subscribe({
       next: (overview) => {
-        this.store.receivedRequests.set(overview.received || []);
-        this.store.sentRequests.set(overview.sent || []);
-        this.store.acceptedCodes.set(overview.acceptedCodes || []);
+        if (!overview
+          || !Array.isArray(overview.received)
+          || !Array.isArray(overview.sent)
+          || !Array.isArray(overview.acceptedCodes)) {
+          this.store.overviewError.set('El servidor devolvió un estado de solicitudes inválido.');
+          return;
+        }
+        this.store.receivedRequests.set(overview.received);
+        this.store.sentRequests.set(overview.sent);
+        this.store.acceptedCodes.set(overview.acceptedCodes);
       },
-      error: () => {
-        // Mantiene estado actual sin inventar solicitudes.
+      error: (err: unknown) => {
+        this.store.overviewError.set(
+          err instanceof Error ? err.message : 'No fue posible cargar tus solicitudes de match.'
+        );
       },
     });
   }
 
-  loadMatches(forceRefresh = true): void {
+  loadMatches(forceRefresh = true, openStudentCode?: string): void {
     this.store.loading.set(true);
     this.store.error.set(null);
     this.repository.matches(forceRefresh).subscribe({
       next: (matches) => {
         this.store.matches.set(matches);
         this.store.loading.set(false);
+        if (openStudentCode) {
+          const code = openStudentCode.trim().toUpperCase();
+          const found = matches.find((item) => item.studentCode.toUpperCase() === code);
+          if (found) this.store.selected.set(found);
+        }
       },
       error: (err: unknown) => {
         this.store.error.set(err instanceof Error ? err.message : 'No fue posible cargar los perfiles compatibles.');
@@ -122,6 +175,7 @@ export class NetworkingFacade {
   loadBeacons(): void {
     this.store.beaconsLoading.set(true);
     this.store.beaconsError.set(null);
+    this.store.beaconActionError.set(null);
     this.repository.beacons().subscribe({
       next: (beacons) => {
         this.store.beacons.set(beacons);
@@ -136,10 +190,17 @@ export class NetworkingFacade {
 
   setTab(tab: NetworkingTab): void {
     this.store.activeTab.set(tab);
+    if (tab === 'posts' && this.store.posts().length === 0 && !this.store.postsLoading()) {
+      this.loadPosts();
+    }
   }
 
   setFilter(filter: DeckFilter): void {
     this.store.deckFilter.set(filter);
+  }
+
+  clearFilter(): void {
+    this.store.deckFilter.set('ALL');
   }
 
   swipe(id: string, direction: 'left' | 'right'): void {
@@ -151,11 +212,12 @@ export class NetworkingFacade {
     }
 
     const found = this.store.matches().find((m) => m.id === id) ?? null;
-    if (!found) return;
+    if (!found || this.store.sendingMatchId()) return;
 
+    this.store.sendingMatchId.set(id);
     this.repository.requestMatch(found.studentCode).subscribe({
       next: (res) => {
-        this.store.likedIds.update((list) => (list.includes(id) ? list : [...list, id]));
+        this.store.sendingMatchId.set(null);
         this.store.swipeHistory.update((h) => [...h, { id, direction }]);
         this.persistSwipes();
 
@@ -168,6 +230,8 @@ export class NetworkingFacade {
           const unlocked: typeof found = res.peer
             ? {
                 ...found,
+                avatarUrl: res.peer.avatar_url ?? found.avatarUrl,
+                avatarColor: res.peer.avatar_color ?? found.avatarColor,
                 whatsappPhone: res.peer.contact_channels?.whatsapp,
                 discordTag: res.peer.contact_channels?.discord,
                 email: res.peer.contact_channels?.email,
@@ -180,41 +244,44 @@ export class NetworkingFacade {
         }
       },
       error: () => {
-        // Error ya notificado por NetworkingService; no mutar el deck.
+        this.store.sendingMatchId.set(null);
+        // El servicio ya mostró el error real; la tarjeta permanece en el deck.
       },
     });
   }
 
   respondToRequest(requestId: string, action: 'ACCEPT' | 'REJECT'): void {
+    if (this.store.respondingRequestId()) return;
     this.store.respondingRequestId.set(requestId);
+    this.store.overviewError.set(null);
     this.repository.respondToMatch(requestId, action).subscribe({
       next: (res) => {
         this.store.respondingRequestId.set(null);
         this.store.receivedRequests.update((list) => list.filter((r) => r.id !== requestId));
+        this.loadMatchOverview();
         if (res.status === 'ACCEPTED') {
           this.loadMatches(true);
-          this.loadMatchOverview();
           this.feedback.success('Match mutuo confirmado. Ya puedes ver sus canales de contacto en Conexiones.');
         } else {
           this.feedback.info('Solicitud rechazada.');
         }
       },
-      error: () => {
+      error: (err: unknown) => {
         this.store.respondingRequestId.set(null);
+        this.store.overviewError.set(
+          err instanceof Error ? err.message : 'No fue posible responder la solicitud.'
+        );
       },
     });
   }
 
+  /** Solo revierte descartes locales; una solicitud enviada no se puede deshacer sin cancelarla en el servidor. */
   undoLastSwipe(): void {
     const history = this.store.swipeHistory();
-    if (history.length === 0) return;
     const last = history[history.length - 1];
+    if (!last || last.direction !== 'left') return;
     this.store.swipeHistory.set(history.slice(0, -1));
-    if (last.direction === 'left') {
-      this.store.passedIds.update((list) => list.filter((x) => x !== last.id));
-    } else {
-      this.store.likedIds.update((list) => list.filter((x) => x !== last.id));
-    }
+    this.store.passedIds.update((list) => list.filter((x) => x !== last.id));
     this.persistSwipes();
   }
 
@@ -235,6 +302,7 @@ export class NetworkingFacade {
   }
 
   openProfileSheet(): void {
+    this.store.preferencesError.set(null);
     this.store.isProfileSheetOpen.set(true);
   }
 
@@ -243,23 +311,31 @@ export class NetworkingFacade {
   }
 
   savePreferences(patch: { skills: string[]; match_intent: MatchIntent; ghost_mode: boolean }): void {
+    if (this.store.savingPreferences()) return;
     this.store.savingPreferences.set(true);
+    this.store.preferencesError.set(null);
     this.repository.updatePreferences(patch).subscribe({
       next: (ok) => {
         this.store.savingPreferences.set(false);
-        this.store.profileVersion.update((v) => v + 1);
-        if (ok) {
-          this.store.isProfileSheetOpen.set(false);
-          this.loadMatches(true);
+        if (!ok) {
+          this.store.preferencesError.set('El servidor no confirmó tus preferencias. Intenta nuevamente.');
+          return;
         }
+        this.store.profileVersion.update((v) => v + 1);
+        this.store.isProfileSheetOpen.set(false);
+        this.loadMatches(true);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.store.savingPreferences.set(false);
+        this.store.preferencesError.set(
+          err instanceof Error ? err.message : 'No fue posible guardar tus preferencias.'
+        );
       },
     });
   }
 
   openCreateBeacon(): void {
+    this.store.beaconActionError.set(null);
     this.store.isCreateBeaconOpen.set(true);
   }
 
@@ -267,92 +343,286 @@ export class NetworkingFacade {
     this.store.isCreateBeaconOpen.set(false);
   }
 
-  createBeacon(draft: { course_name: string; location_name: string; objective: string; max_collaborators: number }): void {
+  createBeacon(draft: { course_name: string; location_name: string; objective: string; max_collaborators: number; category: BeaconCategory }): void {
+    if (this.store.creatingBeacon()) return;
     this.store.creatingBeacon.set(true);
+    this.store.beaconActionError.set(null);
     this.repository.createBeacon(draft).subscribe({
       next: (created) => {
         this.store.creatingBeacon.set(false);
-        if (created) {
-          this.store.beacons.update((list) => [created, ...list]);
-          this.store.isCreateBeaconOpen.set(false);
+        if (!created) {
+          this.store.beaconActionError.set('El servidor no confirmó la creación de la mesa.');
+          return;
         }
+        this.store.beacons.update((list) => [created, ...list]);
+        this.store.isCreateBeaconOpen.set(false);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.store.creatingBeacon.set(false);
+        this.store.beaconActionError.set(
+          err instanceof Error ? err.message : 'No fue posible crear la mesa de estudio.'
+        );
       },
     });
   }
 
   joinBeacon(id: string): void {
+    if (this.store.actingBeaconId()) return;
+    this.store.actingBeaconId.set(id);
+    this.store.beaconActionError.set(null);
     this.repository.joinBeacon(id).subscribe({
       next: (updated) => {
-        if (updated) {
-          this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
-          this.store.joinedBeaconIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
-          this.store.beaconsError.set(null);
+        this.store.actingBeaconId.set(null);
+        if (!updated) {
+          this.store.beaconActionError.set('El servidor no confirmó tu ingreso a la mesa.');
+          return;
         }
+        this.store.beacons.update((list) =>
+          list.some((b) => b.id === updated.id)
+            ? list.map((b) => (b.id === updated.id ? updated : b))
+            : [updated, ...list]
+        );
       },
       error: (err: unknown) => {
-        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible unirse a la mesa.');
+        this.store.actingBeaconId.set(null);
+        this.store.beaconActionError.set(
+          err instanceof Error ? err.message : 'No fue posible unirse a la mesa.'
+        );
       },
     });
   }
 
   leaveBeacon(id: string): void {
+    if (this.store.actingBeaconId()) return;
+    this.store.actingBeaconId.set(id);
+    this.store.beaconActionError.set(null);
     this.repository.leaveBeacon(id).subscribe({
       next: (updated) => {
-        if (updated) {
-          this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
-          this.store.joinedBeaconIds.update((ids) => ids.filter((x) => x !== id));
-          this.store.beaconsError.set(null);
+        this.store.actingBeaconId.set(null);
+        if (!updated) {
+          this.store.beaconActionError.set('El servidor no confirmó tu salida de la mesa.');
+          return;
         }
+        this.store.beacons.update((list) => list.map((b) => (b.id === updated.id ? updated : b)));
       },
       error: (err: unknown) => {
-        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible abandonar la mesa.');
+        this.store.actingBeaconId.set(null);
+        this.store.beaconActionError.set(
+          err instanceof Error ? err.message : 'No fue posible abandonar la mesa.'
+        );
       },
     });
   }
 
   deleteBeacon(id: string): void {
+    if (this.store.actingBeaconId()) return;
+    this.store.actingBeaconId.set(id);
+    this.store.beaconActionError.set(null);
     this.repository.deleteBeacon(id).subscribe({
       next: (ok) => {
-        if (ok) {
-          this.store.beacons.update((list) => list.filter((b) => b.id !== id));
-          this.store.beaconsError.set(null);
+        this.store.actingBeaconId.set(null);
+        if (!ok) {
+          this.store.beaconActionError.set('El servidor no confirmó la cancelación de la mesa.');
+          return;
         }
+        this.store.beacons.update((list) => list.filter((b) => b.id !== id));
       },
       error: (err: unknown) => {
-        this.store.beaconsError.set(err instanceof Error ? err.message : 'No fue posible cancelar la mesa.');
+        this.store.actingBeaconId.set(null);
+        this.store.beaconActionError.set(
+          err instanceof Error ? err.message : 'No fue posible cancelar la mesa.'
+        );
       },
     });
   }
 
-  askAiPrompt(): string {
-    const match = this.store.selected();
-    if (!match) return '';
-    return `¿Cómo puedo organizar una sesión de estudio con ${match.name} para ${match.courseName || 'nuestros cursos en común'}?`;
+  loadPosts(): void {
+    this.store.postsLoading.set(true);
+    this.store.postsError.set(null);
+    this.store.postActionError.set(null);
+    this.repository.posts({
+      category: this.store.postCategoryFilter(),
+      campus: this.store.postCampusMine() ? this.profile()?.campus ?? null : null,
+      authorCode: this.store.postAuthorFilter(),
+    }).subscribe({
+      next: (posts) => {
+        this.store.posts.set(posts);
+        this.store.postsLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.store.postsLoading.set(false);
+        this.store.postsError.set(
+          err instanceof Error ? err.message : 'No fue posible cargar las publicaciones.'
+        );
+      },
+    });
   }
 
-  private storageKey(): string {
-    const code = this.repository.profile()?.student_code || 'anon';
-    return `${SWIPES_STORAGE_PREFIX}${code}`;
+  setPostCategoryFilter(category: NetworkingPostCategory | null): void {
+    this.store.postCategoryFilter.set(category);
+    this.loadPosts();
+  }
+
+  togglePostCampusFilter(): void {
+    if (!this.profile()?.campus) return;
+    this.store.postCampusMine.update((value) => !value);
+    this.loadPosts();
+  }
+
+  openPostsForAuthor(studentCode: string): void {
+    this.store.postAuthorFilter.set(studentCode.trim().toUpperCase() || null);
+    this.store.postCategoryFilter.set(null);
+    this.store.postCampusMine.set(false);
+    this.store.activeTab.set('posts');
+    this.loadPosts();
+  }
+
+  clearPostAuthorFilter(): void {
+    this.store.postAuthorFilter.set(null);
+    this.loadPosts();
+  }
+
+  createPost(draft: CreateNetworkingPostDraft): void {
+    if (this.store.creatingPost()) return;
+    this.store.creatingPost.set(true);
+    this.store.postActionError.set(null);
+    this.repository.createPost(draft).subscribe({
+      next: (post) => {
+        this.store.creatingPost.set(false);
+        this.store.posts.update((list) => [post, ...list.filter((item) => item.id !== post.id)]);
+        this.store.postComposerReset.update((value) => value + 1);
+      },
+      error: (err: unknown) => {
+        this.store.creatingPost.set(false);
+        this.store.postActionError.set(
+          err instanceof Error ? err.message : 'No fue posible crear la publicación.'
+        );
+      },
+    });
+  }
+
+  togglePostLike(postId: string): void {
+    if (this.store.likingPostId()) return;
+    this.store.likingPostId.set(postId);
+    this.store.postActionError.set(null);
+    this.repository.togglePostLike(postId).subscribe({
+      next: (updated) => {
+        this.store.likingPostId.set(null);
+        this.store.posts.update((list) => list.map((post) => (post.id === updated.id ? updated : post)));
+      },
+      error: (err: unknown) => {
+        this.store.likingPostId.set(null);
+        this.store.postActionError.set(
+          err instanceof Error ? err.message : 'No fue posible actualizar el like.'
+        );
+      },
+    });
+  }
+
+  deletePost(postId: string): void {
+    if (this.store.deletingPostId()) return;
+    this.store.deletingPostId.set(postId);
+    this.store.postActionError.set(null);
+    this.repository.deletePost(postId).subscribe({
+      next: () => {
+        this.store.deletingPostId.set(null);
+        this.store.posts.update((list) => list.filter((post) => post.id !== postId));
+      },
+      error: (err: unknown) => {
+        this.store.deletingPostId.set(null);
+        this.store.postActionError.set(
+          err instanceof Error ? err.message : 'No fue posible eliminar la publicación.'
+        );
+      },
+    });
+  }
+
+  postConnectionState(studentCode: string): 'ACCEPTED' | 'PENDING' | 'NONE' {
+    const code = studentCode.trim().toUpperCase();
+    if (this.store.acceptedCodes().some((item) => item.toUpperCase() === code)) return 'ACCEPTED';
+    if (this.store.sentRequests().some((item) => item.targetCode.toUpperCase() === code)) return 'PENDING';
+    return 'NONE';
+  }
+
+  connectFromPost(post: NetworkingPostRow): void {
+    const code = post.author_code.trim().toUpperCase();
+    const state = this.postConnectionState(code);
+    if (state === 'ACCEPTED') {
+      this.openConnectionByCode(code);
+      return;
+    }
+    if (state === 'PENDING' || this.store.connectingPostId()) return;
+
+    this.store.connectingPostId.set(post.id);
+    this.store.postActionError.set(null);
+    this.repository.requestMatch(code).subscribe({
+      next: (res) => {
+        this.store.connectingPostId.set(null);
+        if (res.status === 'ACCEPTED') {
+          this.store.acceptedCodes.update((codes) =>
+            codes.includes(code) ? codes : [...codes, code]
+          );
+          this.loadMatches(true, code);
+          this.loadMatchOverview();
+        } else {
+          this.store.sentRequests.update((list) => [res, ...list.filter((item) => item.id !== res.id)]);
+          this.feedback.info(`Solicitud enviada a ${post.author_name || code}.`);
+        }
+      },
+      error: (err: unknown) => {
+        this.store.connectingPostId.set(null);
+        this.store.postActionError.set(
+          err instanceof Error ? err.message : 'No fue posible conectar con el autor.'
+        );
+      },
+    });
+  }
+
+  private openConnectionByCode(studentCode: string): void {
+    const code = studentCode.trim().toUpperCase();
+    const found = this.store.matches().find((item) => item.studentCode.toUpperCase() === code);
+    if (found) {
+      this.store.selected.set(found);
+      return;
+    }
+    this.loadMatches(true, code);
+  }
+
+  askAiPrompt(): string {
+    const match = this.store.selected();
+    if (match) {
+      return `¿Cómo puedo organizar una sesión de estudio con ${match.name} para ${match.courseName || 'nuestros cursos en común'}?`;
+    }
+    const cards = this.deck();
+    const courses = Array.from(new Set(cards.flatMap((c) => (c.courseName ? [c.courseName] : [])))).slice(0, 3);
+    if (cards.length === 0) {
+      return 'No tengo coincidencias disponibles ahora en Study Match. Dame una estrategia para ampliar mi red de estudio y encontrar compañeros de mis cursos.';
+    }
+    return `Tengo ${cards.length} compañeros compatibles en Study Match${courses.length ? ` y cursos en común como ${courses.join(', ')}` : ''}. Sugiere un plan de sesiones de estudio para esta semana.`;
+  }
+
+  private storageKey(): string | null {
+    const code = this.repository.profile()?.student_code?.trim().toUpperCase();
+    return code ? `${SWIPES_STORAGE_PREFIX}${code}` : null;
   }
 
   private restoreSwipes(): void {
     try {
-      const raw = localStorage.getItem(this.storageKey());
+      const key = this.storageKey();
+      const raw = key ? localStorage.getItem(key) : null;
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { passed?: string[]; liked?: string[] };
+      const parsed = JSON.parse(raw) as { passed?: string[] };
       if (Array.isArray(parsed.passed)) this.store.passedIds.set(parsed.passed);
-      if (Array.isArray(parsed.liked)) this.store.likedIds.set(parsed.liked);
     } catch {}
   }
 
   private persistSwipes(): void {
     try {
+      const key = this.storageKey();
+      if (!key) return;
       localStorage.setItem(
-        this.storageKey(),
-        JSON.stringify({ passed: this.store.passedIds(), liked: this.store.likedIds() })
+        key,
+        JSON.stringify({ passed: this.store.passedIds() })
       );
     } catch {}
   }

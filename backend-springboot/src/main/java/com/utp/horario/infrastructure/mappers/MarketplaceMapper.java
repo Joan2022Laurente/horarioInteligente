@@ -25,6 +25,9 @@ public class MarketplaceMapper {
                 .thumbnailUrl(entity.getThumbnailUrl() != null && !entity.getThumbnailUrl().isBlank() ? entity.getThumbnailUrl() : entity.getImageUrl())
                 .badge(entity.getBadge())
                 .location(entity.getLocation())
+                .sellerCode(entity.getSellerCode())
+                .campus(entity.getCampus())
+                .courseName(entity.getCourseName())
                 .rating(entity.getRating())
                 .reviewsCount(entity.getReviewsCount())
                 .salesCount(entity.getSalesCount())
@@ -33,7 +36,7 @@ public class MarketplaceMapper {
                 .tutorCycle(entity.getTutorCycle())
                 .reputation(entity.getReputation())
                 .contactMethod(entity.getContactMethod())
-                .status(entity.getStatus() != null ? entity.getStatus() : "AVAILABLE")
+                .status(entity.getStatus())
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
@@ -56,6 +59,9 @@ public class MarketplaceMapper {
                 .thumbnailUrl(domain.getThumbnailUrl())
                 .badge(domain.getBadge())
                 .location(domain.getLocation())
+                .sellerCode(domain.getSellerCode())
+                .campus(domain.getCampus())
+                .courseName(domain.getCourseName())
                 .rating(domain.getRating())
                 .reviewsCount(domain.getReviewsCount())
                 .salesCount(domain.getSalesCount())
@@ -64,7 +70,7 @@ public class MarketplaceMapper {
                 .tutorCycle(domain.getTutorCycle())
                 .reputation(domain.getReputation())
                 .contactMethod(domain.getContactMethod())
-                .status(domain.getStatus() != null ? domain.getStatus() : "AVAILABLE")
+                .status(domain.getStatus())
                 .createdAt(domain.getCreatedAt())
                 .build();
     }

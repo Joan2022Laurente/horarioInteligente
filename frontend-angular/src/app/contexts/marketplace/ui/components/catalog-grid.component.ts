@@ -15,7 +15,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
     @if (loading()) {
       <div class="p-3.5 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true" aria-label="Cargando publicaciones">
         @for (item of skeletons; track item) {
-          <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] overflow-hidden shadow-none" style="border-radius: var(--r-panel)">
+          <div class="bg-[var(--surface-card)] overflow-hidden shadow-none" style="border-radius: var(--r-panel)">
             <div class="aspect-square w-full mkt-skeleton"></div>
             <div class="p-4 space-y-2.5">
               <div class="flex justify-between">
@@ -24,7 +24,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
               </div>
               <div class="h-4 w-4/5 mkt-skeleton" style="border-radius: var(--r-control-xs)"></div>
               <div class="h-4 w-2/3 mkt-skeleton" style="border-radius: var(--r-control-xs)"></div>
-              <div class="pt-2 border-t border-[var(--border-subtle)] flex justify-between">
+              <div class="pt-2 flex justify-between">
                 <div class="h-5 w-16 mkt-skeleton" style="border-radius: var(--r-control-xs)"></div>
                 <div class="h-3 w-12 mkt-skeleton" style="border-radius: var(--r-control-xs)"></div>
               </div>

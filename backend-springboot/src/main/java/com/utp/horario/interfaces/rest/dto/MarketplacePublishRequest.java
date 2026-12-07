@@ -21,6 +21,7 @@ public class MarketplacePublishRequest {
     private String imageUrl;
     private String thumbnailUrl;
     private String location;
+    private String courseName;
     private String contactMethod;
     private String tutorName;
     private String tutorCareer;

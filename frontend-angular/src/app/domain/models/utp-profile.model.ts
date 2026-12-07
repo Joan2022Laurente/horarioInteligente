@@ -1,4 +1,4 @@
-﻿export interface StudentProfile {
+export interface StudentProfile {
   id?: string;
   name: string;
   fullName?: string;
@@ -11,7 +11,8 @@
   token?: string;
   accessToken?: string;
   refreshToken?: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
+  avatarColor?: string | null;
   phoneWhatsapp?: string;
   socialLink?: string;
   campusLocation?: string;
@@ -27,6 +28,7 @@
 export interface UpdateProfileRequest {
   phoneWhatsapp?: string;
   avatarUrl?: string;
+  avatarColor?: string;
   socialLink?: string;
   campusLocation?: string;
   bio?: string;

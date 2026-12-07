@@ -1,5 +1,6 @@
 package com.utp.horario.application.dtos;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,6 +28,16 @@ public class MarketplaceDto {
     private String thumbnailUrl;
     private String badge;
     private String location;
+    private String sellerCode;
+    private String campus;
+    private String courseName;
+    private String avatarUrl;
+    private String avatarColor;
+    private String phoneWhatsapp;
+
+    @JsonProperty("isMine")
+    private boolean mine;
+
     private Double rating;
     private Integer reviewsCount;
     private Integer salesCount;
@@ -34,7 +45,6 @@ public class MarketplaceDto {
     private String tutorCareer;
     private Integer tutorCycle;
     private Integer reputation;
-    private String contactMethod;
     private String status;
     private LocalDateTime createdAt;
 }

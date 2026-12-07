@@ -19,13 +19,13 @@ import { PROFILE_STYLES } from '../profile.styles';
         @if (avatarUrl()) {
           <img [src]="avatarUrl()!" alt="Avatar del estudiante" class="w-full h-full object-cover transition-opacity duration-200" />
         } @else {
-          <app-default-avatar [name]="fullName() || initials()" />
+          <app-default-avatar [name]="fullName() || initials()" [color]="avatarColor()" />
         }
       </div>
       <button type="button" (click)="input.click()" [disabled]="uploading()" aria-label="Cambiar foto de perfil"
               class="avatar-btn" [class.opacity-50]="uploading()">
         @if (uploading()) {
-          <lucide-icon name="loader-2" class="h-4 w-4 animate-spin text-[var(--accent-lime)]"></lucide-icon>
+          <lucide-icon name="loader-circle" class="h-4 w-4 animate-spin text-[var(--accent-lime)]"></lucide-icon>
         } @else {
           <lucide-icon name="camera" class="h-4 w-4 text-[var(--foreground)]"></lucide-icon>
         }
@@ -36,6 +36,7 @@ import { PROFILE_STYLES } from '../profile.styles';
 })
 export class AvatarUploadComponent {
   readonly avatarUrl = input<string | null>(null);
+  readonly avatarColor = input<string | null>(null);
   readonly fullName = input('');
   readonly initials = input('UTP');
   readonly uploading = input(false);

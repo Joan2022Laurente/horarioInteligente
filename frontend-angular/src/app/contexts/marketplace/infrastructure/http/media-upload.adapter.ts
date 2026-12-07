@@ -7,26 +7,25 @@ import { MediaUploadPort, UploadedMedia } from '../../domain/ports/media-upload.
 @Injectable()
 export class MediaUploadAdapter implements MediaUploadPort {
   private readonly media = inject(MarketplaceMediaService);
-  private readonly processed = new Map<string, ProcessedMedia>();
+  private current: { previewUrl: string; processed: ProcessedMedia } | null = null;
 
   async preview(file: File): Promise<string> {
     const result = await this.media.processImage(file);
-    this.processed.set(result.previewUrl, result);
+    this.current = { previewUrl: result.previewUrl, processed: result };
     return result.previewUrl;
   }
 
-  upload(file: File, fileName: string): Observable<UploadedMedia> {
-    const processed = Array.from(this.processed.values()).pop();
-    if (!processed) {
+  upload(_file: File, fileName: string): Observable<UploadedMedia> {
+    if (!this.current) {
       throw new Error('No hay una imagen procesada para subir.');
     }
-    return this.media.uploadMedia(processed, fileName).pipe(
+    return this.media.uploadMedia(this.current.processed, fileName).pipe(
       map((result) => ({ originalUrl: result.originalUrl, thumbnailUrl: result.thumbnailUrl })),
     );
   }
 
   revoke(previewUrl: string): void {
     if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
-    this.processed.delete(previewUrl);
+    if (this.current?.previewUrl === previewUrl) this.current = null;
   }
 }

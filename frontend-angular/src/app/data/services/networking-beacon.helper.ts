@@ -13,6 +13,15 @@ export interface NetworkingBeaconContext {
   getMyProfile(): StudentNetworkingProfile;
 }
 
+export interface CreateBeaconDraft {
+  course_name: string;
+  location_name: string;
+  objective: string;
+  max_collaborators: number;
+  category: 'ESTUDIO' | 'PROYECTO' | 'SOCIAL' | 'CAFE';
+  section_code?: string | null;
+}
+
 /** Operaciones HTTP de beacons; el servicio delega conservando su contrato. */
 export function getBeacons(ctx: NetworkingBeaconContext): Observable<StudyBeaconRow[]> {
     const myProf = ctx.getMyProfile();
@@ -44,15 +53,16 @@ export function getBeacons(ctx: NetworkingBeaconContext): Observable<StudyBeacon
    * Crea una nueva mesa de estudio persistida (POST /networking/beacons).
    * El anfitriÃ³n lo dicta el token JWT del backend; el cuerpo solo describe la mesa.
    */
-export function createBeacon(ctx: NetworkingBeaconContext, beacon: Partial<StudyBeaconRow>): Observable<StudyBeaconRow | null> {
+export function createBeacon(ctx: NetworkingBeaconContext, beacon: CreateBeaconDraft): Observable<StudyBeaconRow | null> {
     const myProf = ctx.getMyProfile();
     const payload = {
-      location_name: beacon.location_name ?? '',
-      course_name: beacon.course_name ?? '',
+      location_name: beacon.location_name,
+      course_name: beacon.course_name,
       section_code: beacon.section_code ?? null,
-      objective: beacon.objective ?? '',
+      objective: beacon.objective,
       campus: myProf.campus || null,
-      max_collaborators: beacon.max_collaborators ?? 4
+      category: beacon.category,
+      max_collaborators: beacon.max_collaborators
     };
 
     return ctx.http.post<ApiResponse<StudyBeaconRow>>(`${ctx.apiUrl}/beacons`, payload).pipe(
@@ -91,7 +101,7 @@ export function joinBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obse
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo unir a la mesa:', err?.message || err);
-        ctx.uiFeedback.error('No fue posible unirse a la mesa.', err?.error?.message || err?.message);
+        ctx.uiFeedback.error('No fue posible unirse a la mesa.', err?.error?.error || err?.error?.message || err?.message);
         return throwError(() => err);
       })
     );
@@ -115,7 +125,7 @@ export function leaveBeacon(ctx: NetworkingBeaconContext, beaconId: string): Obs
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo abandonar la mesa:', err?.message || err);
-        ctx.uiFeedback.error('No fue posible abandonar la mesa.', err?.error?.message || err?.message);
+        ctx.uiFeedback.error('No fue posible abandonar la mesa.', err?.error?.error || err?.error?.message || err?.message);
         return throwError(() => err);
       })
     );
@@ -137,7 +147,7 @@ export function deleteBeacon(ctx: NetworkingBeaconContext, beaconId: string): Ob
       }),
       catchError(err => {
         console.warn('[NetworkingService] No se pudo cancelar la mesa:', err?.message || err);
-        ctx.uiFeedback.error('No fue posible cancelar la mesa.', err?.error?.message || err?.message);
+        ctx.uiFeedback.error('No fue posible cancelar la mesa.', err?.error?.error || err?.error?.message || err?.message);
         return throwError(() => err);
       })
     );

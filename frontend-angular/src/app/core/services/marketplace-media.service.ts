@@ -31,9 +31,6 @@ export class MarketplaceMediaService {
   private readonly http = inject(HttpClient);
 
   private get mediaUploadUrl(): string {
-    if (typeof window !== 'undefined' && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
-      return '/api/v1/marketplace/media';
-    }
     return `${environment.businessApiUrl}/marketplace/media`;
   }
 
@@ -140,24 +137,13 @@ export class MarketplaceMediaService {
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Exportar en WebP con fallback a JPEG
+      // El backend almacena WebP: si el navegador no puede exportarlo, se falla de forma visible.
       canvas.toBlob(
         (blob) => {
           if (blob) {
             resolve({ blob, width, height });
           } else {
-            // Fallback
-            canvas.toBlob(
-              (fallbackBlob) => {
-                if (fallbackBlob) {
-                  resolve({ blob: fallbackBlob, width, height });
-                } else {
-                  reject(new Error('Fallo al exportar blob desde Canvas'));
-                }
-              },
-              'image/jpeg',
-              quality
-            );
+            reject(new Error('El navegador no pudo exportar la imagen en WebP.'));
           }
         },
         'image/webp',

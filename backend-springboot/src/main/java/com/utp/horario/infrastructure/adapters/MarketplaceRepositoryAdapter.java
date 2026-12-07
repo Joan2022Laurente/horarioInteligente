@@ -5,6 +5,8 @@ import com.utp.horario.domain.model.repositories.IMarketplaceRepository;
 import com.utp.horario.infrastructure.entities.MarketplaceItemEntity;
 import com.utp.horario.infrastructure.mappers.MarketplaceMapper;
 import com.utp.horario.infrastructure.repositories.JPAMarketplaceRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -43,6 +45,15 @@ public class MarketplaceRepositoryAdapter implements IMarketplaceRepository {
     }
 
     @Override
+    public List<MarketplaceItem> listRecent(int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        return jpa.findAll(PageRequest.of(0, safeLimit, Sort.by(Sort.Direction.DESC, "createdAt")))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public Boolean delete(String id) {
         if (jpa.existsById(id)) {
             jpa.deleteById(id);
@@ -52,23 +63,8 @@ public class MarketplaceRepositoryAdapter implements IMarketplaceRepository {
     }
 
     @Override
-    public List<MarketplaceItem> findByCategory(String category) {
-        return jpa.findByCategoryIgnoreCase(category).stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    public List<MarketplaceItem> findByCourseCode(String courseCode) {
-        return jpa.findAll().stream()
-                .filter(item -> item.getTitle() != null && item.getTitle().toUpperCase().contains(courseCode.toUpperCase()))
-                .map(mapper::toDomain)
-                .toList();
-    }
-
-    @Override
     public List<MarketplaceItem> findByStudentCode(String studentCode) {
-        return jpa.findAll().stream()
-                .filter(item -> item.getTutorName() != null && item.getTutorName().equalsIgnoreCase(studentCode))
-                .map(mapper::toDomain)
-                .toList();
+        if (studentCode == null || studentCode.isBlank()) return List.of();
+        return jpa.findBySellerCodeIgnoreCase(studentCode.trim()).stream().map(mapper::toDomain).toList();
     }
 }

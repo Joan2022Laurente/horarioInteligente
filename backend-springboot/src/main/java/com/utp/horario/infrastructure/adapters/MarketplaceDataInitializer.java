@@ -29,7 +29,7 @@ public class MarketplaceDataInitializer implements CommandLineRunner {
             return;
         }
 
-        log.info("[MarketplaceDataInitializer] 🚀 Inicializando catálogo oficial de Marketplace en base de datos MySQL...");
+        log.info("[MarketplaceDataInitializer] Inicializando catálogo oficial de Marketplace en base de datos MySQL...");
 
         List<MarketplaceItemEntity> seed = List.of(
                 // 1. ROPA & MODA THRIFT
@@ -376,6 +376,6 @@ public class MarketplaceDataInitializer implements CommandLineRunner {
         );
 
         repository.saveAll(seed);
-        log.info("[MarketplaceDataInitializer] ✅ Catálogo inicial de marketplace cargado en base de datos ({} ítems).", seed.size());
+        log.info("[MarketplaceDataInitializer] Catálogo inicial de marketplace cargado en base de datos ({} ítems).", seed.size());
     }
 }

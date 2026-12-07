@@ -27,6 +27,9 @@ public class CreateBeaconRequest {
     @JsonProperty("campus")
     private String campus;
 
+    @JsonProperty("category")
+    private String category;
+
     @JsonProperty("max_collaborators")
     private Integer maxCollaborators;
 }

@@ -58,6 +58,9 @@ public class StudentRepositoryAdapter implements IStudentRepository {
                 if (studentProfile.getAvatarUrl() != null) {
                     existing.setAvatarUrl(studentProfile.getAvatarUrl());
                 }
+                if (studentProfile.getAvatarColor() != null) {
+                    existing.setAvatarColor(studentProfile.getAvatarColor());
+                }
                 if (studentProfile.getSocialLink() != null) {
                     existing.setSocialLink(studentProfile.getSocialLink());
                 }
@@ -91,6 +94,12 @@ public class StudentRepositoryAdapter implements IStudentRepository {
     @Override
     public Optional<StudentProfile> findByEmail(String email) {
         return jpa.findByEmail(email).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<StudentProfile> findByStudentCodeIn(java.util.Collection<String> studentCodes) {
+        if (studentCodes == null || studentCodes.isEmpty()) return List.of();
+        return jpa.findByStudentCodeIn(studentCodes).stream().map(mapper::toDomain).toList();
     }
 
     @Override

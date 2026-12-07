@@ -515,7 +515,7 @@ public class AcademicToolDispatcher {
         if (marketplaceHandler == null) {
             return "{\"notice\":\"Módulo de marketplace no disponible\",\"totalMatches\":0,\"listings\":[]}";
         }
-        List<MarketplaceDto> items = marketplaceHandler.search(query, type, category, "AVAILABLE", null);
+        List<MarketplaceDto> items = marketplaceHandler.search(query, type, category, "AVAILABLE", null, 20);
         List<Map<String, Object>> safeItems = items.stream().limit(6).map(item -> {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("id", item.getId());
@@ -528,22 +528,6 @@ public class AcademicToolDispatcher {
             map.put("sellerName", sanitizeForLlm(item.getTutorName()));
             map.put("sellerCareer", sanitizeForLlm(item.getTutorCareer()));
             map.put("sellerCycle", item.getTutorCycle());
-            String contact = item.getContactMethod();
-            if (contact != null && !contact.isBlank()) {
-                String cleanContact = sanitizeForLlm(contact);
-                map.put("contactMethod", cleanContact);
-                if (cleanContact.startsWith("http") || cleanContact.contains("teams.microsoft.com")) {
-                    map.put("teamsContactUrl", cleanContact);
-                } else if (cleanContact.matches("(?i)^[uU]\\d{8}@.*$") || cleanContact.matches("(?i)^[uU]\\d{8}$")) {
-                    String email = cleanContact.contains("@") ? cleanContact : cleanContact + "@utp.edu.pe";
-                    map.put("teamsContactUrl", "https://teams.microsoft.com/l/chat/0/0?users=" + email);
-                } else {
-                    map.put("teamsContactUrl", null);
-                }
-            } else {
-                map.put("contactMethod", null);
-                map.put("teamsContactUrl", null);
-            }
             return map;
         }).toList();
 

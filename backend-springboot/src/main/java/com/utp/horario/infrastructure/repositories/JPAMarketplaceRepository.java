@@ -8,7 +8,7 @@ import java.util.List;
 
 @Repository
 public interface JPAMarketplaceRepository extends JpaRepository<MarketplaceItemEntity, String> {
-    List<MarketplaceItemEntity> findByCategoryIgnoreCase(String category);
     List<MarketplaceItemEntity> findAllByOrderByCreatedAtDesc();
+    List<MarketplaceItemEntity> findBySellerCodeIgnoreCase(String sellerCode);
 }
 

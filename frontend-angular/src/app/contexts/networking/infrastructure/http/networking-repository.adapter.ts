@@ -2,7 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { NetworkingService } from '@data/services/networking.service';
 import {
+  BeaconCategory,
+  CreateNetworkingPostDraft,
   MatchIntent,
+  NetworkingPostFilters,
+  NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBeaconRow,
   StudyBuddyMatch,
@@ -32,7 +36,11 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
   }
 
   profile(): StudentNetworkingProfile | null {
-    return this.service.getMyProfile();
+    return this.service.myProfile();
+  }
+
+  loadProfileFromServer(): Observable<StudentNetworkingProfile | null> {
+    return this.service.loadProfileFromServer();
   }
 
   syncProfile(): Observable<boolean> {
@@ -56,6 +64,7 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
     location_name: string;
     objective: string;
     max_collaborators: number;
+    category: BeaconCategory;
   }): Observable<StudyBeaconRow | null> {
     return this.service.createBeacon(beacon);
   }
@@ -70,5 +79,21 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
 
   deleteBeacon(id: string): Observable<boolean> {
     return this.service.deleteBeacon(id);
+  }
+
+  posts(filters: NetworkingPostFilters): Observable<readonly NetworkingPostRow[]> {
+    return this.service.getPosts(filters);
+  }
+
+  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow> {
+    return this.service.createPost(draft);
+  }
+
+  togglePostLike(id: string): Observable<NetworkingPostRow> {
+    return this.service.togglePostLike(id);
+  }
+
+  deletePost(id: string): Observable<boolean> {
+    return this.service.deletePost(id);
   }
 }

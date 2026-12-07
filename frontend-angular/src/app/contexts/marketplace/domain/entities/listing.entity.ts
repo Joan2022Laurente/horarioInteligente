@@ -1,4 +1,4 @@
-import { CourseCode, StudentCode } from '../../../../kernel/index';
+import { StudentCode } from '../../../../kernel/index';
 import { Price } from '../value-objects/price.vo';
 
 export type ListingCategory =
@@ -18,21 +18,17 @@ export interface Listing {
   readonly location: string | null;
   readonly imageUrl: string | null;
   readonly thumbnailUrl: string | null;
-  readonly status: ListingStatus;
+  readonly status: ListingStatus | null;
   readonly sellerCode: StudentCode | null;
   readonly sellerName: string | null;
   readonly sellerCareer: string | null;
   readonly sellerCycle: number | null;
-  readonly courseCode: CourseCode | null;
-  readonly contactMethod: string | null;
-  readonly itemType: 'PRODUCT' | 'SERVICE';
+  readonly sellerAvatarUrl: string | null;
+  readonly sellerAvatarColor: string | null;
+  readonly sellerCampus: string | null;
+  readonly courseName: string | null;
+  readonly itemType: 'PRODUCT' | 'SERVICE' | null;
   readonly isMine: boolean;
-}
-
-export interface Offer {
-  readonly listingId: string;
-  readonly message: string;
-  readonly contactMethod: string;
 }
 
 export interface ListingFilter {

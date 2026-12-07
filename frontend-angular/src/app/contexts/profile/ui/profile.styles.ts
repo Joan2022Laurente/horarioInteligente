@@ -58,6 +58,32 @@ export const PROFILE_STYLES = `
     transition: transform 160ms var(--ease-out);
   }
 
+  .avatar-color-switch {
+    display: grid;
+    align-items: center;
+  }
+
+  .avatar-color-layer {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+
+  .avatar-color-layer-hidden {
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-color-layer {
+      transition-duration: 1ms;
+    }
+  }
+
   .avatar-btn {
     position: absolute;
     right: -2px;

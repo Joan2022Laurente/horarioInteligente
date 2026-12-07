@@ -34,6 +34,9 @@ public class StudentNetworkingProfileDto {
     @JsonProperty("avatar_url")
     private String avatarUrl;
 
+    @JsonProperty("avatar_color")
+    private String avatarColor;
+
     private String bio;
 
     private String career;
@@ -46,6 +49,9 @@ public class StudentNetworkingProfileDto {
 
     @JsonProperty("enrolled_courses")
     private List<String> enrolledCourses;
+
+    @JsonProperty("enrolled_course_codes")
+    private List<String> enrolledCourseCodes;
 
     @JsonProperty("free_windows")
     private List<FreeWindowDto> freeWindows;

@@ -121,6 +121,32 @@ export const NETWORKING_STYLES = `
     transform: rotate(10deg);
   }
 
+  .net-sidebar-swap {
+    position: relative;
+    display: grid;
+  }
+
+  .net-sidebar-layer {
+    grid-area: 1 / 1;
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .net-sidebar-layer-hidden {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      visibility 0s linear 200ms;
+  }
+
   .net-btn {
     transition:
       transform 140ms var(--ease-out),
@@ -166,6 +192,14 @@ export const NETWORKING_STYLES = `
     .net-input {
       font-size: 16px !important;
     }
+    .net-btn {
+      min-height: 40px;
+      min-width: 40px;
+    }
+    .deck-action-circle {
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -176,6 +210,9 @@ export const NETWORKING_STYLES = `
     }
     .swipe-card {
       transition: opacity 140ms ease !important;
+    }
+    .net-sidebar-layer {
+      transition-duration: 1ms !important;
     }
   }
 `;

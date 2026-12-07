@@ -21,32 +21,28 @@ export interface ServiceItem {
   id: string;
   itemType?: MarketplaceType;
   category: ServiceCategory;
-  serviceType: string;
-  condition?: string;
-  price: string;
-  numericPrice: number;
-  originalPrice?: number;
-  unit?: string;
+  serviceType?: string | null;
+  condition?: string | null;
+  price?: string | null;
+  numericPrice?: number | null;
+  unit?: string | null;
   title: string;
   description: string;
-  imageUrl: string;
-  thumbnailUrl?: string;
-  badge?: string;
-  location?: string;
-  rating: number;
-  reviewsCount: number;
-  salesCount: number;
-  tutorName: string;
-  tutorCareer: string;
-  tutorCycle: number;
-  tutorEmail?: string;
-  courseName?: string;
-  reputation: number;
-  tags: string[];
-  contactMethod: string;
+  imageUrl?: string | null;
+  thumbnailUrl?: string | null;
+  location?: string | null;
+  tutorName?: string | null;
+  tutorCareer?: string | null;
+  tutorCycle?: number | null;
+  courseName?: string | null;
   status?: 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'PAUSED';
   createdAt?: string;
-  highlights?: string[];
+
+  sellerCode?: string | null;
+  campus?: string | null;
+  avatarUrl?: string | null;
+  avatarColor?: string | null;
+  isMine?: boolean;
 }
 
 export interface ServiceFilter {

@@ -3,6 +3,7 @@ package com.utp.horario.infrastructure.repositories;
 import com.utp.horario.infrastructure.entities.StudyBeaconEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -12,7 +13,7 @@ import java.util.List;
  */
 public interface JPAStudyBeaconRepository extends JpaRepository<StudyBeaconEntity, String> {
 
-    List<StudyBeaconEntity> findByStatusOrderByCreatedAtDesc(String status);
+    List<StudyBeaconEntity> findByStatusInOrderByCreatedAtDesc(Collection<String> statuses);
 
-    List<StudyBeaconEntity> findByCampusAndStatusOrderByCreatedAtDesc(String campus, String status);
+    List<StudyBeaconEntity> findByCampusIgnoreCaseAndStatusInOrderByCreatedAtDesc(String campus, Collection<String> statuses);
 }

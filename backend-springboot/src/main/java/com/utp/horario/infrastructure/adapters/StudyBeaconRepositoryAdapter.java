@@ -61,9 +61,10 @@ public class StudyBeaconRepositoryAdapter implements IStudyBeaconRepository {
 
     @Override
     public List<StudyBeacon> findActiveByCampus(String campus) {
+        List<String> visibleStatuses = List.of("ACTIVE", "FULL");
         List<StudyBeaconEntity> rows = (campus == null || campus.isBlank())
-                ? jpa.findByStatusOrderByCreatedAtDesc("ACTIVE")
-                : jpa.findByCampusAndStatusOrderByCreatedAtDesc(campus, "ACTIVE");
+                ? jpa.findByStatusInOrderByCreatedAtDesc(visibleStatuses)
+                : jpa.findByCampusIgnoreCaseAndStatusInOrderByCreatedAtDesc(campus, visibleStatuses);
         return rows.stream().map(mapper::toDomain).toList();
     }
 

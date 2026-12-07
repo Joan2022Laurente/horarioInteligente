@@ -59,7 +59,9 @@ public class NetworkingProfileRepositoryAdapter implements INetworkingProfileRep
 
     @Override
     public List<StudentNetworkingProfile> findEligibleCandidates(String excludeStudentCode, String campus) {
-        String exclude = (excludeStudentCode == null || excludeStudentCode.isBlank()) ? null : excludeStudentCode;
+        String exclude = (excludeStudentCode == null || excludeStudentCode.isBlank())
+                ? null
+                : excludeStudentCode.trim().toUpperCase();
         if (exclude == null) {
             // Camino defensivo: sin identidad autenticada a excluir no se entregan
             // perfiles de terceros (la capa de aplicación siempre provee el código

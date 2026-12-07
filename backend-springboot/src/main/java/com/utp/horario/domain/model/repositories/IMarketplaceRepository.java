@@ -5,7 +5,6 @@ import com.utp.horario.domain.model.aggregate.MarketplaceItem;
 import java.util.List;
 
 public interface IMarketplaceRepository extends ICRUD<MarketplaceItem, String> {
-    List<MarketplaceItem> findByCategory(String category);
-    List<MarketplaceItem> findByCourseCode(String courseCode);
+    List<MarketplaceItem> listRecent(int limit);
     List<MarketplaceItem> findByStudentCode(String studentCode);
 }

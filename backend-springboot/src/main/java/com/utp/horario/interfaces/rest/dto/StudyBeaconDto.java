@@ -33,6 +33,8 @@ public class StudyBeaconDto {
 
     private String campus;
 
+    private String category;
+
     @JsonProperty("location_name")
     private String locationName;
 
@@ -49,6 +51,12 @@ public class StudyBeaconDto {
 
     @JsonProperty("current_collaborators")
     private int currentCollaborators;
+
+    @JsonProperty("is_host")
+    private boolean hostViewer;
+
+    @JsonProperty("is_member")
+    private boolean memberViewer;
 
     private String status;
 

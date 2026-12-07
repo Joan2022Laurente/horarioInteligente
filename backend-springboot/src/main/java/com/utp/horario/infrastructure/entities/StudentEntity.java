@@ -32,6 +32,9 @@ public class StudentEntity {
     @jakarta.persistence.Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
+    @jakarta.persistence.Column(name = "avatar_color", length = 32)
+    private String avatarColor;
+
     @jakarta.persistence.Column(name = "social_link", length = 255)
     private String socialLink;
 

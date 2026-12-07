@@ -116,12 +116,12 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
       aria-labelledby="publish-modal-title"
     >
       <div
-        class="mkt-modal relative w-full max-w-xl bg-[var(--surface-card)] border border-[var(--border-subtle)] shadow-none overflow-hidden flex flex-col max-h-[92vh]"
+        class="mkt-modal relative w-full max-w-xl bg-[var(--surface-card)] shadow-none overflow-hidden flex flex-col max-h-[90vh]"
         style="border-radius: var(--r-overlay)"
         (click)="$event.stopPropagation()"
       >
         <!-- Header -->
-        <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+        <div class="flex items-center justify-between px-5 py-4">
           <div>
             <h3 id="publish-modal-title" class="text-base font-bold tracking-[-0.03em] text-[var(--foreground)]">
               Publicar en el Marketplace
@@ -149,7 +149,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
               Tipo de publicación
             </span>
             <div
-              class="grid grid-cols-2 gap-1 p-1 bg-[var(--surface-input)] border border-[var(--border-subtle)]"
+              class="grid grid-cols-2 gap-1 p-1 bg-[var(--surface-input)]"
               style="border-radius: var(--r-control-lg)"
             >
               <button
@@ -186,7 +186,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                   #cat
                   [value]="selectedCategory()"
                   (change)="onCategoryChange(cat.value)"
-                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
+                  class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                   style="border-radius: var(--r-control-md)"
                 >
                   @for (c of publishableCategories(); track c.id) {
@@ -205,7 +205,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                     #conditionSelect
                     [value]="selectedCondition()"
                     (change)="selectedCondition.set(conditionSelect.value)"
-                    class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
+                    class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none appearance-none pr-8 cursor-pointer transition"
                     style="border-radius: var(--r-control-md)"
                   >
                     @for (opt of cfg.conditions; track opt.value) {
@@ -228,7 +228,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
               [value]="title()"
               (input)="title.set(titleInput.value); validationError.set(null)"
               [placeholder]="activeConfig().titlePlaceholder"
-              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+              class="w-full bg-[var(--surface-input)] px-3 py-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
               style="border-radius: var(--r-control-md)"
             />
           </label>
@@ -243,12 +243,27 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
               [value]="description()"
               (input)="description.set(descInput.value)"
               placeholder="Detalla características, horarios disponibles o condiciones de entrega..."
-              class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none resize-none transition"
+              class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none resize-none transition"
               style="border-radius: var(--r-control-md)"
             ></textarea>
           </label>
 
-          <!-- Precio, Unidad y Entrega -->
+          <!-- Asignatura -->
+           <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
+             <span>Asignatura (opcional)</span>
+             <input
+               #courseInput
+               type="text"
+               maxlength="128"
+               [value]="courseName()"
+               (input)="courseName.set(courseInput.value)"
+               placeholder="Ej. Servicios Cloud"
+               class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+               style="border-radius: var(--r-control-md)"
+             />
+           </label>
+
+           <!-- Precio, Unidad y Entrega -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label class="block space-y-1.5 text-xs font-semibold text-[var(--text-muted)]">
               <span>Precio (S/) <span class="text-[var(--accent-orange)]">*</span></span>
@@ -260,7 +275,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                 [value]="price()"
                 (input)="price.set(priceInput.value); validationError.set(null)"
                 placeholder="25.00"
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+                class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
@@ -274,7 +289,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                 [value]="unit()"
                 (input)="unit.set(unitInput.value)"
                 [placeholder]="activeConfig().defaultUnit"
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+                class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
@@ -288,7 +303,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                 [value]="location()"
                 (input)="location.set(locationInput.value)"
                 placeholder="Torre A, Biblioteca..."
-                class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+                class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                 style="border-radius: var(--r-control-md)"
               />
             </label>
@@ -303,7 +318,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
               <button
                 type="button"
                 (click)="toggleUrlMode()"
-                class="text-[11px] font-medium text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0 rounded-[var(--r-button)]"
+                class="mkt-btn text-[11px] font-medium text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0 rounded-[var(--r-button)]"
               >
                 {{ useManualUrl() ? 'Subir archivo desde dispositivo' : 'Usar enlace URL de imagen' }}
               </button>
@@ -312,7 +327,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
             @if (!useManualUrl()) {
               @if (previewUrl()) {
                 <div
-                  class="flex items-center gap-3 p-2.5 bg-[var(--surface-input)] border border-[var(--border-subtle)]"
+                  class="flex items-center gap-3 p-2.5 bg-[var(--surface-input)]"
                   style="border-radius: var(--r-control-md)"
                 >
                   <img
@@ -337,7 +352,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                 </div>
               } @else {
                 <label
-                  class="flex flex-col items-center justify-center gap-1.5 p-5 border border-dashed border-[var(--border-medium)] hover:border-[var(--accent-lime)] bg-[var(--surface-input)] cursor-pointer transition text-center"
+                  class="flex flex-col items-center justify-center gap-1.5 p-5 bg-[var(--surface-input)] cursor-pointer transition text-center"
                   style="border-radius: var(--r-control-lg)"
                   (dragover)="onDragOver($event)"
                   (drop)="onDrop($event)"
@@ -366,7 +381,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
                   [value]="manualUrl()"
                   (input)="manualUrl.set(manualUrlInput.value); validationError.set(null)"
                   placeholder="https://..."
-                  class="w-full bg-[var(--surface-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-lime)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
+                  class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none transition"
                   style="border-radius: var(--r-control-md)"
                 />
                 @if (manualUrl().trim().startsWith('http')) {
@@ -387,7 +402,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
           <!-- Mensajes de Error -->
           @if (validationError() || error()) {
             <div
-              class="p-3 bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center gap-2 text-xs text-[var(--foreground)] shadow-none"
+              class="p-3 bg-[var(--surface-subtle)] flex items-center gap-2 text-xs text-[var(--foreground)] shadow-none"
               style="border-radius: var(--r-control-md)"
             >
               <lucide-icon name="info" class="h-4 w-4 shrink-0 text-[var(--accent-orange)]"></lucide-icon>
@@ -397,7 +412,7 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
         </div>
 
         <!-- Footer -->
-        <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-subtle)]">
+        <div class="flex items-center justify-end gap-2.5 px-5 py-3.5">
           <button
             type="button"
             (click)="close.emit()"
@@ -442,7 +457,8 @@ export class PublishDrawerComponent {
   readonly description = signal('');
   readonly price = signal('');
   readonly unit = signal('/ unidad');
-  readonly location = signal('Campus UTP');
+  readonly location = signal('');
+  readonly courseName = signal('');
   readonly useManualUrl = signal(false);
   readonly manualUrl = signal('');
   readonly selectedFileName = signal<string | null>(null);
@@ -450,16 +466,14 @@ export class PublishDrawerComponent {
 
   readonly publishableCategories = computed(() => {
     const type = this.itemType();
-    return this.categories().filter((c) => {
-      if (c.id === 'ALL') return false;
-      const cfg = CATEGORY_FORM_CONFIG[c.id];
-      return cfg ? cfg.itemType === type : type === 'PRODUCT';
-    });
+    return this.categories().filter((c) => c.id !== 'ALL' && CATEGORY_FORM_CONFIG[c.id]?.itemType === type);
   });
 
-  readonly activeConfig = computed<CategoryFormConfig>(() =>
-    CATEGORY_FORM_CONFIG[this.selectedCategory()] ?? CATEGORY_FORM_CONFIG['TECH_GADGETS']
-  );
+  readonly activeConfig = computed<CategoryFormConfig>(() => {
+    const config = CATEGORY_FORM_CONFIG[this.selectedCategory()];
+    if (!config) throw new Error(`Categoría de Marketplace sin configuración: ${this.selectedCategory()}`);
+    return config;
+  });
 
   private selectedFile: File | null = null;
 
@@ -526,6 +540,14 @@ export class PublishDrawerComponent {
   }
 
   private acceptFile(file: File): void {
+    if (!file.type.startsWith('image/')) {
+      this.validationError.set('El archivo debe ser una imagen PNG, JPG o WebP.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.validationError.set('La imagen no puede exceder 10 MB.');
+      return;
+    }
     this.selectedFile = file;
     this.selectedFileName.set(file.name);
     this.validationError.set(null);
@@ -566,6 +588,7 @@ export class PublishDrawerComponent {
       unit: this.unit().trim() || null,
       condition: this.selectedCondition().trim() || null,
       location: this.location().trim() || null,
+      courseName: this.courseName().trim() || null,
       file: this.useManualUrl() ? null : this.selectedFile,
       manualUrl: this.useManualUrl() ? trimmedUrl : null,
     });

@@ -74,7 +74,6 @@ export const MARKETPLACE_STYLES = `
     animation: mktCardReveal 200ms var(--ease-out) both;
     transition:
       transform 160ms var(--ease-out),
-      border-color 160ms var(--ease-out),
       background-color 160ms var(--ease-out);
     -webkit-tap-highlight-color: transparent;
   }
@@ -87,7 +86,6 @@ export const MARKETPLACE_STYLES = `
     transition:
       transform 140ms var(--ease-out),
       background-color 140ms var(--ease-out),
-      border-color 140ms var(--ease-out),
       opacity 140ms var(--ease-out);
     touch-action: manipulation;
     user-select: none;
@@ -107,6 +105,13 @@ export const MARKETPLACE_STYLES = `
     );
     background-size: 200% 100%;
     animation: mktShimmer 1.4s infinite linear;
+  }
+
+  @media (pointer: coarse) {
+    .mkt-btn {
+      min-height: 40px;
+      min-width: 40px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

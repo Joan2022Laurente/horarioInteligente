@@ -74,6 +74,10 @@ public class ProfileController {
         if (request.getAvatarUrl() != null) {
             existing.setAvatarUrl(request.getAvatarUrl().trim());
         }
+        if (request.getAvatarColor() != null) {
+            String normalizedColor = request.getAvatarColor().trim();
+            existing.setAvatarColor(normalizedColor.isEmpty() ? null : normalizedColor);
+        }
         if (request.getSocialLink() != null) {
             existing.setSocialLink(request.getSocialLink().trim());
         }

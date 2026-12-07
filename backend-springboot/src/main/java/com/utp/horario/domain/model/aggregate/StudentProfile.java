@@ -42,6 +42,9 @@ public class StudentProfile {
     @JsonAlias({"avatar_url", "avatar", "photoUrl"})
     private String avatarUrl;
 
+    @JsonAlias({"avatar_color", "avatarColor"})
+    private String avatarColor;
+
     @JsonAlias({"social_link", "socialUrl", "portfolioUrl"})
     private String socialLink;
 
@@ -125,6 +128,11 @@ public class StudentProfile {
 
         public Builder avatarUrl(String avatarUrl) {
             this.student.avatarUrl = avatarUrl;
+            return this;
+        }
+
+        public Builder avatarColor(String avatarColor) {
+            this.student.avatarColor = avatarColor;
             return this;
         }
 

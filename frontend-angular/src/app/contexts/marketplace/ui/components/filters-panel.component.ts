@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { ListingFilter } from '../../domain/entities/listing.entity';
 
@@ -12,7 +11,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 @Component({
   selector: 'app-marketplace-filters-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [MARKETPLACE_STYLES],
   template: `
@@ -90,7 +89,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <button
  type="button"
  (click)="reset.emit()"
- class="text-[10px] text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0 font-medium rounded-[var(--r-button)]"
+ class="mkt-btn text-[10px] text-[var(--accent-lime)] hover:underline bg-transparent border-none cursor-pointer p-0 font-medium rounded-[var(--r-button)]"
  >
  Restablecer
  </button>
@@ -116,7 +115,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  </div>
 
  <!-- Academic Course Select -->
- <div class="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-2">
+ <div class="mt-4 pt-4 space-y-2">
  <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
  Asignatura (Tutorías)
  </label>
@@ -136,7 +135,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  </div>
 
  <!-- Segmented Sort Order -->
- <div class="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-2">
+ <div class="mt-4 pt-4 space-y-2">
  <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
  Ordenar por
  </label>
@@ -191,10 +190,10 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  (click)="isMobileDrawerOpen.set(false)"
  >
  <div 
- class="mkt-sheet relative w-full max-w-lg bg-[var(--surface-card)] r-card rounded-none sm:rounded-none p-5 space-y-4 max-h-[85vh] overflow-y-auto shadow-none text-left"
+ class="mkt-sheet relative w-full max-w-lg bg-[var(--surface-card)] r-card rounded-none sm:rounded-none p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-none text-left"
  (click)="$event.stopPropagation()"
  >
- <div class="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+ <div class="flex items-center justify-between pb-3">
  <h3 class="text-sm font-bold tracking-tight text-[var(--foreground)] flex items-center gap-2">
  <lucide-icon name="sliders-horizontal" class="h-4 w-4 text-[var(--accent-lime)]"></lucide-icon>
  <span>Filtros del Marketplace</span>
@@ -202,7 +201,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <button 
  type="button"
  (click)="isMobileDrawerOpen.set(false)" 
- class="h-7 w-7 r-control-sm bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none cursor-pointer"
+ class="mkt-btn h-10 w-10 r-control-sm bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none cursor-pointer"
  >
  <lucide-icon name="x" class="h-4 w-4"></lucide-icon>
  </button>
@@ -269,11 +268,11 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  </div>
 
  <!-- Actions -->
- <div class="flex items-center justify-between pt-4 border-t border-[var(--border-subtle)]">
+ <div class="flex items-center justify-between pt-4">
  <button
  type="button"
  (click)="reset.emit()"
- class="text-xs text-[var(--text-muted)] hover:text-[var(--foreground)] bg-transparent border-none cursor-pointer rounded-[var(--r-button)]"
+ class="mkt-btn text-xs text-[var(--text-muted)] hover:text-[var(--foreground)] bg-transparent border-none cursor-pointer rounded-[var(--r-button)]"
  >
  Restablecer
  </button>
@@ -282,7 +281,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  (click)="isMobileDrawerOpen.set(false)"
  class="mkt-btn px-4 py-2 bg-[var(--accent-lime)] text-[var(--bg-main)] font-bold text-xs border-none shadow-none cursor-pointer transition active:scale-[0.97] rounded-[var(--r-button)]"
  >
- Aplicar
+ Listo
  </button>
  </div>
  </div>

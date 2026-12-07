@@ -1,6 +1,10 @@
 import { Observable } from 'rxjs';
 import {
+  BeaconCategory,
+  CreateNetworkingPostDraft,
   MatchIntent,
+  NetworkingPostFilters,
+  NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBeaconRow,
   StudyBuddyMatch,
@@ -15,6 +19,7 @@ export interface NetworkingRepositoryPort {
   requestMatch(targetCode: string): Observable<StudyMatchRequestItem>;
   respondToMatch(requestId: string, action: 'ACCEPT' | 'REJECT'): Observable<StudyMatchRequestItem>;
   profile(): StudentNetworkingProfile | null;
+  loadProfileFromServer(): Observable<StudentNetworkingProfile | null>;
   syncProfile(): Observable<boolean>;
   updatePreferences(patch: {
     skills?: string[];
@@ -27,8 +32,15 @@ export interface NetworkingRepositoryPort {
     location_name: string;
     objective: string;
     max_collaborators: number;
+    category: BeaconCategory;
+    section_code?: string | null;
   }): Observable<StudyBeaconRow | null>;
   joinBeacon(id: string): Observable<StudyBeaconRow | null>;
   leaveBeacon(id: string): Observable<StudyBeaconRow | null>;
   deleteBeacon(id: string): Observable<boolean>;
+
+  posts(filters: NetworkingPostFilters): Observable<readonly NetworkingPostRow[]>;
+  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow>;
+  togglePostLike(id: string): Observable<NetworkingPostRow>;
+  deletePost(id: string): Observable<boolean>;
 }

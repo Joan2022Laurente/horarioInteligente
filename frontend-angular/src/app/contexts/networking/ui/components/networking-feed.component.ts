@@ -1,0 +1,342 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { LucideAngularModule } from 'lucide-angular';
+import { NetworkingPostCategory, NetworkingPostRow } from '@domain/models/matching';
+import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
+import { InViewDirective } from '../../../../core/directives/in-view.directive';
+import { NetworkingFacade } from '../../application/facades/networking.facade';
+import { BeaconVm } from '../../application/view-models/match.view-model';
+import { NETWORKING_STYLES } from '../networking.styles';
+
+const POST_CATEGORIES: readonly { id: NetworkingPostCategory; label: string }[] = [
+  { id: 'PROYECTO', label: 'Proyecto' },
+  { id: 'IDEA', label: 'Idea' },
+  { id: 'AVISO', label: 'Aviso' },
+  { id: 'EQUIPO', label: 'Equipo' },
+  { id: 'REUNION', label: 'Reunión' },
+];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  PROYECTO: 'Proyecto',
+  IDEA: 'Idea',
+  AVISO: 'Aviso',
+  EQUIPO: 'Equipo',
+  REUNION: 'Reunión',
+  ESTUDIO: 'Estudio',
+  SOCIAL: 'Social',
+  CAFE: 'Café',
+};
+
+@Component({
+  selector: 'app-networking-feed',
+  standalone: true,
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, InViewDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [NETWORKING_STYLES],
+  template: `
+    <div class="space-y-5 text-left">
+      <!-- Compositor -->
+      <section class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
+        <div class="flex items-start gap-3">
+          <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+            @if (facade.profile()?.name) {
+              <app-default-avatar [name]="facade.profile()!.name" [color]="facade.profile()!.avatarColor" [interactive]="false" />
+            } @else {
+              <lucide-icon name="user" class="h-5 w-5"></lucide-icon>
+            }
+          </div>
+          <div class="min-w-0 flex-1 space-y-2">
+            <textarea
+              #composer
+              rows="3"
+              maxlength="500"
+              [value]="draft()"
+              (input)="draft.set(composer.value)"
+              placeholder="Comparte un proyecto, una idea, un aviso o convoca un equipo…"
+              class="net-input w-full resize-none bg-[var(--surface-input)] px-3 py-2.5 text-xs text-[var(--foreground)] outline-none"
+              style="border-radius: var(--r-control-md)"
+            ></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                #categorySelect
+                [value]="category()"
+                (change)="category.set(asCategory(categorySelect.value))"
+                aria-label="Categoría de la publicación"
+                class="net-input bg-[var(--surface-subtle)] border-none px-3 py-2 text-[11px] font-semibold text-[var(--foreground)] outline-none"
+                style="border-radius: var(--r-badge)"
+              >
+                @for (option of postCategories; track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </select>
+
+              @if (myBeacons().length > 0) {
+                <select
+                  #beaconSelect
+                  [value]="selectedBeaconId() ?? ''"
+                  (change)="selectedBeaconId.set(beaconSelect.value || null)"
+                  aria-label="Adjuntar una reunión"
+                  class="net-input min-w-0 bg-[var(--surface-subtle)] border-none px-3 py-2 text-[11px] font-semibold text-[var(--foreground)] outline-none"
+                  style="border-radius: var(--r-badge)"
+                >
+                  <option value="">Sin reunión adjunta</option>
+                  @for (beacon of myBeacons(); track beacon.id) {
+                    <option [value]="beacon.id">{{ beacon.courseName }} · {{ beacon.locationName }}</option>
+                  }
+                </select>
+              }
+
+              <span class="ml-auto text-[10px] tabular-nums text-[var(--text-muted)]">{{ draft().length }}/500</span>
+              <button
+                type="button"
+                [disabled]="facade.creatingPost() || !draft().trim()"
+                (click)="submit()"
+                class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
+                style="border-radius: var(--r-button)"
+              >
+                @if (facade.creatingPost()) {
+                  <lucide-icon name="loader-circle" class="h-3.5 w-3.5 animate-spin"></lucide-icon>
+                } @else {
+                  <lucide-icon name="send" class="h-3.5 w-3.5"></lucide-icon>
+                }
+                <span>{{ facade.creatingPost() ? 'Publicando…' : 'Publicar' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      @if (facade.postActionError()) {
+        <p class="text-xs text-[var(--accent-rose)] leading-relaxed">{{ facade.postActionError() }}</p>
+      }
+
+      <!-- Feed -->
+      @if (facade.postsLoading()) {
+        <div class="space-y-3">
+          @for (item of [1, 2]; track item) {
+            <div class="h-32 bg-[var(--surface-card)] animate-pulse" style="border-radius: var(--r-card)"></div>
+          }
+        </div>
+      } @else if (facade.postsError()) {
+        <div class="bg-[var(--surface-card)] p-6 text-center space-y-3" style="border-radius: var(--r-card)">
+          <p class="text-xs text-[var(--text-muted)]">{{ facade.postsError() }}</p>
+          <button
+            type="button"
+            (click)="facade.loadPosts()"
+            class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+            style="border-radius: var(--r-button)"
+          >
+            <lucide-icon name="refresh-cw" class="h-3.5 w-3.5"></lucide-icon>
+            <span>Reintentar</span>
+          </button>
+        </div>
+      } @else if (facade.posts().length === 0) {
+        <div class="bg-[var(--surface-card)] p-8 text-center space-y-2" style="border-radius: var(--r-card)">
+          <lucide-icon name="message-square" class="h-6 w-6 mx-auto text-[var(--accent-lime)]"></lucide-icon>
+          <p class="text-sm font-bold text-[var(--foreground)]">Sin publicaciones con estos filtros</p>
+          <p class="text-xs text-[var(--text-muted)]">Publica la primera o limpia los filtros de comunidad.</p>
+        </div>
+      } @else {
+        <div class="space-y-4">
+          @for (post of facade.posts(); track post.id) {
+            <article class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
+              <header class="flex items-start gap-3">
+                <div appInView #postAvatarView="appInView" class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                  @if (post.avatar_url) {
+                    <img [src]="post.avatar_url" [alt]="post.author_name || post.author_code" class="w-full h-full object-cover" />
+                  } @else {
+                    <app-default-avatar
+                      [name]="post.author_name || post.author_code"
+                      [color]="post.avatar_color ?? null"
+                      [followPointer]="false"
+                      [active]="postAvatarView.visible()"
+                    />
+                  }
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="flex items-center gap-1.5 text-sm font-bold text-[var(--foreground)] min-w-0">
+                    <span class="truncate">{{ post.author_name || post.author_code }}</span>
+                    @if (post.is_verified) {
+                      <app-verified-badge size="xs" />
+                    }
+                  </p>
+                  <p class="text-[11px] text-[var(--text-muted)] truncate">
+                    {{ post.author_career || 'Carrera no registrada' }}
+                    @if (post.author_cycle) { · Ciclo {{ post.author_cycle }} }
+                    @if (post.author_campus) { · {{ post.author_campus }} }
+                  </p>
+                </div>
+                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide bg-[var(--surface-subtle)] text-[var(--text-muted)] shrink-0" style="border-radius: var(--r-badge)">
+                  {{ categoryLabel(post.category) }}
+                </span>
+              </header>
+
+              <p class="text-[13px] leading-relaxed text-[var(--foreground)] whitespace-pre-line break-words">{{ post.content }}</p>
+
+              @if (post.course_name) {
+                <p class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--text-muted)]" style="border-radius: var(--r-badge)">
+                  <lucide-icon name="book-open" class="h-3 w-3 text-[var(--accent-lime)]"></lucide-icon>
+                  <span>{{ post.course_name }}</span>
+                </p>
+              }
+
+              @if (post.beacon_id) {
+                <div class="bg-[var(--surface-subtle)] p-3.5 space-y-2" style="border-radius: var(--r-control-md)">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ post.beacon_title || 'Reunión vinculada' }}</p>
+                    <span class="text-[10px] font-bold uppercase text-[var(--accent-lime)] shrink-0">{{ categoryLabel(post.beacon_category) }}</span>
+                  </div>
+                  <p class="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+                    <lucide-icon name="map-pin" class="h-3 w-3 shrink-0"></lucide-icon>
+                    <span class="truncate">{{ post.beacon_location || 'Ubicación no registrada' }}</span>
+                  </p>
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
+                    @if (canJoinBeacon(post)) {
+                      <button
+                        type="button"
+                        [disabled]="facade.actingBeaconId() !== null"
+                        (click)="facade.joinBeacon(post.beacon_id!)"
+                        class="net-btn px-3 py-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-[11px] font-bold border-none cursor-pointer shadow-none active:scale-[0.97] disabled:opacity-40"
+                        style="border-radius: var(--r-button)"
+                      >
+                        Unirme
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      (click)="facade.setTab('beacons')"
+                      class="net-btn px-3 py-1.5 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold cursor-pointer shadow-none active:scale-[0.97]"
+                      style="border-radius: var(--r-button)"
+                    >
+                      Ver reunión
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <footer class="flex flex-wrap items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  [disabled]="facade.likingPostId() === post.id"
+                  (click)="facade.togglePostLike(post.id)"
+                  [attr.aria-pressed]="post.liked_by_me"
+                  class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40"
+                  style="border-radius: var(--r-badge)"
+                  [class.text-[var(--accent-lime)]]="post.liked_by_me"
+                >
+                  <lucide-icon name="heart" class="h-3.5 w-3.5"></lucide-icon>
+                  <span class="tabular-nums">{{ post.like_count }}</span>
+                </button>
+
+                @if (post.author_code !== facade.myStudentCode()) {
+                  @switch (facade.postConnectionState(post.author_code)) {
+                    @case ('PENDING') {
+                      <span class="px-3 py-1.5 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--text-muted)]" style="border-radius: var(--r-badge)">Pendiente</span>
+                    }
+                    @case ('ACCEPTED') {
+                      <button
+                        type="button"
+                        (click)="facade.connectFromPost(post)"
+                        class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+                        style="border-radius: var(--r-badge)"
+                      >
+                        <lucide-icon name="message-square" class="h-3.5 w-3.5 text-[var(--accent-lime)]"></lucide-icon>
+                        Ver contacto
+                      </button>
+                    }
+                    @default {
+                      <button
+                        type="button"
+                        [disabled]="facade.connectingPostId() !== null"
+                        (click)="facade.connectFromPost(post)"
+                        class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40"
+                        style="border-radius: var(--r-badge)"
+                      >
+                        @if (facade.connectingPostId() === post.id) {
+                          <lucide-icon name="loader-circle" class="h-3.5 w-3.5 animate-spin"></lucide-icon>
+                        } @else {
+                          <lucide-icon name="user-plus" class="h-3.5 w-3.5"></lucide-icon>
+                        }
+                        Conectar
+                      </button>
+                    }
+                  }
+                }
+
+                @if (post.author_code === facade.myStudentCode()) {
+                  <button
+                    type="button"
+                    [disabled]="facade.deletingPostId() === post.id"
+                    (click)="facade.deletePost(post.id)"
+                    class="net-btn ml-auto px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--accent-rose)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40"
+                    style="border-radius: var(--r-badge)"
+                  >
+                    <lucide-icon name="trash-2" class="h-3.5 w-3.5"></lucide-icon>
+                    Eliminar
+                  </button>
+                }
+              </footer>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  `,
+})
+export class NetworkingFeedComponent {
+  readonly facade = inject(NetworkingFacade);
+  readonly postCategories = POST_CATEGORIES;
+
+  readonly draft = signal('');
+  readonly category = signal<NetworkingPostCategory>('PROYECTO');
+  readonly selectedBeaconId = signal<string | null>(null);
+  readonly myBeacons = computed(() =>
+    this.facade.beacons().filter((beacon) =>
+      beacon.isHost && beacon.status !== 'CANCELLED' && beacon.status !== 'EXPIRED'
+    )
+  );
+
+  constructor() {
+    effect(() => {
+      const tick = this.facade.postComposerReset();
+      if (tick > 0) {
+        this.draft.set('');
+        this.selectedBeaconId.set(null);
+      }
+    }, { allowSignalWrites: true });
+  }
+
+  asCategory(value: string): NetworkingPostCategory {
+    return (POST_CATEGORIES.find((option) => option.id === value)?.id ?? 'PROYECTO');
+  }
+
+  categoryLabel(category: string | null | undefined): string {
+    if (!category) return '';
+    return CATEGORY_LABELS[category.toUpperCase()] ?? category;
+  }
+
+  submit(): void {
+    const content = this.draft().trim();
+    if (!content || this.facade.creatingPost()) return;
+    const beacon = this.beaconFor(this.selectedBeaconId());
+    this.facade.createPost({
+      category: this.category(),
+      content,
+      course_name: beacon?.courseName ?? null,
+      beacon_id: this.selectedBeaconId(),
+    });
+  }
+
+  private beaconFor(id: string | null | undefined): BeaconVm | undefined {
+    if (!id) return undefined;
+    return this.facade.beacons().find((beacon) => beacon.id === id);
+  }
+
+  canJoinBeacon(post: NetworkingPostRow): boolean {
+    if (!post.beacon_id || post.beacon_status !== 'ACTIVE') return false;
+    const beacon = this.beaconFor(post.beacon_id);
+    if (!beacon) return true;
+    return !beacon.isHost && !beacon.isMember && !beacon.isFull;
+  }
+}

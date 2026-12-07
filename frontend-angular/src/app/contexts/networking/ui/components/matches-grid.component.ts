@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 
 /** Dumb: rejilla de compatibilidades reales. */
 @Component({
   selector: 'app-networking-matches-grid',
   standalone: true,
-  imports: [LucideAngularModule, DefaultAvatarComponent],
+  imports: [LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -19,17 +20,20 @@ import { MatchVm } from '../../application/view-models/match.view-model';
     } @else {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (match of matches(); track match.id) {
-          <article (click)="open.emit(match.id)" class="r-card bg-[var(--surface-card)] border border-[var(--border-subtle)] p-4 cursor-pointer hover:border-[var(--border-medium)] transition">
+          <article (click)="open.emit(match.id)" class="r-card bg-[var(--surface-card)] p-4 cursor-pointer transition">
             <div class="flex items-center gap-3">
               <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
                 @if (match.avatarUrl) {
                   <img [src]="match.avatarUrl" [alt]="match.name" class="w-full h-full object-cover" />
                 } @else {
-                  <app-default-avatar [name]="match.name" [interactive]="false" />
+                  <app-default-avatar [name]="match.name" [color]="match.avatarColor" [interactive]="false" />
                 }
               </div>
               <div class="min-w-0">
-                <h3 class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">{{ match.name }}</h3>
+                <h3 class="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--foreground)] min-w-0">
+                  <span class="truncate">{{ match.name }}</span>
+                  <app-verified-badge size="xs" />
+                </h3>
                 <p class="text-[11px] text-[var(--text-muted)] truncate">{{ match.courseName }}</p>
               </div>
               @if (match.compatibility !== null) {

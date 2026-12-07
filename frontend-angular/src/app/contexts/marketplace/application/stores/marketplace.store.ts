@@ -13,6 +13,9 @@ export class MarketplaceStore {
   readonly publishError = signal<string | null>(null);
   readonly detailError = signal<string | null>(null);
   readonly contactChannel = signal<string | null>(null);
+  readonly contactUrl = signal<string | null>(null);
+  readonly contacting = signal(false);
+  readonly mutating = signal(false);
   readonly publishing = signal(false);
   readonly previewUrl = signal<string | null>(null);
   readonly uploading = signal(false);
@@ -24,7 +27,12 @@ export class MarketplaceStore {
     let list = this.items();
     if (this.onlyMine()) list = list.filter((item) => item.isMine);
     if (filter.category !== 'ALL') list = list.filter((item) => item.category === filter.category);
-    if (filter.courseName !== 'ALL') list = list.filter((item) => item.courseCode?.value === filter.courseName || item.title.includes(filter.courseName));
+    if (filter.courseName !== 'ALL') {
+      list = list.filter((item) =>
+        (item.courseName || '').toLowerCase().includes(filter.courseName.toLowerCase())
+        || item.title.toLowerCase().includes(filter.courseName.toLowerCase())
+      );
+    }
     if (query) {
       list = list.filter((item) =>
         item.title.toLowerCase().includes(query) ||
@@ -34,11 +42,17 @@ export class MarketplaceStore {
       );
     }
     return [...list].sort((a, b) => {
+      const aPrice = a.price?.amount ?? null;
+      const bPrice = b.price?.amount ?? null;
       if (filter.sortBy === 'PRICE_LOW' || filter.sortBy === 'PRICE_ASC') {
-        return (a.price?.amount ?? 0) - (b.price?.amount ?? 0);
+        if (aPrice === null) return bPrice === null ? 0 : 1;
+        if (bPrice === null) return -1;
+        return aPrice - bPrice;
       }
       if (filter.sortBy === 'PRICE_HIGH' || filter.sortBy === 'PRICE_DESC') {
-        return (b.price?.amount ?? 0) - (a.price?.amount ?? 0);
+        if (aPrice === null) return bPrice === null ? 0 : 1;
+        if (bPrice === null) return -1;
+        return bPrice - aPrice;
       }
       return 0;
     });

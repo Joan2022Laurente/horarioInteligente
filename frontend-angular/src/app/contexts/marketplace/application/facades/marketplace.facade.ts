@@ -1,5 +1,4 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { EXTERNAL_LINKS, ExternalLinks } from '../../../../kernel/index';
 import { MARKETPLACE_REPOSITORY, MEDIA_UPLOAD } from '../../marketplace.tokens';
 import { MarketplaceRepositoryPort } from '../../domain/ports/marketplace-repository.port';
 import { MediaUploadPort } from '../../domain/ports/media-upload.port';
@@ -17,7 +16,6 @@ export class MarketplaceFacade {
   private readonly media = inject(MEDIA_UPLOAD) as MediaUploadPort;
   private readonly publishUseCase = inject(PublishListing);
   private readonly requestOffer = inject(RequestOffer);
-  private readonly links = inject(EXTERNAL_LINKS) as ExternalLinks;
 
   readonly listings = computed(() => this.store.filtered().map(toCardVm));
   readonly categories = LISTING_CATEGORIES;
@@ -32,17 +30,23 @@ export class MarketplaceFacade {
   readonly publishError = computed(() => this.store.publishError());
   readonly detailError = computed(() => this.store.detailError());
   readonly contactChannel = computed(() => this.store.contactChannel());
+  readonly contactUrl = computed(() => this.store.contactUrl());
+  readonly contacting = computed(() => this.store.contacting());
+  readonly mutating = computed(() => this.store.mutating());
   readonly publishing = computed(() => this.store.publishing());
   readonly previewUrl = computed(() => this.store.previewUrl());
   readonly uploading = computed(() => this.store.uploading());
   readonly onlyMine = computed(() => this.store.onlyMine());
   readonly myCount = computed(() => this.store.items().filter((item) => item.isMine).length);
-  readonly courseNames = computed(() => Array.from(new Set(this.store.items().map((item) => item.courseCode?.value).filter(Boolean))) as string[]);
+  readonly courseNames = computed(() =>
+    Array.from(new Set(this.store.items().map((item) => item.courseName).filter((name): name is string => Boolean(name))))
+  );
 
   initialize(): void {
+    if (this.store.loading()) return;
     this.store.loading.set(true);
     this.store.error.set(null);
-    this.repository.list(this.store.filter()).subscribe({
+    this.repository.list().subscribe({
       next: (items) => {
         this.store.items.set(items);
         this.store.loading.set(false);
@@ -54,15 +58,14 @@ export class MarketplaceFacade {
     });
   }
 
+  /** El catálogo ya está cargado en memoria: filtrar no vuelve a golpear la base de datos. */
   setFilter(patch: Partial<ListingFilter>): void {
     this.store.filter.update((current) => ({ ...current, ...patch }));
-    this.initialize();
   }
 
   resetFilters(): void {
     this.store.onlyMine.set(false);
     this.store.filter.set({ category: 'ALL', query: '', courseName: 'ALL', sortBy: 'POPULAR' });
-    this.initialize();
   }
 
   toggleOnlyMine(): void {
@@ -85,21 +88,26 @@ export class MarketplaceFacade {
   select(id: string): void {
     this.store.detailError.set(null);
     this.store.contactChannel.set(null);
+    this.store.contactUrl.set(null);
     this.store.selected.set(this.store.items().find((item) => item.id === id) ?? null);
   }
 
   closeDetail(): void {
     this.store.detailError.set(null);
     this.store.contactChannel.set(null);
+    this.store.contactUrl.set(null);
     this.store.selected.set(null);
   }
 
   async setPreview(file: File): Promise<void> {
     this.store.uploading.set(true);
+    this.store.publishError.set(null);
     try {
       const previous = this.store.previewUrl();
       if (previous) this.media.revoke(previous);
       this.store.previewUrl.set(await this.media.preview(file));
+    } catch (error) {
+      this.store.publishError.set(error instanceof Error ? error.message : 'No fue posible procesar la imagen.');
     } finally {
       this.store.uploading.set(false);
     }
@@ -112,6 +120,7 @@ export class MarketplaceFacade {
   }
 
   async publish(draft: PublishDraft): Promise<boolean> {
+    if (this.store.publishing()) return false;
     this.store.publishing.set(true);
     this.store.publishError.set(null);
     try {
@@ -122,6 +131,7 @@ export class MarketplaceFacade {
       }
       this.store.items.update((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
       this.resetFilters();
+      this.store.onlyMine.set(true);
       this.closePublish();
       return true;
     } catch (error) {
@@ -134,24 +144,25 @@ export class MarketplaceFacade {
 
   contactSeller(): void {
     const selected = this.store.selected();
-    if (!selected) return;
-    this.requestOffer.execute({
-      listingId: selected.id,
-      message: '',
-      contactMethod: selected.contactMethod || '',
-    }).subscribe({
+    if (!selected || this.store.contacting()) return;
+    this.store.contacting.set(true);
+    this.store.detailError.set(null);
+    this.store.contactChannel.set(null);
+    this.store.contactUrl.set(null);
+    this.requestOffer.execute(selected.id).subscribe({
       next: (result) => {
+        this.store.contacting.set(false);
         const primaryUrl = result.whatsappUrl || result.teamsUrl;
         const channel = result.contactMethod || primaryUrl;
         if (!channel) {
           this.store.detailError.set('El servidor no devolvió un canal de contacto real.');
           return;
         }
-        this.store.detailError.set(null);
         this.store.contactChannel.set(channel);
-        if (primaryUrl) this.links.openNewTab(primaryUrl);
+        this.store.contactUrl.set(primaryUrl);
       },
       error: (error: unknown) => {
+        this.store.contacting.set(false);
         this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible contactar al vendedor.');
       },
     });
@@ -159,18 +170,21 @@ export class MarketplaceFacade {
 
   changeStatus(status: ListingStatus): void {
     const selected = this.store.selected();
-    if (!selected) return;
+    if (!selected || this.store.mutating()) return;
+    this.store.mutating.set(true);
+    this.store.detailError.set(null);
     this.repository.changeStatus(selected.id, status).subscribe({
       next: (updated) => {
+        this.store.mutating.set(false);
         if (!updated) {
           this.store.detailError.set('El servidor no confirmó el cambio de estado.');
           return;
         }
-        this.store.detailError.set(null);
         this.store.items.update((items) => items.map((item) => item.id === updated.id ? updated : item));
         this.store.selected.set(updated);
       },
       error: (error: unknown) => {
+        this.store.mutating.set(false);
         this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible cambiar el estado de la publicación.');
       },
     });
@@ -178,18 +192,21 @@ export class MarketplaceFacade {
 
   removeSelected(): void {
     const selected = this.store.selected();
-    if (!selected) return;
+    if (!selected || this.store.mutating()) return;
+    this.store.mutating.set(true);
+    this.store.detailError.set(null);
     this.repository.remove(selected.id).subscribe({
       next: (ok) => {
+        this.store.mutating.set(false);
         if (!ok) {
           this.store.detailError.set('El servidor no confirmó la eliminación.');
           return;
         }
-        this.store.detailError.set(null);
         this.store.items.update((items) => items.filter((item) => item.id !== selected.id));
         this.store.selected.set(null);
       },
       error: (error: unknown) => {
+        this.store.mutating.set(false);
         this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible eliminar la publicación.');
       },
     });

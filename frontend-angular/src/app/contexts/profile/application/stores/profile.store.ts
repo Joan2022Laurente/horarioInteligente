@@ -17,6 +17,9 @@ export class ProfileStore {
   readonly saving = signal(false);
   readonly saveSuccess = signal(false);
   readonly uploadingAvatar = signal(false);
+  readonly savingAvatarColor = signal(false);
+  /** Color elegido localmente: se previsualiza al instante y sólo se persiste al confirmar. */
+  readonly pendingAvatarColor = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly isMcpGuideOpen = signal(false);
 }

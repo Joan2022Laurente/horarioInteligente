@@ -51,6 +51,9 @@ public class StudentNetworkingProfileEntity {
     @Column(name = "enrolled_courses_json", columnDefinition = "TEXT")
     private String enrolledCoursesJson;
 
+    @Column(name = "enrolled_course_codes_json", columnDefinition = "TEXT")
+    private String enrolledCourseCodesJson;
+
     @Column(name = "free_windows_json", columnDefinition = "TEXT")
     private String freeWindowsJson;
 

@@ -1,5 +1,6 @@
-import { Component, effect } from '@angular/core';
+import { Component, HostListener, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AvatarLabComponent } from './core/components/avatar-lab.component';
 import { AuthService } from '@data/services/auth.service';
 import { ScheduleService } from '@data/services/schedule.service';
 import { NavbarComponent, NavigationTab } from './features/navbar/navbar.component';
@@ -38,10 +39,13 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
     PrivacyPageComponent,
     NetworkingViewComponent,
     MarketplaceViewComponent,
-    ProfileViewComponent
+    ProfileViewComponent,
+    AvatarLabComponent
   ],
   template: `
- @if (showPrivacy) {
+ @if (showAvatarLab) {
+ <app-avatar-lab (close)="closeAvatarLab()"></app-avatar-lab>
+ } @else if (showPrivacy) {
  <app-privacy-page (goBack)="showPrivacy = false"></app-privacy-page>
  } @else if (!authService.isAuthenticated()) {
  <app-landing-page (openPrivacy)="showPrivacy = true"></app-landing-page>
@@ -108,6 +112,7 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
 })
 export class AppComponent {
   showPrivacy = false;
+  showAvatarLab = typeof window !== 'undefined' && window.location.hash === '#avatar-lab';
   activeTab: NavigationTab = 'today';
   isAiModalOpen = false;
   isSettingsModalOpen = false;
@@ -129,6 +134,20 @@ export class AppComponent {
         this.scheduleRequestedForSession = false;
       }
     });
+  }
+
+  @HostListener('window:hashchange')
+  onHashChange(): void {
+    if (typeof window !== 'undefined') {
+      this.showAvatarLab = window.location.hash === '#avatar-lab';
+    }
+  }
+
+  closeAvatarLab(): void {
+    this.showAvatarLab = false;
+    if (typeof window !== 'undefined') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
   }
 
   openAiWithPrompt(prompt: string): void {

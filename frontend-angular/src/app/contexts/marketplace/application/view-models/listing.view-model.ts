@@ -14,9 +14,26 @@ export interface ListingCardVm {
   readonly sellerName: string;
   readonly sellerCareer: string | null;
   readonly sellerCycleLabel: string | null;
-  readonly status: string;
+  readonly sellerAvatarUrl: string | null;
+  readonly sellerAvatarColor: string | null;
+  readonly sellerCampus: string | null;
+  readonly courseName: string | null;
+  readonly status: string | null;
   readonly isMine: boolean;
-  readonly itemType: string;
+  readonly itemType: string | null;
+}
+
+export function listingStatusLabel(status: string | null): string {
+  if (status === 'SOLD') return 'VENDIDO';
+  if (status === 'PAUSED') return 'PAUSADO';
+  if (status === 'RESERVED') return 'APARTADO';
+  return '';
+}
+
+export function ownershipBadgeLabel(itemType: string | null): string {
+  if (itemType === 'SERVICE') return 'Tu servicio';
+  if (itemType === 'PRODUCT') return 'Tu producto';
+  return 'Tu publicación';
 }
 
 export function toCardVm(listing: Listing): ListingCardVm {
@@ -28,12 +45,16 @@ export function toCardVm(listing: Listing): ListingCardVm {
     unit: listing.unit || '',
     category: listing.category,
     condition: listing.condition,
-    location: listing.location || '—',
+    location: listing.location || listing.sellerCampus || '—',
     imageUrl: listing.imageUrl,
     thumbnailUrl: listing.thumbnailUrl,
-    sellerName: listing.sellerName || '—',
-    sellerCareer: listing.sellerCareer || null,
+    sellerName: listing.sellerName || listing.sellerCode?.value || '—',
+    sellerCareer: listing.sellerCareer,
     sellerCycleLabel: listing.sellerCycle !== null ? `Ciclo ${listing.sellerCycle}` : null,
+    sellerAvatarUrl: listing.sellerAvatarUrl,
+    sellerAvatarColor: listing.sellerAvatarColor,
+    sellerCampus: listing.sellerCampus,
+    courseName: listing.courseName,
     status: listing.status,
     isMine: listing.isMine,
     itemType: listing.itemType,

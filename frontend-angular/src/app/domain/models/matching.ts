@@ -4,6 +4,45 @@ export type MatchIntent = 'PROJECT_TEAM' | 'STUDY_BUDDY' | 'EXAM_PREP' | 'COFFEE
 export type BeaconStatus = 'ACTIVE' | 'FULL' | 'EXPIRED' | 'CANCELLED';
 export type SquadRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
 export type MutualMatchStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
+export type BeaconCategory = 'ESTUDIO' | 'PROYECTO' | 'SOCIAL' | 'CAFE';
+export type NetworkingPostCategory = 'PROYECTO' | 'IDEA' | 'AVISO' | 'EQUIPO' | 'REUNION';
+
+export interface NetworkingPostRow {
+  id: string;
+  author_code: string;
+  author_name?: string | null;
+  author_career?: string | null;
+  author_cycle?: number | null;
+  author_campus?: string | null;
+  avatar_url?: string | null;
+  avatar_color?: string | null;
+  is_verified: boolean;
+  category: NetworkingPostCategory;
+  content: string;
+  course_name?: string | null;
+  beacon_id?: string | null;
+  beacon_title?: string | null;
+  beacon_location?: string | null;
+  beacon_category?: BeaconCategory | null;
+  beacon_status?: BeaconStatus | null;
+  liked_by_me: boolean;
+  like_count: number;
+  created_at: string;
+}
+
+export interface CreateNetworkingPostDraft {
+  category: NetworkingPostCategory;
+  content: string;
+  course_name?: string | null;
+  beacon_id?: string | null;
+}
+
+export interface NetworkingPostFilters {
+  category?: NetworkingPostCategory | null;
+  campus?: string | null;
+  authorCode?: string | null;
+  course?: string | null;
+}
 
 export interface StudyMatchRequestItem {
   id: string;
@@ -44,16 +83,18 @@ export interface StudentNetworkingProfile {
   student_code: string;
   full_name: string;
   avatar_letter?: string;
-  avatar_url?: string;
-  bio?: string;
+  avatar_url?: string | null;
+  avatar_color?: string | null;
+  bio?: string | null;
   career: string;
   campus: string;
   cycle: number;
   program?: string;
   enrolled_courses: string[];
+  enrolled_course_codes?: string[];
   free_windows: FreeWindow[];
   skills: string[];
-  match_intent: MatchIntent;
+  match_intent?: MatchIntent | null;
   contact_channels?: {
     whatsapp?: string;
     discord?: string;
@@ -69,6 +110,7 @@ export interface DualMatchScore {
   proximityScore: number;
   academicAlignmentScore: number;
   skillsComplementarityScore: number;
+  intentAlignmentScore: number;
   reasons: string[];
 }
 
@@ -78,12 +120,15 @@ export interface StudyBeaconRow {
   host_name?: string;
   host_avatar?: string;
   campus: string;
+  category?: BeaconCategory | null;
   location_name: string;
   course_name: string;
   section_code?: string;
   objective: string;
   max_collaborators: number;
   current_collaborators: number;
+  is_host?: boolean;
+  is_member?: boolean;
   status: BeaconStatus;
   expires_at: string;
   created_at: string;
@@ -107,8 +152,9 @@ export interface StudyBuddyMatch {
   name: string;
   studentCode: string;
   avatarLetter: string;
-  avatarUrl?: string;
-  bio?: string;
+  avatarUrl?: string | null;
+  avatarColor?: string | null;
+  bio?: string | null;
   career: string;
   cycle: number;
   campus: string;
@@ -121,16 +167,11 @@ export interface StudyBuddyMatch {
     end: string;
     durationMinutes: number;
     location: string;
-    isNow: boolean;
   };
-  locationPreference: string;
-  currentGoal: string;
   skills: string[];
   matchScore: DualMatchScore;
   compatibilityPercent: number;
-  status: 'ONLINE_NOW' | 'STUDYING' | 'WINDOW_OPEN';
   whatsappPhone?: string;
   discordTag?: string;
   email?: string;
-  modality: 'Presencial' | 'Virtual';
 }

@@ -24,6 +24,11 @@ public class UpdateProfileRequest {
     @Pattern(regexp = "^$|^(https?://).*", message = "La URL del avatar debe comenzar con http:// o https://")
     private String avatarUrl;
 
+    @Schema(description = "Tema de color para el avatar vectorial por defecto", example = "lime")
+    @Size(max = 32, message = "El color de avatar no puede exceder 32 caracteres")
+    @Pattern(regexp = "^$|^(cream|lime|mint|sky|sand|lavender|black)$", message = "Color de avatar no válido")
+    private String avatarColor;
+
     @Schema(description = "Enlace a red social o portafolio (LinkedIn, GitHub o Instagram)", example = "https://linkedin.com/in/usuario")
     @Size(max = 255, message = "El enlace social o portafolio no puede exceder 255 caracteres")
     @Pattern(regexp = "^$|^(https?://).*", message = "El enlace social debe comenzar con http:// o https://")

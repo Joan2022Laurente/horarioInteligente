@@ -3,6 +3,7 @@ package com.utp.horario.infrastructure.entities;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,7 +13,14 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "marketplace_items")
+@Table(name = "marketplace_items", indexes = {
+        @Index(name = "idx_marketplace_status", columnList = "status"),
+        @Index(name = "idx_marketplace_category", columnList = "category"),
+        @Index(name = "idx_marketplace_type", columnList = "item_type"),
+        @Index(name = "idx_marketplace_campus", columnList = "campus"),
+        @Index(name = "idx_marketplace_seller", columnList = "seller_student_code"),
+        @Index(name = "idx_marketplace_created", columnList = "created_at")
+})
 @Data
 @Builder
 @NoArgsConstructor
@@ -72,6 +80,15 @@ public class MarketplaceItemEntity {
 
     @Column(name = "sales_count")
     private Integer salesCount;
+
+    @Column(name = "seller_student_code", length = 32)
+    private String sellerCode;
+
+    @Column(length = 64)
+    private String campus;
+
+    @Column(name = "course_name", length = 128)
+    private String courseName;
 
     @Column(name = "tutor_name", length = 128)
     private String tutorName;

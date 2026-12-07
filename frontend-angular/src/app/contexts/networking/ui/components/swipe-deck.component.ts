@@ -12,6 +12,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { MatchVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
 
@@ -25,7 +26,7 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
 @Component({
   selector: 'app-networking-swipe-deck',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -74,16 +75,30 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  </div>
  <div class="space-y-1.5">
  <h3 class="text-base font-bold tracking-tight text-[var(--foreground)]">
- {{ hasPassed() ? 'Revisaste todos los perfiles' : 'No hay perfiles disponibles ahora' }}
+ {{ hasFilteredOut()
+ ? 'Ningún perfil coincide con este filtro'
+ : hasPassed() ? 'Revisaste todos los perfiles' : 'No hay perfiles disponibles ahora' }}
  </h3>
  <p class="text-xs text-[var(--text-muted)] leading-relaxed">
- {{ hasPassed()
+ {{ hasFilteredOut()
+ ? 'Prueba con otro filtro o vuelve a ver todos los compañeros compatibles.'
+ : hasPassed()
  ? 'Puedes volver a revisar los perfiles que pasaste, cambiar los filtros o crear una Mesa de Estudio en tu campus.'
  : 'A medida que más estudiantes sincronicen su horario y preferencias, aparecerán aquí según compatibilidad.' }}
  </p>
  </div>
  <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
- @if (hasPassed()) {
+ @if (hasFilteredOut()) {
+ <button
+ type="button"
+ (click)="clearFilter.emit()"
+ class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ >
+ <lucide-icon name="list-filter" class="h-3.5 w-3.5"></lucide-icon>
+ <span>Quitar filtro</span>
+ </button>
+ } @else if (hasPassed()) {
  <button
  type="button"
  (click)="resetDeck.emit()"
@@ -123,21 +138,21 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <div class="swipe-card-behind p-5 flex flex-col justify-between">
  <div class="flex items-center justify-between">
  <span class="px-2.5 py-1 text-[11px] font-semibold tabular-nums bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none" style="border-radius: var(--r-badge)">
- {{ behind.compatibility ?? '—' }}% compatible
+ {{ behind.compatibility !== null ? behind.compatibility + '% compatible' : 'Compatibilidad no calculada' }}
  </span>
- <span class="text-[11px] text-[var(--text-muted)]">{{ behind.campus || 'UTP' }}</span>
+ <span class="text-[11px] text-[var(--text-muted)]">{{ behind.campus || 'Sede no registrada' }}</span>
  </div>
  <div class="flex items-center gap-3.5 my-auto opacity-80">
  <div class="h-14 w-14 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold text-xl flex items-center justify-center overflow-hidden">
  @if (behind.avatarUrl) {
  <img [src]="behind.avatarUrl" [alt]="behind.name" class="w-full h-full object-cover" />
  } @else {
- <app-default-avatar [name]="behind.name" [interactive]="false" />
+ <app-default-avatar [name]="behind.name" [color]="behind.avatarColor" [interactive]="false" />
  }
  </div>
  <div class="min-w-0">
  <h4 class="text-base font-bold tracking-tight text-[var(--foreground)] truncate">{{ behind.name }}</h4>
- <p class="text-xs text-[var(--text-muted)] truncate">{{ behind.career || 'Estudiante UTP' }}</p>
+ <p class="text-xs text-[var(--text-muted)] truncate">{{ behind.career || 'Carrera no registrada' }}</p>
  </div>
  </div>
  </div>
@@ -168,12 +183,12 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <span>{{ card.compatibility }}% Match</span>
  </span>
  } @else {
- <span class="text-xs font-bold text-[var(--accent-lime)]">Estudiante UTP</span>
+ <span class="text-xs font-bold text-[var(--accent-lime)]">Compatibilidad no calculada</span>
  }
 
  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] bg-[var(--surface-subtle)]">
  <lucide-icon name="map-pin" class="h-3 w-3 text-[var(--accent-lime)]"></lucide-icon>
- <span>{{ card.campus || 'Campus UTP' }}</span>
+ <span>{{ card.campus || 'Sede no registrada' }}</span>
  </span>
  </div>
 
@@ -183,20 +198,31 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  @if (card.avatarUrl) {
  <img [src]="card.avatarUrl" [alt]="card.name" class="w-full h-full object-cover" />
  } @else {
- <app-default-avatar [name]="card.name" />
+ <app-default-avatar [name]="card.name" [color]="card.avatarColor" />
  }
  </div>
  <div class="min-w-0 flex-1">
- <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--utopik-platinum)] leading-tight break-words">
- {{ card.name }}
+ <h3 class="flex items-center gap-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--utopik-platinum)] leading-tight break-words">
+ <span>{{ card.name }}</span>
+ <app-verified-badge size="sm" />
  </h3>
  <p class="text-xs sm:text-[13px] text-[var(--text-muted)] mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
- <span>{{ card.career || 'Pregrado UTP' }}</span>
+ <span>{{ card.career || 'Carrera no registrada' }}</span>
  @if (card.cycleLabel) {
  <span aria-hidden="true">·</span>
  <span class="text-[var(--utopik-platinum)] font-semibold shrink-0">{{ card.cycleLabel }}</span>
  }
  </p>
+ <button
+ type="button"
+ (pointerdown)="$event.stopPropagation()"
+ (click)="$event.stopPropagation(); viewPosts.emit(card.studentCode)"
+ class="net-btn mt-2 px-2.5 py-1 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-badge)"
+ >
+ <lucide-icon name="message-square" class="h-3 w-3"></lucide-icon>
+ <span>Ver posts</span>
+ </button>
  </div>
  </div>
 
@@ -226,6 +252,9 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <p class="text-xs font-semibold text-[var(--utopik-platinum)] tabular-nums">
  {{ card.sharedWindow }}
  </p>
+ @if (card.windowLocation) {
+ <p class="text-[10px] text-[var(--text-muted)] leading-snug">{{ card.windowLocation }}</p>
+ }
  </div>
  </div>
  </div>
@@ -249,9 +278,10 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <button
  type="button"
  (click)="triggerButtonSwipe('left')"
+ [disabled]="busy()"
  aria-label="Pasar perfil"
  title="Pasar (Flecha izquierda)"
- class="deck-action-circle h-14 w-14 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none"
+ class="deck-action-circle h-14 w-14 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none disabled:opacity-30 disabled:cursor-not-allowed"
  >
  <lucide-icon name="x" class="h-6 w-6"></lucide-icon>
  </button>
@@ -259,9 +289,9 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <button
  type="button"
  (click)="undo.emit()"
- [disabled]="!canUndo()"
- aria-label="Deshacer último swipe"
- title="Deshacer (Tecla Z)"
+ [disabled]="!canUndo() || busy()"
+ aria-label="Deshacer último descarte"
+ title="Deshacer descarte (Tecla Z)"
  class="deck-action-circle h-11 w-11 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] border-none shadow-none disabled:opacity-30 disabled:cursor-not-allowed"
  >
  <lucide-icon name="rotate-ccw" class="h-4 w-4"></lucide-icon>
@@ -270,11 +300,16 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <button
  type="button"
  (click)="triggerButtonSwipe('right')"
+ [disabled]="busy()"
  aria-label="Conectar con este estudiante"
  title="Conectar (Flecha derecha)"
- class="deck-action-circle h-16 w-16 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] border-none shadow-none"
+ class="deck-action-circle h-16 w-16 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] border-none shadow-none disabled:opacity-40 disabled:cursor-not-allowed"
  >
+ @if (busy()) {
+ <lucide-icon name="loader-circle" class="h-7 w-7 animate-spin"></lucide-icon>
+ } @else {
  <lucide-icon name="heart" class="h-7 w-7"></lucide-icon>
+ }
  </button>
  </div>
 
@@ -291,12 +326,16 @@ export class SwipeDeckComponent {
   readonly error = input<string | null>(null);
   readonly canUndo = input(false);
   readonly hasPassed = input(false);
+  readonly hasFilteredOut = input(false);
+  readonly busy = input(false);
 
   readonly swiped = output<{ id: string; direction: 'left' | 'right' }>();
   readonly undo = output<void>();
   readonly resetDeck = output<void>();
   readonly retry = output<void>();
   readonly openBeacons = output<void>();
+  readonly clearFilter = output<void>();
+  readonly viewPosts = output<string>();
 
   @ViewChild('activeCard') activeCardRef?: ElementRef<HTMLElement>;
   @ViewChild('likeStamp') likeStampRef?: ElementRef<HTMLElement>;
@@ -318,7 +357,7 @@ export class SwipeDeckComponent {
   onKeyDown(event: KeyboardEvent): void {
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!this.topCard() || this.animatingOut) return;
+    if (!this.topCard() || this.animatingOut || this.busy()) return;
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -333,7 +372,7 @@ export class SwipeDeckComponent {
   }
 
   onPointerDown(event: PointerEvent): void {
-    if (this.animatingOut || event.button > 0) return;
+    if (this.animatingOut || this.busy() || event.button > 0) return;
     const el = this.activeCardRef?.nativeElement;
     if (!el) return;
 
@@ -368,7 +407,7 @@ export class SwipeDeckComponent {
 
   triggerButtonSwipe(direction: 'left' | 'right'): void {
     const card = this.topCard();
-    if (!card || this.animatingOut) return;
+    if (!card || this.animatingOut || this.busy()) return;
     this.flyOut(card.id, direction);
   }
 

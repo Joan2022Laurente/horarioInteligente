@@ -2,11 +2,14 @@ import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, injec
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { NETWORKING_PROVIDERS } from '../../networking.providers';
 import { NetworkingFacade } from '../../application/facades/networking.facade';
 import { DeckFilter } from '../../application/stores/networking.store';
+import { NetworkingPostCategory } from '@domain/models/matching';
 import { BeaconsPanelComponent } from '../components/beacons-panel.component';
 import { ConnectModalComponent } from '../components/connect-modal.component';
+import { NetworkingFeedComponent } from '../components/networking-feed.component';
 import { NetworkingProfileSheetComponent } from '../components/networking-profile-sheet.component';
 import { ProfileSummaryComponent } from '../components/profile-summary.component';
 import { SwipeDeckComponent } from '../components/swipe-deck.component';
@@ -19,11 +22,13 @@ import { NETWORKING_STYLES } from '../networking.styles';
     CommonModule,
     LucideAngularModule,
     DefaultAvatarComponent,
+    VerifiedBadgeComponent,
     SwipeDeckComponent,
     BeaconsPanelComponent,
     ProfileSummaryComponent,
     ConnectModalComponent,
     NetworkingProfileSheetComponent,
+    NetworkingFeedComponent,
   ],
   providers: NETWORKING_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +36,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
   template: `
  <div class="w-full space-y-6 text-[var(--foreground)] font-sans text-left pb-10">
  <!-- Header Editorial Mobile-First -->
- <header class="pt-1 pb-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+ <header class="pt-1 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
  <div class="space-y-1.5">
  <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none text-[var(--foreground)]">Study Match</h1>
  <p class="text-xs sm:text-[13px] text-[var(--text-muted)]">
@@ -65,22 +70,22 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <!-- Tabs principales + Filtros rápidos en 1 toque -->
  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div
- class="inline-grid grid-cols-3 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto"
+ class="inline-grid grid-cols-2 sm:grid-cols-4 gap-0 p-0 bg-[var(--surface-card)] w-full sm:w-auto"
  style="border-radius: var(--r-panel)"
  >
  <button
  type="button"
  (click)="facade.setTab('discover')"
- class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ class="net-btn min-w-0 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  [ngClass]="facade.activeTab() === 'discover'
  ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
  >
  <lucide-icon name="heart" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'discover'"></lucide-icon>
- <span>Descubrir</span>
+ <span class="truncate">Descubrir</span>
  @if (facade.deck().length > 0) {
- <span class="px-2 py-0.5 text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+ <span class="px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
  {{ facade.deck().length }}
  </span>
  }
@@ -88,17 +93,30 @@ import { NETWORKING_STYLES } from '../networking.styles';
 
  <button
  type="button"
+ (click)="facade.setTab('posts')"
+ class="net-btn min-w-0 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-button)"
+ [ngClass]="facade.activeTab() === 'posts'
+ ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
+ : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
+ >
+ <lucide-icon name="message-square" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'posts'"></lucide-icon>
+ <span class="truncate">Publicaciones</span>
+ </button>
+
+ <button
+ type="button"
  (click)="facade.setTab('requests')"
- class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ class="net-btn min-w-0 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  [ngClass]="facade.activeTab() === 'requests'
  ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
  >
  <lucide-icon name="inbox" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'requests'"></lucide-icon>
- <span>Solicitudes</span>
- @if (facade.pendingRequestsCount() > 0) {
- <span class="px-2 py-0.5 text-[10px] font-bold tabular-nums bg-[var(--accent-lime)] text-[var(--bg-main)] border-none" style="border-radius: var(--r-badge)">
+ <span class="truncate">Solicitudes</span>
+ @if (facade.pendingRequestsCount() > 0 && !facade.overviewError()) {
+ <span class="px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-bold tabular-nums bg-[var(--accent-lime)] text-[var(--bg-main)] border-none" style="border-radius: var(--r-badge)">
  {{ facade.pendingRequestsCount() }}
  </span>
  }
@@ -107,17 +125,17 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <button
  type="button"
  (click)="facade.setTab('beacons')"
- class="net-btn px-3.5 py-2 text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-none active:scale-[0.97]"
+ class="net-btn min-w-0 px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold border-none cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  [ngClass]="facade.activeTab() === 'beacons'
  ? 'bg-[var(--utopik-platinum)] text-[var(--utopik-onyx)]'
  : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--foreground)]'"
  >
  <lucide-icon name="map-pin" class="h-3.5 w-3.5" [class.text-[var(--utopik-onyx)]]="facade.activeTab() === 'beacons'"></lucide-icon>
- <span>Mesas</span>
+ <span class="truncate">Reuniones</span>
  @if (facade.beacons().length > 0) {
- <span class="px-2 py-0.5 text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
- {{ facade.beacons().length }}
+ <span class="px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold tabular-nums bg-[var(--surface-card)] text-[var(--text-muted)] border-none" style="border-radius: var(--r-badge)">
+ {{ facade.beaconsError() ? '—' : facade.beacons().length }}
  </span>
  }
  </button>
@@ -129,7 +147,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <button
  type="button"
  (click)="facade.setFilter(f.id)"
- class="net-btn px-3.5 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+ [disabled]="filterDisabled(f.id)"
+ class="net-btn px-3.5 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
  style="border-radius: var(--r-badge)"
  [ngClass]="facade.deckFilter() === f.id
  ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
@@ -152,43 +171,67 @@ import { NETWORKING_STYLES } from '../networking.styles';
  [error]="facade.error()"
  [canUndo]="facade.canUndo()"
  [hasPassed]="facade.hasPassed()"
+ [hasFilteredOut]="facade.hasFilteredOut()"
+ [busy]="facade.sendingMatchId() !== null"
  (swiped)="facade.swipe($event.id, $event.direction)"
  (undo)="facade.undoLastSwipe()"
  (resetDeck)="facade.resetPassedDeck()"
  (retry)="facade.loadMatches(true)"
  (openBeacons)="facade.setTab('beacons')"
+ (clearFilter)="facade.clearFilter()"
+ (viewPosts)="facade.openPostsForAuthor($event)"
  />
+ } @else if (facade.activeTab() === 'posts') {
+ <app-networking-feed />
  } @else if (facade.activeTab() === 'requests') {
  <div class="space-y-5">
-   <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-4" style="border-radius: var(--r-card)">
-     <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+   @if (facade.overviewError()) {
+     <div class="bg-[var(--surface-card)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-radius: var(--r-card)">
+       <p class="text-xs text-[var(--accent-rose)] leading-relaxed">{{ facade.overviewError() }}</p>
+       <button
+         type="button"
+         (click)="facade.loadMatchOverview()"
+         class="net-btn px-4 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+         style="border-radius: var(--r-button)"
+       >
+         Reintentar
+       </button>
+     </div>
+   }
+   <div class="bg-[var(--surface-card)] p-5 space-y-4" style="border-radius: var(--r-card)">
+     <div class="flex items-center justify-between pb-3">
        <div>
          <h2 class="text-sm font-bold text-[var(--foreground)]">Solicitudes recibidas</h2>
          <p class="text-xs text-[var(--text-muted)]">Tus canales de WhatsApp y Teams permanecen ocultos hasta que aceptes.</p>
        </div>
        <span class="px-2.5 py-1 text-[11px] font-bold tabular-nums bg-[var(--surface-subtle)] text-[var(--foreground)]">
-         {{ facade.receivedRequests().length }}
+         {{ facade.overviewError() ? '—' : facade.receivedRequests().length }}
        </span>
      </div>
 
      @if (facade.receivedRequests().length === 0) {
-       <p class="text-xs text-[var(--text-muted)] py-4">No tienes solicitudes pendientes por responder.</p>
+       @if (!facade.overviewError()) {
+         <p class="text-xs text-[var(--text-muted)] py-4">No tienes solicitudes pendientes por responder.</p>
+       }
      } @else {
        <div class="space-y-3">
          @for (req of facade.receivedRequests(); track req.id) {
-           <div class="p-4 bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+           <div class="p-4 bg-[var(--surface-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
              <div class="flex items-center gap-3 min-w-0">
                <div class="h-10 w-10 circle bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)] font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden">
                  @if (req.peer?.avatar_url) {
                    <img [src]="req.peer!.avatar_url!" [alt]="req.peer?.full_name || req.requesterCode" class="w-full h-full object-cover" />
                  } @else {
-                   <app-default-avatar [name]="req.peer?.full_name || req.requesterCode" [interactive]="false" />
+                   <app-default-avatar [name]="req.peer?.full_name || req.requesterCode" [color]="req.peer?.avatar_color ?? null" [interactive]="false" />
                  }
                </div>
                <div class="min-w-0">
-                 <p class="text-sm font-bold text-[var(--foreground)] truncate">{{ req.peer?.full_name || req.requesterCode }}</p>
+                 <p class="flex items-center gap-1.5 text-sm font-bold text-[var(--foreground)] min-w-0">
+                    <span class="truncate">{{ req.peer?.full_name || req.requesterCode }}</span>
+                    <app-verified-badge size="xs" />
+                  </p>
                  <p class="text-xs text-[var(--text-muted)] truncate">
-                   {{ req.peer?.career || 'Estudiante UTP' }}
+                   {{ req.peer?.career || 'Carrera no registrada' }}
                    @if (req.peer?.campus) { · {{ req.peer?.campus }} }
                  </p>
                </div>
@@ -196,15 +239,15 @@ import { NETWORKING_STYLES } from '../networking.styles';
              <div class="flex items-center gap-2 shrink-0">
                <button
                  type="button"
-                 [disabled]="facade.respondingRequestId() === req.id"
+                 [disabled]="facade.respondingRequestId() !== null"
                  (click)="facade.respondToRequest(req.id, 'REJECT')"
-                 class="net-btn px-3.5 py-2 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-semibold border border-[var(--border-subtle)] cursor-pointer disabled:opacity-40"
+                 class="net-btn px-3.5 py-2 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] text-xs font-semibold cursor-pointer disabled:opacity-40"
                >
                  Rechazar
                </button>
                <button
                  type="button"
-                 [disabled]="facade.respondingRequestId() === req.id"
+                 [disabled]="facade.respondingRequestId() !== null"
                  (click)="facade.respondToRequest(req.id, 'ACCEPT')"
                  class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer disabled:opacity-40"
                >
@@ -218,14 +261,14 @@ import { NETWORKING_STYLES } from '../networking.styles';
    </div>
 
    @if (facade.sentRequests().length > 0) {
-     <div class="bg-[var(--surface-card)] border border-[var(--border-subtle)] p-5 space-y-3" style="border-radius: var(--r-card)">
+     <div class="bg-[var(--surface-card)] p-5 space-y-3" style="border-radius: var(--r-card)">
        <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Solicitudes enviadas</h3>
        <div class="space-y-2">
          @for (req of facade.sentRequests(); track req.id) {
            <div class="p-3 bg-[var(--surface-subtle)] flex items-center justify-between gap-3">
              <div class="min-w-0">
                <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ req.peer?.full_name || req.targetCode }}</p>
-               <p class="text-[11px] text-[var(--text-muted)] truncate">{{ req.peer?.campus || 'UTP' }}</p>
+               <p class="text-[11px] text-[var(--text-muted)] truncate">{{ req.peer?.campus || 'Sede no registrada' }}</p>
              </div>
              <span class="px-2.5 py-1 text-[10px] font-bold uppercase bg-[var(--surface-card)] text-[var(--text-muted)] shrink-0">
                Pendiente
@@ -243,7 +286,8 @@ import { NETWORKING_STYLES } from '../networking.styles';
  [error]="facade.beaconsError()"
  [creating]="facade.creatingBeacon()"
  [isCreateOpen]="facade.isCreateBeaconOpen()"
- [joinedIds]="facade.joinedBeaconIds()"
+ [actionError]="facade.beaconActionError()"
+ [actingId]="facade.actingBeaconId()"
  [enrolledCourses]="facade.profile()?.enrolledCourses || []"
  (retry)="facade.loadBeacons()"
  (openCreate)="facade.openCreateBeacon()"
@@ -258,9 +302,14 @@ import { NETWORKING_STYLES } from '../networking.styles';
 
  <!-- Barra lateral (Desktop sticky / Mobile abajo) -->
  <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
+ <div class="net-sidebar-swap">
+ <div
+ class="net-sidebar-layer space-y-4"
+ [class.net-sidebar-layer-hidden]="facade.activeTab() === 'posts'"
+ [inert]="facade.activeTab() === 'posts'">
  <!-- Conexiones realizadas -->
  <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
- <div class="studio-panel-head pb-2.5 border-b border-[var(--border-subtle)]">
+ <div class="studio-panel-head pb-2.5">
  <h3 class="studio-section-label">
  <span class="studio-dot"></span>
  <span>Mis Conexiones</span>
@@ -287,11 +336,14 @@ import { NETWORKING_STYLES } from '../networking.styles';
  @if (conn.avatarUrl) {
  <img [src]="conn.avatarUrl" [alt]="conn.name" class="w-full h-full object-cover" />
  } @else {
- <app-default-avatar [name]="conn.name" [interactive]="false" />
+ <app-default-avatar [name]="conn.name" [color]="conn.avatarColor" [interactive]="false" />
  }
  </div>
  <div class="min-w-0 flex-1">
- <p class="text-xs font-bold text-[var(--foreground)] truncate">{{ conn.name }}</p>
+ <p class="flex items-center gap-1.5 text-xs font-bold text-[var(--foreground)] min-w-0">
+ <span class="truncate">{{ conn.name }}</span>
+ <app-verified-badge size="xs" />
+ </p>
  <p class="text-[11px] text-[var(--text-muted)] truncate">{{ conn.courseName || conn.campus }}</p>
  </div>
  <lucide-icon name="message-square" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
@@ -302,6 +354,80 @@ import { NETWORKING_STYLES } from '../networking.styles';
  </div>
 
  <app-networking-profile-summary [profile]="facade.profile()" (edit)="facade.openProfileSheet()" />
+ </div>
+
+ <div
+ class="net-sidebar-layer space-y-4"
+ [class.net-sidebar-layer-hidden]="facade.activeTab() !== 'posts'"
+ [inert]="facade.activeTab() !== 'posts'">
+ <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-4" style="border-radius: var(--r-card)">
+ <div class="studio-panel-head pb-2.5">
+ <h3 class="studio-section-label">
+ <span class="studio-dot"></span>
+ <span>Filtros de Comunidad</span>
+ </h3>
+ <span class="studio-meta">{{ facade.posts().length }}</span>
+ </div>
+
+ <div class="space-y-2">
+ <span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Categoría</span>
+ <div class="flex flex-wrap gap-1.5">
+ @for (chip of postFilterChips; track chip.label) {
+ <button
+ type="button"
+ (click)="facade.setPostCategoryFilter(chip.id)"
+ class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-badge)"
+ [ngClass]="facade.postCategoryFilter() === chip.id
+ ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
+ : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
+ >
+ {{ chip.label }}
+ </button>
+ }
+ </div>
+ </div>
+
+ <div class="flex items-center justify-between gap-3 pt-3">
+ <div class="min-w-0">
+ <p class="text-xs font-bold text-[var(--foreground)]">Mi sede</p>
+ <p class="text-[11px] text-[var(--text-muted)] truncate">{{ facade.profile()?.campus || 'Sede no registrada' }}</p>
+ </div>
+ <button
+ type="button"
+ (click)="facade.togglePostCampusFilter()"
+ [disabled]="!facade.profile()?.campus"
+ [attr.aria-pressed]="facade.postCampusMine()"
+ class="net-btn px-3 py-1.5 text-[11px] font-semibold border-none cursor-pointer shrink-0 shadow-none active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
+ style="border-radius: var(--r-button)"
+ [ngClass]="facade.postCampusMine()
+ ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
+ : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-card-hover)] hover:text-[var(--foreground)]'"
+ >
+ {{ facade.postCampusMine() ? 'Activado' : 'Desactivado' }}
+ </button>
+ </div>
+
+ @if (facade.postAuthorFilter(); as authorCode) {
+ <div class="flex items-center justify-between gap-2 pt-3">
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--foreground)] min-w-0" style="border-radius: var(--r-badge)">
+ <lucide-icon name="user-round" class="h-3 w-3 shrink-0 text-[var(--accent-lime)]"></lucide-icon>
+ <span class="truncate">{{ authorCode }}</span>
+ </span>
+ <button
+ type="button"
+ (click)="facade.clearPostAuthorFilter()"
+ aria-label="Limpiar filtro de autor"
+ class="net-btn h-8 w-8 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] border-none flex items-center justify-center cursor-pointer shrink-0 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-circle)"
+ >
+ <lucide-icon name="x" class="h-3.5 w-3.5"></lucide-icon>
+ </button>
+ </div>
+ }
+ </div>
+ </div>
+ </div>
  </aside>
  </div>
 
@@ -315,6 +441,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  [open]="facade.isProfileSheetOpen()"
  [profile]="facade.profile()"
  [saving]="facade.savingPreferences()"
+ [error]="facade.preferencesError()"
  (close)="facade.closeProfileSheet()"
  (save)="facade.savePreferences($event)"
  />
@@ -332,7 +459,24 @@ export class NetworkingViewComponent implements OnInit {
     { id: 'CAMPUS', label: 'Mi sede' },
   ];
 
+  readonly postFilterChips: readonly { id: NetworkingPostCategory | null; label: string }[] = [
+    { id: null, label: 'Todas' },
+    { id: 'PROYECTO', label: 'Proyectos' },
+    { id: 'IDEA', label: 'Ideas' },
+    { id: 'AVISO', label: 'Avisos' },
+    { id: 'EQUIPO', label: 'Equipo' },
+    { id: 'REUNION', label: 'Reuniones' },
+  ];
+
   ngOnInit(): void { this.facade.initialize(); }
+
+  filterDisabled(id: DeckFilter): boolean {
+    const profile = this.facade.profile();
+    if (id === 'CAMPUS') return !profile?.campus;
+    if (id === 'COURSE') return !profile?.hasCourses;
+    if (id === 'WINDOW') return !profile?.hasFreeWindows;
+    return false;
+  }
 
   onAskAi(prompt: string): void {
     if (prompt) this.askAi.emit(prompt);

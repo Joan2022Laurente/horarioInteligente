@@ -27,6 +27,9 @@ public class MarketplaceItem {
     private String thumbnailUrl;
     private String badge;
     private String location;       // 'Torre A - Piso 3'
+    private String sellerCode;     // Código institucional del vendedor real
+    private String campus;         // Sede del vendedor
+    private String courseName;     // Curso/asignatura asociada (opcional)
     private Double rating;
     private Integer reviewsCount;
     private Integer salesCount;

@@ -8,6 +8,7 @@ import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.domain.model.repositories.INetworkingProfileRepository;
 import com.utp.horario.domain.model.repositories.IStudentRepository;
 import com.utp.horario.domain.model.repositories.IStudyBeaconRepository;
+import com.utp.horario.interfaces.rest.dto.FreeWindowDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,19 +31,19 @@ import java.util.stream.Collectors;
  * establece el orden del ciclo.</p>
  *
  * <p>Honestidad de datos: los nombres, sedes y carreras provienen del
- * {@code StudentProfile} persistido por el bootstrap; cuando faltan se declaran
- * a partir del código institucional (ej. "Anfitrión U23307609"), nunca se
- * inventan identidades.</p>
+ * {@code StudentProfile} persistido por el bootstrap; cuando el nombre falta se
+ * usa el código institucional real, nunca una identidad inventada.</p>
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class NetworkingApplicationService {
 
-    private static final int DEFAULT_MAX_COLLABORATORS = 4;
     private static final int MIN_MAX_COLLABORATORS = 2;
     private static final int MAX_ALLOWED_COLLABORATORS = 10;
     private static final int BEACON_TTL_HOURS = 3;
+    private static final java.util.Set<String> BEACON_CATEGORIES =
+            java.util.Set.of("ESTUDIO", "PROYECTO", "SOCIAL", "CAFE");
 
     private final IStudyBeaconRepository beaconRepository;
     private final INetworkingProfileRepository networkingProfileRepository;
@@ -71,9 +72,9 @@ public class NetworkingApplicationService {
     }
 
     /** Crea una mesa de estudio con el estudiante autenticado como anfitrión. */
-    public StudyBeacon createBeacon(String hostId, String requestedCampus, String locationName,
-                                    String courseName, String sectionCode, String objective,
-                                    Integer maxCollaborators) {
+    public StudyBeacon createBeacon(String hostId, String requestedCampus, String category,
+                                    String locationName, String courseName, String sectionCode,
+                                    String objective, Integer maxCollaborators) {
         if (hostId == null || hostId.isBlank()) {
             throw new IllegalArgumentException("Identidad del anfitrión no disponible para crear la mesa.");
         }
@@ -84,41 +85,53 @@ public class NetworkingApplicationService {
             throw new IllegalArgumentException("La ubicación en campus es obligatoria para crear la mesa de estudio.");
         }
 
-        int effectiveMax = maxCollaborators != null ? maxCollaborators : DEFAULT_MAX_COLLABORATORS;
+        if (maxCollaborators == null) {
+            throw new IllegalArgumentException("El aforo de la mesa es obligatorio.");
+        }
+        int effectiveMax = maxCollaborators;
         if (effectiveMax < MIN_MAX_COLLABORATORS || effectiveMax > MAX_ALLOWED_COLLABORATORS) {
             throw new IllegalArgumentException("El aforo de la mesa debe estar entre "
                     + MIN_MAX_COLLABORATORS + " y " + MAX_ALLOWED_COLLABORATORS + " integrantes.");
         }
 
-        StudentProfile host = studentRepository.findByStudentCode(hostId).orElse(null);
+        String hostCode = hostId.trim().toUpperCase();
+        StudentProfile host = studentRepository.findByStudentCode(hostCode).orElse(null);
 
-        String resolvedCampus = firstNonBlank(requestedCampus, host != null ? host.getCampus() : null);
+        String resolvedCampus = firstNonBlank(host != null ? host.getCampus() : null, requestedCampus);
         if (resolvedCampus == null) {
             throw new IllegalArgumentException("No se pudo determinar la sede de la mesa; sincroniza tu horario institucional primero.");
         }
 
-        String hostName = firstNonBlank(host != null ? host.getFullName() : null, "Anfitrión " + hostId.toUpperCase());
+        String hostName = firstNonBlank(host != null ? host.getFullName() : null, hostCode);
         String hostAvatar = initialLetter(hostName);
+        String normalizedCategory = category == null || category.isBlank()
+                ? "ESTUDIO"
+                : category.trim().toUpperCase();
+        if (!BEACON_CATEGORIES.contains(normalizedCategory)) {
+            throw new IllegalArgumentException("Categoría de reunión no válida: " + category);
+        }
 
         StudyBeacon beacon = StudyBeacon.builder()
-                .id("bcn_" + hostId.toUpperCase() + "_" + System.currentTimeMillis())
-                .hostId(hostId.toUpperCase())
+                .id("bcn_" + hostCode + "_" + System.currentTimeMillis())
+                .hostId(hostCode)
                 .hostName(hostName)
                 .hostAvatar(hostAvatar)
                 .campus(resolvedCampus)
+                .category(normalizedCategory)
                 .locationName(locationName.trim())
                 .courseName(courseName.trim())
                 .sectionCode(trimToNull(sectionCode))
                 .objective(trimToNull(objective))
                 .maxCollaborators(effectiveMax)
                 .currentCollaborators(1)
+                .memberCodes(new java.util.LinkedHashSet<>(java.util.Set.of(hostCode)))
                 .status("ACTIVE")
                 .expiresAt(LocalDateTime.now().plusHours(BEACON_TTL_HOURS))
                 .createdAt(LocalDateTime.now())
                 .build();
 
         StudyBeacon saved = beaconRepository.save(beacon);
-        log.info("[Networking] 📣 Mesa de estudio creada [{}] por [{}] en [{}] ({}): {}",
+        log.info("[Networking] Mesa de estudio creada [{}] por [{}] en [{}] ({}): {}",
                 saved.getId(), saved.getHostId(), saved.getCampus(), saved.getLocationName(), saved.getCourseName());
         return saved;
     }
@@ -138,22 +151,31 @@ public class NetworkingApplicationService {
         // Sweep de expiración previo a intentar el join (evita unirse a mesas vencidas).
         if (isActive(beacon) && beacon.getExpiresAt() != null && LocalDateTime.now().isAfter(beacon.getExpiresAt())) {
             beacon.setStatus("EXPIRED");
+            beaconRepository.update(beacon);
         }
 
-        if (studentId.equalsIgnoreCase(beacon.getHostId())) {
-            beaconRepository.update(beacon);
+        if (beacon.isHost(studentId)) {
             throw new IllegalArgumentException("Ya eres el anfitrión de esta mesa de estudio.");
         }
-
-        boolean joined = beacon.join();
-        beaconRepository.update(beacon);
-        if (!joined) {
-            throw new IllegalArgumentException(beacon.getExpiresAt() != null && "EXPIRED".equals(beacon.getStatus())
-                    ? "La mesa de estudio ya expiró."
-                    : "La mesa alcanzó su aforo máximo y no acepta más integrantes.");
+        if (beacon.isMember(studentId)) {
+            throw new IllegalArgumentException("Ya perteneces a esta mesa de estudio.");
         }
 
-        log.info("[Networking] 🤝 Estudiante [{}] se unió a la mesa [{}] ({}/{}).",
+        if ("CANCELLED".equalsIgnoreCase(beacon.getStatus())) {
+            throw new IllegalArgumentException("La mesa de estudio fue cancelada por su anfitrión.");
+        }
+
+        boolean joined = beacon.join(studentId);
+        if (!joined) {
+            if ("EXPIRED".equals(beacon.getStatus())) {
+                throw new IllegalArgumentException("La mesa de estudio ya expiró.");
+            }
+            beaconRepository.update(beacon);
+            throw new IllegalArgumentException("La mesa alcanzó su aforo máximo y no acepta más integrantes.");
+        }
+        beaconRepository.update(beacon);
+
+        log.info("[Networking] Estudiante [{}] se unió a la mesa [{}] ({}/{}).",
                 studentId, beacon.getId(), beacon.getCurrentCollaborators(), beacon.getMaxCollaborators());
         return beacon;
     }
@@ -169,16 +191,20 @@ public class NetworkingApplicationService {
         StudyBeacon beacon = beaconRepository.findById(beaconId)
                 .orElseThrow(() -> new IllegalArgumentException("Mesa de estudio no encontrada."));
 
-        if (studentId.equalsIgnoreCase(beacon.getHostId())) {
+        if (beacon.isHost(studentId)) {
             throw new IllegalArgumentException("El anfitrión no puede abandonar su propia mesa; debe cancelarla.");
         }
-
-        boolean left = beacon.leave();
-        if (left) {
-            beaconRepository.update(beacon);
-            log.info("[Networking] 🚪 Estudiante [{}] abandonó la mesa [{}] ({}/{}).",
-                    studentId, beacon.getId(), beacon.getCurrentCollaborators(), beacon.getMaxCollaborators());
+        if (!beacon.isMember(studentId)) {
+            throw new IllegalArgumentException("No perteneces a esta mesa de estudio.");
         }
+
+        boolean left = beacon.leave(studentId);
+        if (!left) {
+            throw new IllegalArgumentException("No fue posible abandonar la mesa de estudio.");
+        }
+        beaconRepository.update(beacon);
+        log.info("[Networking] Estudiante [{}] abandonó la mesa [{}] ({}/{}).",
+                studentId, beacon.getId(), beacon.getCurrentCollaborators(), beacon.getMaxCollaborators());
         return beacon;
     }
 
@@ -192,16 +218,24 @@ public class NetworkingApplicationService {
         StudyBeacon beacon = beaconRepository.findById(beaconId)
                 .orElseThrow(() -> new IllegalArgumentException("Mesa de estudio no encontrada."));
 
-        if (!studentId.equalsIgnoreCase(beacon.getHostId())) {
+        if (!beacon.isHost(studentId)) {
             throw new IllegalArgumentException("Solo el anfitrión puede cancelar esta mesa de estudio.");
         }
 
         beacon.cancel();
         beaconRepository.update(beacon);
-        log.info("[Networking] 🛑 Mesa [{}] cancelada por su anfitrión [{}].", beaconId, studentId);
+        log.info("[Networking] Mesa [{}] cancelada por su anfitrión [{}].", beaconId, studentId);
     }
 
     // ─── Matching Dual (perfiles candidatos) ──────────────────────────────────
+
+    /** Perfil de networking persistido del estudiante autenticado, si existe. */
+    public java.util.Optional<StudentNetworkingProfile> getProfile(String studentCode) {
+        if (isBlank(studentCode)) {
+            return java.util.Optional.empty();
+        }
+        return networkingProfileRepository.findById(studentCode.trim().toUpperCase());
+    }
 
     /** Perfiles elegibles (sin ghost mode y excluyendo al consultante autenticado). */
     public List<StudentNetworkingProfile> listEligibleProfiles(String studentId, String campus) {
@@ -228,8 +262,10 @@ public class NetworkingApplicationService {
             throw new IllegalArgumentException("El perfil de networking es obligatorio.");
         }
 
-        StudentProfile persisted = studentRepository.findByStudentCode(studentCode).orElse(null);
-        incoming.setStudentCode(studentCode);
+        String me = studentCode.trim().toUpperCase();
+        StudentProfile persisted = studentRepository.findByStudentCode(me).orElse(null);
+        StudentNetworkingProfile persistedNetworking = networkingProfileRepository.findById(me).orElse(null);
+        incoming.setStudentCode(me);
         if (isBlank(incoming.getFullName())) {
             incoming.setFullName(persisted != null ? persisted.getFullName() : null);
         }
@@ -248,12 +284,69 @@ public class NetworkingApplicationService {
         if (incoming.getFullName() == null || incoming.getFullName().isBlank()) {
             throw new IllegalArgumentException("El perfil de networking requiere el nombre del estudiante; sincroniza tu sesión institucional.");
         }
+
+        boolean hasIncomingCourses = incoming.getEnrolledCoursesJson() != null;
+        boolean hasIncomingCourseCodes = incoming.getEnrolledCourseCodesJson() != null;
+        boolean hasIncomingWindows = incoming.getFreeWindowsJson() != null;
+        if (!hasIncomingCourses && persistedNetworking != null) {
+            incoming.setEnrolledCoursesJson(persistedNetworking.getEnrolledCoursesJson());
+        }
+        if (!hasIncomingCourseCodes && persistedNetworking != null) {
+            incoming.setEnrolledCourseCodesJson(persistedNetworking.getEnrolledCourseCodesJson());
+        }
+        if (!hasIncomingWindows && persistedNetworking != null) {
+            incoming.setFreeWindowsJson(persistedNetworking.getFreeWindowsJson());
+        }
+        if (hasIncomingWindows) {
+            validateAndNormalizeFreeWindows(incoming);
+        }
+
         enrichContactChannelsFromPersisted(incoming, persisted);
         incoming.setUpdatedAt(LocalDateTime.now());
 
         StudentNetworkingProfile saved = networkingProfileRepository.save(incoming);
-        log.debug("[Networking] 🔄 Perfil de networking sincronizado para [{}] ghostMode={}", studentCode, saved.isGhostMode());
+        enrichContactChannelsFromPersisted(saved, persisted);
+        log.debug("[Networking] Perfil de networking sincronizado para [{}] ghostMode={}", studentCode, saved.isGhostMode());
         return saved;
+    }
+
+    private void validateAndNormalizeFreeWindows(StudentNetworkingProfile profile) {
+        List<FreeWindowDto> windows;
+        try {
+            windows = objectMapper.readValue(
+                    profile.getFreeWindowsJson(), new TypeReference<List<FreeWindowDto>>() {});
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Las ventanas libres deben ser una lista JSON válida.");
+        }
+        if (windows == null) {
+            throw new IllegalArgumentException("Las ventanas libres no pueden ser nulas cuando se envían explícitamente.");
+        }
+        for (FreeWindowDto window : windows) {
+            String start = normalizeHhMm(window.getStartTime());
+            String end = normalizeHhMm(window.getEndTime());
+            if (start == null || end == null || end.compareTo(start) <= 0) {
+                throw new IllegalArgumentException(
+                        "Cada ventana libre requiere startTime y endTime en formato HH:mm, con endTime mayor que startTime.");
+            }
+            window.setStartTime(start);
+            window.setEndTime(end);
+        }
+        try {
+            profile.setFreeWindowsJson(objectMapper.writeValueAsString(windows));
+        } catch (Exception e) {
+            throw new IllegalArgumentException("No fue posible normalizar las ventanas libres.");
+        }
+    }
+
+    private String normalizeHhMm(String raw) {
+        if (raw == null) return null;
+        String value = raw.trim();
+        if (!value.matches("^\\d{1,2}:\\d{2}$")) return null;
+        String[] parts = value.split(":");
+        int hours = Integer.parseInt(parts[0]);
+        int minutes = Integer.parseInt(parts[1]);
+        if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+        return String.format("%02d:%02d", hours, minutes);
     }
 
     private void enrichContactChannelsFromStudentProfile(StudentNetworkingProfile candidate) {
@@ -281,13 +374,14 @@ public class NetworkingApplicationService {
         if (persisted != null && !isBlank(persisted.getAvatarUrl())) {
             target.setAvatarUrl(persisted.getAvatarUrl().trim());
         }
+        if (persisted != null) {
+            target.setAvatarColor(persisted.getAvatarColor());
+        }
         if (persisted != null && !isBlank(persisted.getPhoneWhatsapp()) && isBlank(channels.get("whatsapp"))) {
             channels.put("whatsapp", persisted.getPhoneWhatsapp().trim());
         }
         if (persisted != null && !isBlank(persisted.getEmail()) && isBlank(channels.get("email"))) {
             channels.put("email", persisted.getEmail().trim());
-        } else if (isBlank(channels.get("email")) && !isBlank(target.getStudentCode())) {
-            channels.put("email", target.getStudentCode().trim().toLowerCase() + "@utp.edu.pe");
         }
         try {
             target.setContactChannelsJson(objectMapper.writeValueAsString(channels));
@@ -298,7 +392,9 @@ public class NetworkingApplicationService {
     // ─── Utilidades ────────────────────────────────────────────────────────────
 
     private boolean isActive(StudyBeacon beacon) {
-        return beacon.getStatus() != null && "ACTIVE".equalsIgnoreCase(beacon.getStatus());
+        if (beacon.getStatus() == null) return false;
+        return "ACTIVE".equalsIgnoreCase(beacon.getStatus())
+                || "FULL".equalsIgnoreCase(beacon.getStatus());
     }
 
     private String firstNonBlank(String primary, String fallback) {

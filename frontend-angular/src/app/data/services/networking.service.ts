@@ -3,20 +3,23 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of, map, catchError, throwError } from 'rxjs';
 import { ApiResponse } from '@domain/models/utp.model';
 import {
+  CreateNetworkingPostDraft,
+  NetworkingPostFilters,
+  NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBuddyMatch,
   StudyBeaconRow,
   StudyMatchOverview,
-  StudyMatchRequestItem,
-  FreeWindow
+  StudyMatchRequestItem
 } from '@domain/models/matching';
 import { calculateStudentFreeWindows } from '../networking/matching-engine';
+import { getCanonicalCourseKey } from '@data/schedule-parser';
 import { environment } from '@env/environment';
 import { UiFeedbackService } from '@core/services/ui-feedback.service';
 import { ScheduleService } from './schedule.service';
 import { getCachedStudentProfile } from '../syllabus/client-storage';
 import { buildMatchFromCandidate } from './networking-candidate.helper';
-import { getBeacons, createBeacon, joinBeacon, leaveBeacon, deleteBeacon, type NetworkingBeaconContext } from './networking-beacon.helper';
+import { getBeacons, createBeacon, joinBeacon, leaveBeacon, deleteBeacon, type CreateBeaconDraft, type NetworkingBeaconContext } from './networking-beacon.helper';
 
 const NETWORKING_CACHE_KEY = 'utp_networking_matches_cache';
 const NETWORKING_PROFILE_KEY = 'utp_my_networking_profile';
@@ -26,9 +29,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos TTL
 /**
  * Fase 1.0: servicio de Networking Universitario persistido.
  * Los beacons, candidatos y el perfil de networking viven en la base de datos
- * MySQL vÃ­a el mÃ³dulo REST `/api/v1/networking` del backend Spring Boot. Ante
- * un error de red el servicio devuelve estados vacÃ­os y notifica el fallo al
- * usuario; nunca inventa perfiles ni mesas de estudio.
+ * MySQL vía el módulo REST `/api/v1/networking` del backend Spring Boot. Ante
+ * un error de red el servicio propaga el fallo y lo notifica al usuario; nunca
+ * inventa perfiles ni mesas de estudio.
  */
 @Injectable({
   providedIn: 'root'
@@ -44,14 +47,32 @@ export class NetworkingService {
 
   private myProfileSignal = signal<StudentNetworkingProfile | null>(null);
   readonly myProfile = this.myProfileSignal.asReadonly();
+  private profileOwner = '';
+  private scheduleLoaded = false;
 
   constructor(
     private http: HttpClient,
     private scheduleService: ScheduleService
   ) {
+    this.profileOwner = this.currentTenantCode();
     this.hydrateFromLocalCache();
     // Inicializar perfil una sola vez en el constructor (fuera del ciclo de renderizado de Angular)
     this.refreshProfile();
+  }
+
+  private currentTenantCode(): string {
+    const student = getCachedStudentProfile();
+    return (student?.studentCode || student?.username || '').trim().toUpperCase();
+  }
+
+  /** Impide reutilizar perfil, matches o mesas de una sesión anterior en el mismo navegador. */
+  private ensureTenantIsolation(): void {
+    const code = this.currentTenantCode();
+    if (code === this.profileOwner) return;
+    this.profileOwner = code;
+    this.myProfileSignal.set(null);
+    this.matchesSignal.set([]);
+    this.beaconsSignal.set([]);
   }
 
   /** URL base del mÃ³dulo de networking en el backend Spring Boot. */
@@ -59,13 +80,22 @@ export class NetworkingService {
     return `${environment.academicApiUrl}/networking`;
   }
 
+  /** Aísla cada caché local por estudiante autenticado (multi-tenant en el navegador). */
+  private tenantKey(prefix: string): string | null {
+    const student = getCachedStudentProfile();
+    const code = (student?.studentCode || student?.username || '').trim().toUpperCase();
+    return code ? `${prefix}_${code}` : null;
+  }
+
   private hydrateFromLocalCache(): void {
     try {
-      const rawProf = localStorage.getItem(NETWORKING_PROFILE_KEY);
+      const profileKey = this.tenantKey(NETWORKING_PROFILE_KEY);
+      const rawProf = profileKey ? localStorage.getItem(profileKey) : null;
       if (rawProf) {
         this.myProfileSignal.set(JSON.parse(rawProf));
       }
-      const rawMatches = localStorage.getItem(NETWORKING_CACHE_KEY);
+      const cacheKey = this.tenantKey(NETWORKING_CACHE_KEY);
+      const rawMatches = cacheKey ? localStorage.getItem(cacheKey) : null;
       if (rawMatches) {
         const parsed = JSON.parse(rawMatches);
         if (parsed.timestamp && Date.now() - parsed.timestamp < CACHE_TTL_MS && parsed.data) {
@@ -79,6 +109,7 @@ export class NetworkingService {
    * Obtiene el perfil de networking actual sin mutar seÃ±ales en tiempo de renderizado (evita NG0600).
    */
   getMyProfile(): StudentNetworkingProfile {
+    this.ensureTenantIsolation();
     const current = this.myProfileSignal();
     if (current) {
       return current;
@@ -87,49 +118,92 @@ export class NetworkingService {
   }
 
   /**
-   * Regenera el perfil de networking del alumno autenticado calculando automÃ¡ticamente sus ventanas libres.
+   * Regenera el perfil de networking del alumno autenticado calculando automáticamente sus ventanas libres.
+   * Las preferencias (skills, intención, ghost) se toman del perfil remoto si existe o del último guardado local.
    */
-  refreshProfile(): StudentNetworkingProfile {
+  refreshProfile(remoteProfile: StudentNetworkingProfile | null = null): StudentNetworkingProfile {
     const cached = this.myProfileSignal();
+    const preferences = remoteProfile ?? cached;
     const student = getCachedStudentProfile();
     const interval = this.scheduleService.currentInterval();
     const events = interval?.events || [];
+    const hasSchedule = interval !== null && events.length > 0;
+    this.scheduleLoaded = hasSchedule;
 
-    const enrolledCourses = Array.from(new Set(
-      events.map(e => e.metadata?.courseName || e.title)
-    ));
+    const enrolledCourses = hasSchedule
+      ? Array.from(new Set(events.map(e => e.metadata?.courseName || e.title).filter(Boolean)))
+      : (preferences?.enrolled_courses ?? []);
 
-    const freeWindows = calculateStudentFreeWindows(events, student?.campus || '');
+    const codeByCourseKey = new Map<string, string>();
+    for (const course of interval?.courses ?? []) {
+      const key = getCanonicalCourseKey(course.name || '');
+      if (key && course.code) codeByCourseKey.set(key, course.code);
+    }
+    const enrolledCourseCodes = hasSchedule
+      ? Array.from(new Set([
+          ...(interval?.courses ?? []).map(course => (course.code || '').trim()).filter(Boolean),
+          ...events.map(event => {
+            const name = event.metadata?.courseName || event.title;
+            return codeByCourseKey.get(getCanonicalCourseKey(name)) || (event.metadata?.courseId || '').trim();
+          }).filter(Boolean),
+        ]))
+      : (preferences?.enrolled_course_codes ?? []);
 
-    const studentCode = (student?.studentCode || student?.username || '').toUpperCase();
-    const fullName = student?.fullName || student?.name || studentCode;
+    const studentCode = (student?.studentCode || student?.username || preferences?.student_code || '').toUpperCase();
+    const campus = this.pickText(student?.campus, preferences?.campus);
+    const freeWindows = hasSchedule
+      ? calculateStudentFreeWindows(events, campus)
+      : (preferences?.free_windows ?? []);
 
+    const fullName = this.pickText(student?.fullName, student?.name, preferences?.full_name);
     const profile: StudentNetworkingProfile = {
       student_code: studentCode,
       full_name: fullName,
-      avatar_letter: (fullName.charAt(0) || 'U').toUpperCase(),
-      career: student?.career || '',
-      campus: student?.campus || '',
-      cycle: student?.currentCycle ?? 0,
-      program: student?.career || '',
+      avatar_letter: (fullName.charAt(0) || '?').toUpperCase(),
+      avatar_url: student?.avatarUrl ?? preferences?.avatar_url ?? null,
+      avatar_color: student?.avatarColor ?? preferences?.avatar_color ?? null,
+      bio: preferences?.bio ?? null,
+      career: this.pickText(student?.career, preferences?.career),
+      campus,
+      cycle: student?.currentCycle ?? preferences?.cycle ?? 0,
+      program: this.pickText(student?.career, preferences?.program),
       enrolled_courses: enrolledCourses,
+      enrolled_course_codes: enrolledCourseCodes,
       free_windows: freeWindows,
-      skills: cached?.skills || [],
-      match_intent: cached?.match_intent || 'PROJECT_TEAM',
+      skills: preferences?.skills ?? [],
+      match_intent: preferences?.match_intent ?? null,
       contact_channels: {
-        whatsapp: student?.phoneWhatsapp || cached?.contact_channels?.whatsapp || '',
-        discord: cached?.contact_channels?.discord || '',
-        email: student?.email || cached?.contact_channels?.email || ''
+        whatsapp: this.pickText(student?.phoneWhatsapp, preferences?.contact_channels?.whatsapp),
+        discord: preferences?.contact_channels?.discord ?? '',
+        email: this.pickText(student?.email, preferences?.contact_channels?.email)
       },
-      ghost_mode: cached?.ghost_mode || false,
+      ghost_mode: preferences?.ghost_mode ?? false,
       updated_at: new Date().toISOString()
     };
 
     this.myProfileSignal.set(profile);
     try {
-      localStorage.setItem(NETWORKING_PROFILE_KEY, JSON.stringify(profile));
+      const key = this.tenantKey(NETWORKING_PROFILE_KEY);
+      if (key) localStorage.setItem(key, JSON.stringify(profile));
     } catch {}
     return profile;
+  }
+
+  /** Lee las preferencias persistidas en el servidor y las mezcla con el horario real local. */
+  loadProfileFromServer(): Observable<StudentNetworkingProfile | null> {
+    this.ensureTenantIsolation();
+    return this.http.get<ApiResponse<StudentNetworkingProfile | null>>(`${this.apiUrl}/profile/me`).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error || 'No se pudo leer tu perfil de networking.');
+        }
+        return this.refreshProfile(res.data ?? null);
+      }),
+      catchError(err => {
+        this.uiFeedback.error('No se pudo leer tu perfil de networking.', err?.error?.message || err?.message);
+        return throwError(() => err);
+      })
+    );
   }
 
   /**
@@ -138,61 +212,94 @@ export class NetworkingService {
    * La identidad la decide el token JWT del backend (anti-IDOR), no el cuerpo.
    */
   syncProfile(): Observable<boolean> {
-    const profile = this.getMyProfile();
-    const currentHash = JSON.stringify({
-      courses: profile.enrolled_courses,
-      windows: profile.free_windows,
-      skills: profile.skills,
-      intent: profile.match_intent,
-      ghost: profile.ghost_mode
-    });
-
-    const lastHash = localStorage.getItem(NETWORKING_HASH_KEY);
-    if (lastHash === currentHash) {
-      return of(true);
-    }
-
-    return this.http.post<ApiResponse<StudentNetworkingProfile>>(
-      `${this.apiUrl}/profile/sync`,
-      profile
-    ).pipe(
-      map(res => {
-        if (res.success) {
-          // Solo se marca como sincronizado cuando el backend confirma la escritura.
-          localStorage.setItem(NETWORKING_HASH_KEY, currentHash);
-          console.log('[NetworkingService] Perfil de networking sincronizado en base de datos.');
-          return true;
-        }
-        console.warn('[NetworkingService] El backend rechazÃ³ la sincronizaciÃ³n del perfil:', res.error);
-        this.uiFeedback.error('No se pudo sincronizar el perfil de networking.', res.error);
-        return false;
-      }),
-      catchError(err => {
-        console.warn('[NetworkingService] Error de red al sincronizar perfil:', err?.message || err);
-        this.uiFeedback.error('No se pudo sincronizar el perfil de networking.', err?.message);
-        return of(false);
-      })
-    );
+    return this.pushProfile(this.getMyProfile(), this.scheduleLoaded);
   }
 
+  /**
+   * Las preferencias locales solo se actualizan cuando el backend confirma la escritura.
+   * Si la sincronización falla, el estado mostrado sigue siendo el último guardado real.
+   */
   updatePreferences(patch: {
     skills?: string[];
     match_intent?: StudentNetworkingProfile['match_intent'];
     ghost_mode?: boolean;
   }): Observable<boolean> {
     const current = this.getMyProfile();
-    const updated: StudentNetworkingProfile = {
+    const candidate: StudentNetworkingProfile = {
       ...current,
       skills: patch.skills ?? current.skills,
       match_intent: patch.match_intent ?? current.match_intent,
       ghost_mode: patch.ghost_mode ?? current.ghost_mode,
       updated_at: new Date().toISOString()
     };
-    this.myProfileSignal.set(updated);
+    // Guardar preferencias nunca debe tocar cursos ni ventanas: el backend conserva lo persistido.
+    return this.pushProfile(candidate, false).pipe(
+      map(ok => {
+        if (ok) this.persistProfile(candidate);
+        return ok;
+      })
+    );
+  }
+
+  private pushProfile(profile: StudentNetworkingProfile, includeSchedule: boolean): Observable<boolean> {
+    const payload = {
+      ...profile,
+      enrolled_courses: includeSchedule ? profile.enrolled_courses : null,
+      enrolled_course_codes: includeSchedule ? (profile.enrolled_course_codes ?? []) : null,
+      free_windows: includeSchedule ? profile.free_windows : null,
+    };
+    const currentHash = JSON.stringify({
+      name: payload.full_name,
+      campus: payload.campus,
+      career: payload.career,
+      cycle: payload.cycle,
+      courses: payload.enrolled_courses,
+      courseCodes: payload.enrolled_course_codes,
+      windows: payload.free_windows,
+      skills: payload.skills,
+      intent: payload.match_intent,
+      ghost: payload.ghost_mode
+    });
+
+    const hashKey = this.tenantKey(NETWORKING_HASH_KEY);
+    const lastHash = hashKey ? localStorage.getItem(hashKey) : null;
+    if (hashKey && lastHash === currentHash) {
+      return of(true);
+    }
+
+    return this.http.post<ApiResponse<StudentNetworkingProfile>>(
+      `${this.apiUrl}/profile/sync`,
+      payload
+    ).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          this.uiFeedback.error('No se pudo sincronizar el perfil de networking.', res.error);
+          return false;
+        }
+        // Solo se marca como sincronizado cuando el backend confirma la escritura.
+        if (hashKey) localStorage.setItem(hashKey, currentHash);
+        return true;
+      }),
+      catchError(err => {
+        this.uiFeedback.error('No se pudo sincronizar el perfil de networking.', err?.error?.message || err?.message);
+        return of(false);
+      })
+    );
+  }
+
+  private persistProfile(profile: StudentNetworkingProfile): void {
+    this.myProfileSignal.set(profile);
     try {
-      localStorage.setItem(NETWORKING_PROFILE_KEY, JSON.stringify(updated));
+      const key = this.tenantKey(NETWORKING_PROFILE_KEY);
+      if (key) localStorage.setItem(key, JSON.stringify(profile));
     } catch {}
-    return this.syncProfile();
+  }
+
+  private pickText(...values: Array<string | null | undefined>): string {
+    for (const value of values) {
+      if (value != null && value.trim() !== '') return value.trim();
+    }
+    return '';
   }
 
   /**
@@ -201,11 +308,13 @@ export class NetworkingService {
    * (GET /networking/profiles, sin ghost y excluyendo al consultante).
    * Fail-fast: propaga errores HTTP reales sin inyectar candidatos falsos.
    */
-  getDualMatches(forceRefresh = false, filterCampus?: string): Observable<StudyBuddyMatch[]> {
+  getDualMatches(forceRefresh = false): Observable<StudyBuddyMatch[]> {
+    this.ensureTenantIsolation();
     // 1. Verificar si hay caché fresca
     const cached = this.matchesSignal();
-    if (!forceRefresh && !filterCampus && cached.length > 0) {
-      const raw = localStorage.getItem(NETWORKING_CACHE_KEY);
+    if (!forceRefresh && cached.length > 0) {
+      const cacheKey = this.tenantKey(NETWORKING_CACHE_KEY);
+      const raw = cacheKey ? localStorage.getItem(cacheKey) : null;
       if (raw) {
         const { timestamp } = JSON.parse(raw);
         if (Date.now() - timestamp < CACHE_TTL_MS) {
@@ -215,13 +324,9 @@ export class NetworkingService {
     }
 
     const myProf = this.getMyProfile();
-    const params = filterCampus
-      ? new HttpParams().set('campus', filterCampus)
-      : new HttpParams();
 
     return this.http.get<ApiResponse<StudentNetworkingProfile[]>>(
-      `${this.apiUrl}/profiles`,
-      { params }
+      `${this.apiUrl}/profiles`
     ).pipe(
       map(res => {
         if (!res.success || !res.data) {
@@ -245,10 +350,13 @@ export class NetworkingService {
 
   private publishMatches(matches: StudyBuddyMatch[]): void {
     this.matchesSignal.set(matches);
-    localStorage.setItem(NETWORKING_CACHE_KEY, JSON.stringify({
-      timestamp: Date.now(),
-      data: matches
-    }));
+    const key = this.tenantKey(NETWORKING_CACHE_KEY);
+    if (key) {
+      localStorage.setItem(key, JSON.stringify({
+        timestamp: Date.now(),
+        data: matches
+      }));
+    }
   }
 
   private beaconContext(): NetworkingBeaconContext {
@@ -256,10 +364,83 @@ export class NetworkingService {
   }
 
   getBeacons(): Observable<StudyBeaconRow[]> { return getBeacons(this.beaconContext()); }
-  createBeacon(beacon: Partial<StudyBeaconRow>): Observable<StudyBeaconRow | null> { return createBeacon(this.beaconContext(), beacon); }
+  createBeacon(beacon: CreateBeaconDraft): Observable<StudyBeaconRow | null> { return createBeacon(this.beaconContext(), beacon); }
   joinBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return joinBeacon(this.beaconContext(), beaconId); }
   leaveBeacon(beaconId: string): Observable<StudyBeaconRow | null> { return leaveBeacon(this.beaconContext(), beaconId); }
   deleteBeacon(beaconId: string): Observable<boolean> { return deleteBeacon(this.beaconContext(), beaconId); }
+
+  getPosts(filters: NetworkingPostFilters): Observable<readonly NetworkingPostRow[]> {
+    let params = new HttpParams();
+    if (filters.category) params = params.set('category', filters.category);
+    if (filters.campus) params = params.set('campus', filters.campus);
+    if (filters.authorCode) params = params.set('authorCode', filters.authorCode);
+    if (filters.course) params = params.set('course', filters.course);
+
+    return this.http.get<ApiResponse<NetworkingPostRow[]>>(`${this.apiUrl}/posts`, { params }).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudieron cargar las publicaciones.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        return throwError(() => new Error(
+          err?.error?.error || err?.error?.message || err?.message || 'No se pudieron cargar las publicaciones.'
+        ));
+      })
+    );
+  }
+
+  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow> {
+    return this.http.post<ApiResponse<NetworkingPostRow>>(`${this.apiUrl}/posts`, draft).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudo crear la publicación.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo crear la publicación.';
+        this.uiFeedback.error('No se pudo crear la publicación.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  togglePostLike(id: string): Observable<NetworkingPostRow> {
+    return this.http.post<ApiResponse<NetworkingPostRow>>(
+      `${this.apiUrl}/posts/${encodeURIComponent(id)}/like`,
+      {}
+    ).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudo actualizar el like.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo actualizar el like.';
+        this.uiFeedback.error('No se pudo actualizar el like.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  deletePost(id: string): Observable<boolean> {
+    return this.http.delete<ApiResponse<void>>(`${this.apiUrl}/posts/${encodeURIComponent(id)}`).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error || 'No se pudo eliminar la publicación.');
+        }
+        return true;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo eliminar la publicación.';
+        this.uiFeedback.error('No se pudo eliminar la publicación.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
 
   getMatchOverview(): Observable<StudyMatchOverview> {
     return this.http.get<ApiResponse<StudyMatchOverview>>(`${this.apiUrl}/matches`).pipe(

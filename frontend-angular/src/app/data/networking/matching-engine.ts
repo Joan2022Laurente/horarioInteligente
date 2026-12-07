@@ -75,8 +75,43 @@ export function calculateStudentFreeWindows(events: UTPEvent[], campus = ''): Fr
   return windows;
 }
 
+function toMinutes(time: string | null | undefined): number {
+  if (!time) return -1;
+  const [hours, minutes] = time.split(':').map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return -1;
+  return hours * 60 + minutes;
+}
+
+/** Claves canónicas de cursos por nombre y por código institucional (si existe). */
+export function buildCourseKeySet(profile: StudentNetworkingProfile): Set<string> {
+  const keys = new Set<string>();
+  for (const name of profile.enrolled_courses || []) {
+    keys.add(getCanonicalCourseKey(name));
+  }
+  for (const code of profile.enrolled_course_codes || []) {
+    keys.add(getCanonicalCourseKey(code));
+  }
+  keys.delete('');
+  return keys;
+}
+
+/** Cursos en común comparando tanto el nombre canónico como el courseCode. */
+export function sharedCourseKeys(myProfile: StudentNetworkingProfile, other: StudentNetworkingProfile): string[] {
+  const mine = buildCourseKeySet(myProfile);
+  return Array.from(buildCourseKeySet(other)).filter(key => mine.has(key));
+}
+
+/** Minutos reales de solapamiento entre dos ventanas del mismo día; 0 si no se cruzan. */
+export function overlapMinutes(a: FreeWindow, b: FreeWindow): number {
+  if (a.dayNumber !== b.dayNumber) return 0;
+  const start = Math.max(toMinutes(a.startTime), toMinutes(b.startTime));
+  const end = Math.min(toMinutes(a.endTime), toMinutes(b.endTime));
+  return Number.isFinite(start) && Number.isFinite(end) && end > start ? end - start : 0;
+}
+
 /**
  * Evalúa el matching dual y multidimensional entre el perfil del usuario y otro compañero.
+ * Cada puntaje proviene de una coincidencia real; sin puntos de participación inventados.
  */
 export function computeDualMatchScore(
   myProfile: StudentNetworkingProfile,
@@ -84,52 +119,50 @@ export function computeDualMatchScore(
 ): DualMatchScore {
   const reasons: string[] = [];
 
-  // 1. Proximidad Geográfica / Sede (25 pts)
+  // 1. Proximidad Geográfica / Sede (20 pts)
   let proximityScore = 0;
-  const isSameCampus = (myProfile.campus || '').trim().toLowerCase() === (other.campus || '').trim().toLowerCase();
-  if (isSameCampus) {
-    proximityScore = 25;
-    reasons.push(`Misma sede física (${myProfile.campus})`);
-  } else {
-    proximityScore = 10;
+  const myCampus = (myProfile.campus || '').trim();
+  const otherCampus = (other.campus || '').trim();
+  if (myCampus && otherCampus && myCampus.toLowerCase() === otherCampus.toLowerCase()) {
+    proximityScore = 20;
+    reasons.push(`Misma sede física (${myCampus})`);
   }
 
-  // 2. Alineación de Cursos y Metas Académicas (30 pts)
+  // 2. Alineación de Cursos y Metas Académicas (25 pts)
   let academicAlignmentScore = 0;
-  const myCoursesNormalized = new Set((myProfile.enrolled_courses || []).map((c: string) => getCanonicalCourseKey(c)));
-  const sharedCourses: string[] = [];
-
-  for (const c of (other.enrolled_courses || [])) {
-    const key = getCanonicalCourseKey(c);
-    if (myCoursesNormalized.has(key)) {
-      sharedCourses.push(formatCourseName(c));
-    }
-  }
+  const sharedCourses = sharedCourseKeys(myProfile, other);
 
   if (sharedCourses.length > 0) {
-    academicAlignmentScore = Math.min(30, sharedCourses.length * 15);
-    reasons.push(`Cursos en común: ${sharedCourses.slice(0, 2).join(', ')}`);
+    academicAlignmentScore = Math.min(25, sharedCourses.length * 13);
+    reasons.push(`Cursos en común: ${sharedCourses.slice(0, 2).map(formatCourseName).join(', ')}`);
   }
 
-  // 3. Coincidencia de Ventanas Libres / Horario (30 pts)
+  // 3. Coincidencia real de Ventanas Libres / Horario (30 pts)
   let freeWindowScore = 0;
+  let bestOverlap = 0;
   let matchedWindow: FreeWindow | null = null;
+  let matchedOtherWindow: FreeWindow | null = null;
 
   for (const myWin of (myProfile.free_windows || [])) {
     for (const otherWin of (other.free_windows || [])) {
-      if (myWin.dayNumber === otherWin.dayNumber) {
-        // Coinciden en día
-        freeWindowScore = 30;
+      const overlap = overlapMinutes(myWin, otherWin);
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
         matchedWindow = myWin;
-        reasons.push(`Ventana libre compartida los ${myWin.dayName} (${myWin.startTime} - ${myWin.endTime})`);
-        break;
+        matchedOtherWindow = otherWin;
       }
     }
-    if (matchedWindow) break;
   }
 
-  if (!matchedWindow && (other.free_windows || []).length > 0) {
-    freeWindowScore = 10; // Hay flexibilidad horaria parcial
+  if (bestOverlap > 0) {
+    freeWindowScore = Math.min(30, Math.round((bestOverlap / 60) * 30));
+    const start = matchedWindow && toMinutes(matchedWindow.startTime) > toMinutes(matchedOtherWindow!.startTime)
+      ? matchedWindow.startTime
+      : matchedOtherWindow!.startTime;
+    const end = matchedWindow && toMinutes(matchedWindow.endTime) < toMinutes(matchedOtherWindow!.endTime)
+      ? matchedWindow.endTime
+      : matchedOtherWindow!.endTime;
+    reasons.push(`Ventana libre compartida los ${matchedOtherWindow!.dayName} (${start} - ${end}, ${bestOverlap} min)`);
   }
 
   // 4. Complementariedad de Habilidades (15 pts)
@@ -140,11 +173,18 @@ export function computeDualMatchScore(
   if (newSkills.length > 0) {
     skillsComplementarityScore = Math.min(15, newSkills.length * 5);
     reasons.push(`Aporte complementario en: ${newSkills.slice(0, 3).join(', ')}`);
-  } else {
-    skillsComplementarityScore = 10;
   }
 
-  const overall = Math.min(100, Math.round(proximityScore + academicAlignmentScore + freeWindowScore + skillsComplementarityScore));
+  // 5. Intención de match declarada (10 pts)
+  let intentAlignmentScore = 0;
+  if (myProfile.match_intent && other.match_intent && myProfile.match_intent === other.match_intent) {
+    intentAlignmentScore = 10;
+    reasons.push('Misma intención de match');
+  }
+
+  const overall = Math.min(100, Math.round(
+    proximityScore + academicAlignmentScore + freeWindowScore + skillsComplementarityScore + intentAlignmentScore
+  ));
 
   return {
     overall,
@@ -152,6 +192,7 @@ export function computeDualMatchScore(
     proximityScore,
     academicAlignmentScore,
     skillsComplementarityScore,
+    intentAlignmentScore,
     reasons,
   };
 }

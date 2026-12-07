@@ -39,6 +39,9 @@ public class StudyBeaconEntity {
     @Column(length = 64, nullable = false)
     private String campus;
 
+    @Column(length = 32)
+    private String category;
+
     @Column(name = "location_name", length = 128, nullable = false)
     private String locationName;
 
@@ -56,6 +59,10 @@ public class StudyBeaconEntity {
 
     @Column(name = "current_collaborators")
     private Integer currentCollaborators;
+
+    /** Códigos de estudiantes que se unieron, separados por coma. */
+    @Column(name = "member_codes", columnDefinition = "TEXT")
+    private String memberCodes;
 
     @Column(length = 32)
     private String status;
