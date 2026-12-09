@@ -136,55 +136,124 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
           <stop offset="1" [attr.stop-color]="palette().stop1" />
         </radialGradient>
         @if (volume()) {
-          <radialGradient [attr.id]="gradId + '-sphere'" fx="35%" fy="28%" cx="50%" cy="50%" r="55%">
-            <stop offset="0" [attr.stop-color]="sphereLight()" />
-            <stop offset="0.45" [attr.stop-color]="palette().stop0" />
-            <stop offset="0.78" [attr.stop-color]="palette().stop1" />
-            <stop offset="1" [attr.stop-color]="sphereEdge()" />
+          <radialGradient [attr.id]="gradId + '-gSphere'" cx="0.36" cy="0.30" r="0.82">
+            <stop offset="0" [attr.stop-color]="vt().lit" />
+            <stop offset="0.2" [attr.stop-color]="vt().mid1" />
+            <stop offset="0.48" [attr.stop-color]="vt().mid2" />
+            <stop offset="0.76" [attr.stop-color]="vt().base" />
+            <stop offset="1" [attr.stop-color]="vt().deep" />
           </radialGradient>
-          <radialGradient [attr.id]="gradId + '-occ'" cx="50%" cy="50%" r="50%">
-            <stop offset="0.62" stop-color="#000000" stop-opacity="0" />
-            <stop offset="1" stop-color="#000000" stop-opacity="0.22" />
-          </radialGradient>
-          <radialGradient [attr.id]="gradId + '-spec'" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5" />
-            <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0" />
-          </radialGradient>
-          <radialGradient [attr.id]="gradId + '-shadow'" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stop-color="#000000" stop-opacity="0.32" />
-            <stop offset="0.7" stop-color="#000000" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient [attr.id]="gradId + '-feat'" x1="0" y1="0" x2="0.35" y2="1">
-            <stop offset="0" [attr.stop-color]="featHi()" />
-            <stop offset="0.55" [attr.stop-color]="palette().ink" />
-            <stop offset="1" [attr.stop-color]="featLo()" />
+          <linearGradient [attr.id]="gradId + '-gShade'" x1="0.28" y1="0.18" x2="0.7" y2="1">
+            <stop offset="0" [attr.stop-color]="vt().shade" stop-opacity="0" />
+            <stop offset="0.42" [attr.stop-color]="vt().shade" stop-opacity="0" />
+            <stop offset="0.58" [attr.stop-color]="vt().shade" stop-opacity="0.06" />
+            <stop offset="0.74" [attr.stop-color]="vt().shade" stop-opacity="0.16" />
+            <stop offset="0.88" [attr.stop-color]="vt().shade" stop-opacity="0.3" />
+            <stop offset="1" [attr.stop-color]="vt().shade" stop-opacity="0.44" />
           </linearGradient>
+          <radialGradient [attr.id]="gradId + '-gBounce'" cx="0.64" cy="0.92" r="0.36">
+            <stop offset="0" [attr.stop-color]="vt().bounce" stop-opacity="0.2" />
+            <stop offset="0.55" [attr.stop-color]="vt().bounce" stop-opacity="0.07" />
+            <stop offset="1" [attr.stop-color]="vt().bounce" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gEdge'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" [attr.stop-color]="vt().shade" stop-opacity="0" />
+            <stop offset="0.68" [attr.stop-color]="vt().shade" stop-opacity="0" />
+            <stop offset="0.84" [attr.stop-color]="vt().shade" stop-opacity="0.08" />
+            <stop offset="0.94" [attr.stop-color]="vt().shade" stop-opacity="0.2" />
+            <stop offset="1" [attr.stop-color]="vt().shade" stop-opacity="0.34" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gRim'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" [attr.stop-color]="vt().rim" stop-opacity="0" />
+            <stop offset="0.86" [attr.stop-color]="vt().rim" stop-opacity="0" />
+            <stop offset="0.95" [attr.stop-color]="vt().rim" [attr.stop-opacity]="vt().rimA" />
+            <stop offset="1" [attr.stop-color]="vt().rim" [attr.stop-opacity]="vt().rimB" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gGlow'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5" />
+            <stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.3" />
+            <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0.1" />
+            <stop offset="0.85" stop-color="#FFFFFF" stop-opacity="0.025" />
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gCore'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55" />
+            <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.22" />
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gFloor'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#000000" stop-opacity="0.46" />
+            <stop offset="0.3" stop-color="#000000" stop-opacity="0.34" />
+            <stop offset="0.55" stop-color="#000000" stop-opacity="0.17" />
+            <stop offset="0.8" stop-color="#000000" stop-opacity="0.05" />
+            <stop offset="1" stop-color="#000000" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gContact'" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#000000" stop-opacity="0.5" />
+            <stop offset="0.5" stop-color="#000000" stop-opacity="0.25" />
+            <stop offset="1" stop-color="#000000" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient [attr.id]="gradId + '-gVig'" cx="0.5" cy="0.46" r="0.72">
+            <stop offset="0" stop-color="#000000" stop-opacity="0" />
+            <stop offset="0.55" stop-color="#000000" stop-opacity="0" />
+            <stop offset="1" stop-color="#000000" stop-opacity="0.18" />
+          </radialGradient>
+          <linearGradient [attr.id]="gradId + '-feat'" x1="0" y1="0" x2="0.12" y2="1">
+            <stop offset="0" [attr.stop-color]="vt().featTop" />
+            <stop offset="0.3" [attr.stop-color]="palette().ink" />
+            <stop offset="1" [attr.stop-color]="vt().featBot" />
+          </linearGradient>
+          <linearGradient [attr.id]="gradId + '-gloss'" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFFFF" [attr.stop-opacity]="vt().glossA" />
+            <stop offset="0.22" stop-color="#FFFFFF" stop-opacity="0.3" />
+            <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0" />
+          </linearGradient>
+          <path [attr.id]="gradId + '-pPup'" d="M118 180L117.14 196C118.11 198.8 120 208.32 122.95 212.78C125.9 217.24 130.78 222.67 134.86 222.76C138.94 222.86 144.5 217.83 147.41 213.37C150.32 208.91 151.53 198.9 152.35 196L152.5 180Z" />
+          <path [attr.id]="gradId + '-pLid'" d="M90.43 184.33C105.59 180.54 119.55 178.96 133.68 178.77C148.89 178.68 162.77 179.27 177.43 183.18C186.54 182.4 186.46 198.2 177.34 198.2C162.9 194.09 148.75 191.95 133.65 192.07C119.76 193.5 105.68 196.73 90.77 200.11C79.05 200.11 78.71 185.29 90.43 184.33Z" />
+          <path [attr.id]="gradId + '-pMouth'" d="M170.83 267.62C180.37 273.71 190.69 275.45 200.32 274.34C210.24 274.47 219.89 271.58 229.48 265.17C236.04 264.98 235.88 278.08 229.32 278.08C219.98 284.25 209.26 288.98 199.63 289.4C190.8 289.15 181.15 285.07 170.52 278.51C163.17 278.51 163.49 268.99 170.83 267.62Z" />
         }
       </defs>
 
       <rect width="400" height="400" [attr.fill]="'url(#' + gradId + ')'" />
 
       @if (volume()) {
-        <ellipse [attr.id]="gradId + '-shadow'" cx="200" cy="362" rx="122" ry="20" [attr.fill]="'url(#' + gradId + '-shadow)'" />
+        <rect width="400" height="400" [attr.fill]="'url(#' + gradId + '-gVig)'" />
+        <ellipse [attr.id]="gradId + '-shadow'" cx="200" cy="362" rx="122" ry="20" [attr.fill]="'url(#' + gradId + '-gFloor)'" />
+        <ellipse cx="200" cy="359" rx="80" ry="8" [attr.fill]="'url(#' + gradId + '-gContact)'" />
       }
 
       <g #headGroup>
         @if (volume()) {
-          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-sphere)'" />
-          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-occ)'" />
+          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-gSphere)'" />
+          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-gShade)'" />
+          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-gBounce)'" />
           <g [attr.id]="gradId + '-spec'">
-            <ellipse cx="142" cy="118" rx="80" ry="48" fill="#FFFFFF" opacity="0.5" [attr.fill]="'url(#' + gradId + '-spec)'" transform="rotate(-18 142 118)" />
-            <path d="M94 134 A150 150 0 0 1 202 60" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round" />
+            <ellipse cx="136" cy="112" rx="96" ry="62" [attr.fill]="'url(#' + gradId + '-gGlow)'" transform="rotate(-33 136 112)" />
+            <ellipse cx="126" cy="102" rx="34" ry="20" [attr.fill]="'url(#' + gradId + '-gCore)'" transform="rotate(-33 126 102)" />
           </g>
+          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-gEdge)'" />
+          <circle cx="200" cy="208" r="150" [attr.fill]="'url(#' + gradId + '-gRim)'" />
         }
         <!-- Ojo izquierdo -->
         <g #leftEyePos transform="translate(135 190)">
           <g #leftBlink [class.vol-features]="volume()">
             <g transform="translate(-135 -190)">
               <g #leftPupil>
-                <path [class.ink]="!volume()" [attr.fill]="volume() ? featFill() : null" d="M118 180L117.14 196C118.11 198.8 120 208.32 122.95 212.78C125.9 217.24 130.78 222.67 134.86 222.76C138.94 222.86 144.5 217.83 147.41 213.37C150.32 208.91 151.53 198.9 152.35 196L152.5 180Z" />
+                @if (volume()) {
+                  <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3.5)" [attr.fill]="vt().ext" />
+                  <use [attr.href]="'#' + gradId + '-pPup'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                  <use [attr.href]="'#' + gradId + '-pPup'" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="2.4" stroke-linejoin="round" />
+                } @else {
+                  <path class="ink" d="M118 180L117.14 196C118.11 198.8 120 208.32 122.95 212.78C125.9 217.24 130.78 222.67 134.86 222.76C138.94 222.86 144.5 217.83 147.41 213.37C150.32 208.91 151.53 198.9 152.35 196L152.5 180Z" />
+                }
               </g>
-              <path [class.ink]="!volume()" [attr.fill]="volume() ? featFill() : null" d="M90.43 184.33C105.59 180.54 119.55 178.96 133.68 178.77C148.89 178.68 162.77 179.27 177.43 183.18C186.54 182.4 186.46 198.2 177.34 198.2C162.9 194.09 148.75 191.95 133.65 192.07C119.76 193.5 105.68 196.73 90.77 200.11C79.05 200.11 78.71 185.29 90.43 184.33Z" />
+              @if (volume()) {
+                <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3.5)" [attr.fill]="vt().ext" />
+                <use [attr.href]="'#' + gradId + '-pLid'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                <use [attr.href]="'#' + gradId + '-pLid'" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="2.4" stroke-linejoin="round" />
+              } @else {
+                <path class="ink" d="M90.43 184.33C105.59 180.54 119.55 178.96 133.68 178.77C148.89 178.68 162.77 179.27 177.43 183.18C186.54 182.4 186.46 198.2 177.34 198.2C162.9 194.09 148.75 191.95 133.65 192.07C119.76 193.5 105.68 196.73 90.77 200.11C79.05 200.11 78.71 185.29 90.43 184.33Z" />
+              }
               @if (variant() === 'female') {
                 <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
                 <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
@@ -198,12 +267,32 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
           <g #rightBlink [class.vol-features]="volume()">
             <g transform="translate(-265 -190)">
               <g #rightPupil>
-                <path [class.ink]="!volume()" [attr.fill]="volume() ? featFill() : null" d="M248 180L246.49 196C247.42 198.88 249.1 208.91 252.04 213.25C254.99 217.59 260.02 221.96 264.16 222.04C268.31 222.13 274.06 218.13 276.91 213.79C279.76 209.44 280.53 198.96 281.25 196L282.5 180Z" />
+                @if (volume()) {
+                  <g transform="matrix(-1 0 0 1 400 0)">
+                    <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3.5)" [attr.fill]="vt().ext" />
+                    <use [attr.href]="'#' + gradId + '-pPup'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                    <use [attr.href]="'#' + gradId + '-pPup'" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="2.4" stroke-linejoin="round" />
+                  </g>
+                } @else {
+                  <path class="ink" d="M248 180L246.49 196C247.42 198.88 249.1 208.91 252.04 213.25C254.99 217.59 260.02 221.96 264.16 222.04C268.31 222.13 274.06 218.13 276.91 213.79C279.76 209.44 280.53 198.96 281.25 196L282.5 180Z" />
+                }
               </g>
-              <path [class.ink]="!volume()" [attr.fill]="volume() ? featFill() : null" d="M222.59 183.63C237.22 179.02 251.5 178.05 266.17 178.11C280.44 178.71 295.28 180.6 309.83 183.92C320.28 183.45 321.31 201.32 310.86 201.32C296.33 196.47 281.1 193.96 266.52 193.25C251.18 192.14 236.68 194.73 222.29 197.89C212.32 197.89 212.62 183.76 222.59 183.63Z" />
-              @if (variant() === 'female') {
-                <path class="st" stroke-width="5" d="M310.5 190.5Q316.5 183.3 322.5 182.5" />
-                <path class="st" stroke-width="4.5" d="M312 196Q317 195.1 323.5 191.5" />
+              @if (volume()) {
+                <g transform="matrix(-1 0 0 1 400 0)">
+                  <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3.5)" [attr.fill]="vt().ext" />
+                  <use [attr.href]="'#' + gradId + '-pLid'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                  <use [attr.href]="'#' + gradId + '-pLid'" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="2.4" stroke-linejoin="round" />
+                  @if (variant() === 'female') {
+                    <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
+                    <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
+                  }
+                </g>
+              } @else {
+                <path class="ink" d="M222.59 183.63C237.22 179.02 251.5 178.05 266.17 178.11C280.44 178.71 295.28 180.6 309.83 183.92C320.28 183.45 321.31 201.32 310.86 201.32C296.33 196.47 281.1 193.96 266.52 193.25C251.18 192.14 236.68 194.73 222.29 197.89C212.32 197.89 212.62 183.76 222.59 183.63Z" />
+                @if (variant() === 'female') {
+                  <path class="st" stroke-width="5" d="M310.5 190.5Q316.5 183.3 322.5 182.5" />
+                  <path class="st" stroke-width="4.5" d="M312 196Q317 195.1 323.5 191.5" />
+                }
               }
             </g>
           </g>
@@ -211,7 +300,13 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
 
         <!-- Boca -->
         <g #mouthGroup [class.vol-features]="volume()">
-          <path [class.ink]="!volume()" [attr.fill]="volume() ? featFill() : null" d="M170.83 267.62C180.37 273.71 190.69 275.45 200.32 274.34C210.24 274.47 219.89 271.58 229.48 265.17C236.04 264.98 235.88 278.08 229.32 278.08C219.98 284.25 209.26 288.98 199.63 289.4C190.8 289.15 181.15 285.07 170.52 278.51C163.17 278.51 163.49 268.99 170.83 267.62Z" />
+          @if (volume()) {
+            <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 3.5)" [attr.fill]="vt().ext" />
+            <use [attr.href]="'#' + gradId + '-pMouth'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+            <use [attr.href]="'#' + gradId + '-pMouth'" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="2.4" stroke-linejoin="round" />
+          } @else {
+            <path class="ink" d="M170.83 267.62C180.37 273.71 190.69 275.45 200.32 274.34C210.24 274.47 219.89 271.58 229.48 265.17C236.04 264.98 235.88 278.08 229.32 278.08C219.98 284.25 209.26 288.98 199.63 289.4C190.8 289.15 181.15 285.07 170.52 278.51C163.17 278.51 163.49 268.99 170.83 267.62Z" />
+          }
         </g>
       </g>
     </svg>
@@ -234,11 +329,29 @@ export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
   readonly gradId = `utopik-av-g-${++nextAvatarUid}`;
   readonly variant = computed(() => inferAvatarVariant(this.name(), this.gender()));
   readonly palette = computed(() => resolveAvatarPalette(this.color()));
-  readonly featFill = computed(() => `url(#${this.gradId}-feat)`);
-  readonly sphereLight = computed(() => mixHex(this.palette().stop0, '#FFFFFF', 0.38));
-  readonly sphereEdge = computed(() => mixHex(this.palette().stop1, '#000000', 0.42));
-  readonly featHi = computed(() => mixHex(this.palette().ink, '#FFFFFF', 0.5));
-  readonly featLo = computed(() => mixHex(this.palette().ink, '#000000', 0.6));
+  /** Tonos derivados del volumen 3D (adaptado del prototipo experto, ver laboratorio). */
+  protected readonly vt = computed(() => {
+    const p = this.palette();
+    const dark = p.ink.toUpperCase() === '#F7F7F7';
+    const lite = p.stop0;
+    const base = p.stop1;
+    const lit = mixHex(lite, '#FFFFFF', dark ? 0.34 : 0.55);
+    const mid1 = dark ? mixHex(lite, '#FFFFFF', 0.14) : lite;
+    const mid2 = mixHex(mid1, base, 0.6);
+    const deep = mixHex(base, '#000000', dark ? 0.5 : 0.2);
+    const shade = dark ? '#000000' : mixHex(base, '#000000', 0.55);
+    return {
+      dark, lit, mid1, mid2, base, deep, shade,
+      rim: dark ? '#B0B0B0' : mixHex(lite, '#FFFFFF', 0.6),
+      bounce: dark ? '#8A8A8A' : mixHex(lite, '#FFFFFF', 0.3),
+      rimA: dark ? 0.3 : 0.22,
+      rimB: dark ? 0.14 : 0.1,
+      featTop: dark ? '#FFFFFF' : mixHex(p.ink, '#FFFFFF', 0.22),
+      featBot: dark ? mixHex(p.ink, '#000000', 0.22) : '#000000',
+      ext: dark ? mixHex(p.ink, '#000000', 0.55) : '#000000',
+      glossA: dark ? 0.9 : 0.7,
+    };
+  });
 
   @ViewChild('svgEl', { static: true }) private svgEl?: ElementRef<SVGSVGElement>;
   @ViewChild('headGroup', { static: true }) private headGroup?: ElementRef<SVGGElement>;
