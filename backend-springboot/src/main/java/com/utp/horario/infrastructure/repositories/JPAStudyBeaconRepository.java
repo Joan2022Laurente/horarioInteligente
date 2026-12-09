@@ -16,4 +16,6 @@ public interface JPAStudyBeaconRepository extends JpaRepository<StudyBeaconEntit
     List<StudyBeaconEntity> findByStatusInOrderByCreatedAtDesc(Collection<String> statuses);
 
     List<StudyBeaconEntity> findByCampusIgnoreCaseAndStatusInOrderByCreatedAtDesc(String campus, Collection<String> statuses);
+
+    long countByHostId(String hostId);
 }

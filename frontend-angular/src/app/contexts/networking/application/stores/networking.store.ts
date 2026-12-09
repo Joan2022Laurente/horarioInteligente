@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { NetworkingPostCategory, NetworkingPostRow, StudyBeaconRow, StudyBuddyMatch, StudyMatchRequestItem } from '@domain/models/matching';
+import { NetworkingPostCategory, NetworkingPostRow, PublicStudentProfile, StudyBeaconRow, StudyBuddyMatch, StudyMatchRequestItem } from '@domain/models/matching';
 
 export type NetworkingTab = 'discover' | 'posts' | 'requests' | 'beacons';
 export type DeckFilter = 'ALL' | 'COURSE' | 'WINDOW' | 'CAMPUS';
@@ -41,6 +41,10 @@ export class NetworkingStore {
   readonly savingPreferences = signal(false);
   readonly preferencesError = signal<string | null>(null);
   readonly profileVersion = signal(0);
+
+  readonly publicProfile = signal<PublicStudentProfile | null>(null);
+  readonly publicProfileLoading = signal(false);
+  readonly publicProfileError = signal<string | null>(null);
 
   readonly posts = signal<readonly NetworkingPostRow[]>([]);
   readonly postsLoading = signal(false);

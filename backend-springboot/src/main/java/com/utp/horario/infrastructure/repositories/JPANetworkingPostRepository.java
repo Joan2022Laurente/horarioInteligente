@@ -8,4 +8,6 @@ import java.util.List;
 public interface JPANetworkingPostRepository extends JpaRepository<NetworkingPostEntity, String> {
 
     List<NetworkingPostEntity> findAllByOrderByCreatedAtDesc();
+
+    long countByAuthorCode(String authorCode);
 }

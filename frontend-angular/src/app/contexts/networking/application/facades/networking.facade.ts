@@ -43,6 +43,10 @@ export class NetworkingFacade {
   readonly actingBeaconId = this.store.actingBeaconId.asReadonly();
   readonly pendingRequestsCount = computed(() => this.store.receivedRequests().length);
 
+  readonly publicProfile = this.store.publicProfile.asReadonly();
+  readonly publicProfileLoading = this.store.publicProfileLoading.asReadonly();
+  readonly publicProfileError = this.store.publicProfileError.asReadonly();
+
   readonly posts = this.store.posts.asReadonly();
   readonly postsLoading = this.store.postsLoading.asReadonly();
   readonly postsError = this.store.postsError.asReadonly();
@@ -645,6 +649,118 @@ export class NetworkingFacade {
         );
       },
     });
+  }
+
+  /**
+   * Abre la ficha pública de un estudiante (recortada por relación en el servidor).
+   * El agente oficial no tiene perfil de networking: su ficha se arma localmente,
+   * sin llamada de red ni datos inventados más allá de su identidad oficial.
+   */
+  private lastPublicProfileCode: string | null = null;
+
+  retryPublicProfile(): void {
+    if (this.lastPublicProfileCode) {
+      this.openPublicProfile(this.lastPublicProfileCode);
+    }
+  }
+
+  openPublicProfile(studentCode: string): void {
+    const code = (studentCode || '').trim().toUpperCase();
+    if (!code) return;
+    this.lastPublicProfileCode = code;
+    if (code === 'UTOPIK_AGENT') {
+      this.openAgentProfile();
+      return;
+    }
+    this.store.publicProfile.set(null);
+    this.store.publicProfileError.set(null);
+    this.store.publicProfileLoading.set(true);
+    this.repository.getPublicProfile(code).subscribe({
+      next: (profile) => {
+        this.store.publicProfile.set(profile);
+        this.store.publicProfileLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.store.publicProfileLoading.set(false);
+        this.store.publicProfileError.set(
+          err instanceof Error ? err.message : 'No fue posible cargar el perfil.'
+        );
+      },
+    });
+  }
+
+  openAgentProfile(): void {
+    this.store.publicProfileError.set(null);
+    this.store.publicProfileLoading.set(false);
+    this.store.publicProfile.set({
+      student_code: 'UTOPIK_AGENT',
+      full_name: 'Utopik Agent',
+      avatar_letter: 'U',
+      avatar_color: 'lime',
+      bio: 'Asistente oficial de la aplicación. Publica novedades y actualizaciones para todos los estudiantes.',
+      relation: 'NONE',
+      shared_courses: [],
+      shared_window_label: null,
+      contact_channels: null,
+      stats: null,
+    });
+  }
+
+  closePublicProfile(): void {
+    this.store.publicProfile.set(null);
+    this.store.publicProfileError.set(null);
+    this.store.publicProfileLoading.set(false);
+  }
+
+  /** Envía solicitud desde la ficha; al éxito refresca la relación mostrada. */
+  connectFromPublicProfile(): void {
+    const profile = this.store.publicProfile();
+    if (!profile || profile.relation !== 'NONE') return;
+    const code = profile.student_code.trim().toUpperCase();
+    this.repository.requestMatch(code).subscribe({
+      next: (res) => {
+        this.store.sentRequests.update((list) => [res, ...list.filter((item) => item.id !== res.id)]);
+        if (res.status === 'ACCEPTED') {
+          this.store.acceptedCodes.update((codes) => (codes.includes(code) ? codes : [...codes, code]));
+          this.loadMatches(true, code);
+        }
+        this.loadMatchOverview();
+        this.openPublicProfile(code);
+      },
+      error: () => {
+        // El repositorio ya surfaceó el error real; la ficha conserva su estado.
+        this.openPublicProfile(code);
+      },
+    });
+  }
+
+  acceptFromPublicProfile(): void {
+    this.respondFromPublicProfile('ACCEPT');
+  }
+
+  rejectFromPublicProfile(): void {
+    this.respondFromPublicProfile('REJECT');
+  }
+
+  private respondFromPublicProfile(action: 'ACCEPT' | 'REJECT'): void {
+    const profile = this.store.publicProfile();
+    if (!profile) return;
+    const code = profile.student_code.trim().toUpperCase();
+    const request = this.store.receivedRequests()
+      .find((item) => item.requesterCode.trim().toUpperCase() === code);
+    if (!request) {
+      this.store.publicProfileError.set('No se encontró la solicitud recibida de este estudiante.');
+      return;
+    }
+    this.respondToRequest(request.id, action);
+    this.openPublicProfile(code);
+  }
+
+  viewPostsFromPublicProfile(): void {
+    const profile = this.store.publicProfile();
+    if (!profile) return;
+    this.closePublicProfile();
+    this.openPostsForAuthor(profile.student_code);
   }
 
   private openConnectionByCode(studentCode: string): void {

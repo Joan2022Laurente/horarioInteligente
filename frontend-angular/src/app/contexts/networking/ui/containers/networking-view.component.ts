@@ -11,6 +11,7 @@ import { BeaconsPanelComponent } from '../components/beacons-panel.component';
 import { ConnectModalComponent } from '../components/connect-modal.component';
 import { NetworkingFeedComponent } from '../components/networking-feed.component';
 import { NetworkingProfileSheetComponent } from '../components/networking-profile-sheet.component';
+import { StudentProfileSheetComponent } from '../components/student-profile-sheet.component';
 import { ProfileSummaryComponent } from '../components/profile-summary.component';
 import { SwipeDeckComponent } from '../components/swipe-deck.component';
 import { NETWORKING_STYLES } from '../networking.styles';
@@ -29,6 +30,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
     ConnectModalComponent,
     NetworkingProfileSheetComponent,
     NetworkingFeedComponent,
+    StudentProfileSheetComponent,
   ],
   providers: NETWORKING_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -180,6 +182,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  (openBeacons)="facade.setTab('beacons')"
  (clearFilter)="facade.clearFilter()"
  (viewPosts)="facade.openPostsForAuthor($event)"
+ (viewProfile)="facade.openPublicProfile($event)"
  />
  } @else if (facade.activeTab() === 'posts') {
  <app-networking-feed />
@@ -328,7 +331,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  @for (conn of facade.connections(); track conn.id) {
  <button
  type="button"
- (click)="facade.select(conn.id)"
+ (click)="facade.openPublicProfile(conn.studentCode)"
  class="net-btn w-full flex items-center gap-3 px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] border-none text-left cursor-pointer shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-button)"
  >
@@ -435,6 +438,18 @@ import { NETWORKING_STYLES } from '../networking.styles';
  [match]="facade.selected()"
  (close)="facade.close()"
  (askAi)="onAskAi(facade.askAiPrompt())"
+ />
+
+ <app-student-profile-sheet
+ [profile]="facade.publicProfile()"
+ [loading]="facade.publicProfileLoading()"
+ [error]="facade.publicProfileError()"
+ (close)="facade.closePublicProfile()"
+ (retry)="facade.retryPublicProfile()"
+ (connect)="facade.connectFromPublicProfile()"
+ (accept)="facade.acceptFromPublicProfile()"
+ (reject)="facade.rejectFromPublicProfile()"
+ (viewPosts)="facade.viewPostsFromPublicProfile()"
  />
 
  <app-networking-profile-sheet

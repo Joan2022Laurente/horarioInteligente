@@ -317,7 +317,8 @@ public class MarketplaceController {
             if (seller != null) {
                 item.setAvatarUrl(seller.getAvatarUrl());
                 item.setAvatarColor(seller.getAvatarColor());
-                item.setPhoneWhatsapp(seller.getPhoneWhatsapp());
+                // El teléfono NO se incluye en catálogo/detalle: solo sale por el handshake
+                // de contacto de un producto concreto (POST /{id}/contact).
                 if (item.getCampus() == null) item.setCampus(seller.getCampus());
                 if (item.getTutorName() == null) item.setTutorName(seller.getFullName());
                 if (item.getTutorCareer() == null) item.setTutorCareer(seller.getCareer());

@@ -222,6 +222,12 @@ const CATEGORY_LABELS: Record<string, string> = {
           @for (post of rootPosts(); track post.id) {
             <article class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
               <header class="flex items-start gap-3">
+                <button
+                  type="button"
+                  (click)="openAuthorProfile(post)"
+                  [attr.aria-label]="'Ver perfil de ' + (post.author_name || post.author_code)"
+                  class="cursor-pointer border-none p-0 shrink-0"
+                >
                 <div appInView #postAvatarView="appInView" class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
                   @if (post.is_official_agent) {
                     <app-matrix-orb [size]="40" [state]="'idle'" [colorMode]="'monochrome'" />
@@ -236,9 +242,15 @@ const CATEGORY_LABELS: Record<string, string> = {
                     />
                   }
                 </div>
+                </button>
                 <div class="min-w-0 flex-1">
                   <p class="flex items-center gap-1.5 text-sm font-bold text-[var(--foreground)] min-w-0">
-                    <span class="truncate">{{ post.author_name || post.author_code }}</span>
+                    <button
+                      type="button"
+                      (click)="openAuthorProfile(post)"
+                      class="truncate cursor-pointer border-none bg-transparent p-0 text-left font-bold text-[var(--foreground)] hover:underline"
+                      [attr.aria-label]="'Ver perfil de ' + (post.author_name || post.author_code)"
+                    >{{ post.author_name || post.author_code }}</button>
                     @if (post.is_official_agent) {
                       <app-verified-badge size="xs" label="Agente oficial" tooltip="Utopik Agent, asistente oficial de la aplicación" />
                     } @else if (post.is_verified) {
@@ -634,6 +646,14 @@ export class NetworkingFeedComponent {
   private beaconFor(id: string | null | undefined): BeaconVm | undefined {
     if (!id) return undefined;
     return this.facade.beacons().find((beacon) => beacon.id === id);
+  }
+
+  openAuthorProfile(post: NetworkingPostRow): void {
+    if (post.is_official_agent) {
+      this.facade.openAgentProfile();
+      return;
+    }
+    this.facade.openPublicProfile(post.author_code);
   }
 
   repliesFor(postId: string): readonly NetworkingPostRow[] {

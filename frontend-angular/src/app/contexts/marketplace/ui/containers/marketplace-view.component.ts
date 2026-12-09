@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject } from '@angular/core';
+import { AuthService } from '@data/services/auth.service';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { MARKETPLACE_PROVIDERS } from '../../marketplace.providers';
@@ -341,6 +342,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  [uploading]="facade.uploading()"
  [previewUrl]="facade.previewUrl()"
  [error]="facade.publishError()"
+ [sellerHasWhatsapp]="sellerHasWhatsapp()"
  (close)="facade.closePublish()"
  (fileSelected)="facade.setPreview($event)"
  (fileCleared)="facade.clearPreview()"
@@ -351,6 +353,15 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 })
 export class MarketplaceViewComponent implements OnInit {
   readonly facade = inject(MarketplaceFacade);
+  private readonly auth = inject(AuthService);
+
+  /** WhatsApp del vendedor desde su perfil de sesión; null si el dato no vino (no advertir en falso). */
+  readonly sellerHasWhatsapp = computed<boolean | null>(() => {
+    const phone = this.auth.currentStudent()?.phoneWhatsapp;
+    if (phone === undefined) return null;
+    const digits = (phone ?? '').replace(/\D/g, '');
+    return digits.length >= 9;
+  });
 
   @HostListener('document:keydown.escape')
   onEscape(): void {

@@ -199,3 +199,33 @@ export interface StudyBuddyMatch {
   discordTag?: string;
   email?: string;
 }
+
+/** Relación del espectador con el dueño del perfil público. */
+export type PublicProfileRelation = 'SELF' | 'CONNECTION' | 'PENDING_IN' | 'PENDING_OUT' | 'NONE';
+
+/**
+ * Perfil público recortado por el servidor según la relación: sin canales salvo
+ * SELF/CONNECTION, y cursos/horario solo como intersección compartida.
+ */
+export interface PublicStudentProfile {
+  student_code: string;
+  full_name: string;
+  avatar_letter?: string | null;
+  avatar_url?: string | null;
+  avatar_color?: string | null;
+  bio?: string | null;
+  career?: string | null;
+  campus?: string | null;
+  cycle?: number | null;
+  skills?: string[] | null;
+  match_intent?: string | null;
+  relation: PublicProfileRelation;
+  shared_courses: string[];
+  shared_window_label?: string | null;
+  contact_channels?: Record<string, string> | null;
+  stats?: {
+    posts_count: number;
+    beacons_hosted_count: number;
+    listings_count: number;
+  } | null;
+}

@@ -33,7 +33,8 @@ public class MarketplaceDto {
     private String courseName;
     private String avatarUrl;
     private String avatarColor;
-    private String phoneWhatsapp;
+    // Sin phoneWhatsapp a propósito: el teléfono del vendedor solo se entrega tras el
+    // handshake de contacto (POST /{id}/contact), nunca en catálogo/detalle.
 
     @JsonProperty("isMine")
     private boolean mine;

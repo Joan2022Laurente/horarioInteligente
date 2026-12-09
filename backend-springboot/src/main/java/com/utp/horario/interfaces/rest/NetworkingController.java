@@ -13,6 +13,7 @@ import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.CreateBeaconRequest;
 import com.utp.horario.interfaces.rest.dto.CreateNetworkingPostRequest;
 import com.utp.horario.interfaces.rest.dto.NetworkingPostDto;
+import com.utp.horario.interfaces.rest.dto.PublicStudentProfileDto;
 import com.utp.horario.interfaces.rest.dto.StudentNetworkingProfileDto;
 import com.utp.horario.interfaces.rest.dto.StudyBeaconDto;
 import com.utp.horario.interfaces.rest.dto.StudyMatchDtos.RequestMatchBody;
@@ -191,6 +192,18 @@ public class NetworkingController {
                 .map(dto -> studyMatchService.sanitizeContactForViewer(dto, studentId, acceptedPartners))
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(dtos));
+    }
+
+    /**
+     * Perfil público de un estudiante recortado por relación en el servidor: sin canales
+     * de contacto salvo SELF/CONNECTION, sin su lista completa de cursos/horario (solo la
+     * intersección compartida con quien mira), y mínimo si está en modo invisible.
+     */
+    @GetMapping("/profiles/{code}")
+    public ResponseEntity<ApiResponse<PublicStudentProfileDto>> getPublicProfile(
+            @CurrentStudent String studentId,
+            @PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok(studyMatchService.getPublicProfile(studentId, code)));
     }
 
     /** Estado de solicitudes enviadas, recibidas y matches mutuos aceptados del estudiante. */

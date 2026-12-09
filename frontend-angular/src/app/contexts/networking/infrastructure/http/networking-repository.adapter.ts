@@ -8,6 +8,7 @@ import {
   NetworkingPostFilters,
   NetworkingPostMediaRow,
   NetworkingPostRow,
+  PublicStudentProfile,
   StudentNetworkingProfile,
   StudyBeaconRow,
   StudyBuddyMatch,
@@ -88,6 +89,10 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
 
   createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow> {
     return this.service.createPost(draft, asAgent);
+  }
+
+  getPublicProfile(code: string): Observable<PublicStudentProfile> {
+    return this.service.getPublicProfile(code);
   }
 
   uploadPostMedia(original: Blob, thumbnail: Blob, fileName: string): Observable<NetworkingPostMediaRow> {

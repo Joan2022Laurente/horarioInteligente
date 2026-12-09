@@ -143,6 +143,23 @@ const DEFAULT_UNITS = new Set(['/ unidad', '/ hora', '/ porción', '/ prenda', '
 
         <!-- Body -->
         <div class="p-5 space-y-4 overflow-y-auto no-scrollbar text-left">
+          @if (sellerHasWhatsapp() === false) {
+            <div
+              class="flex items-start gap-2.5 p-3.5 bg-[var(--surface-subtle)] border border-[var(--border-subtle)]"
+              style="border-radius: var(--r-control-md)"
+              role="status"
+            >
+              <lucide-icon name="info" class="h-4 w-4 text-[var(--utopik-sandy-brown)] shrink-0 mt-0.5"></lucide-icon>
+              <div class="space-y-1">
+                <p class="text-xs font-bold text-[var(--foreground)]">No tienes un número de WhatsApp registrado</p>
+                <p class="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  Sin WhatsApp, los compradores solo podrán escribirte por Teams o correo institucional, que suele tardar más.
+                  La mayoría coordina ventas por WhatsApp: agrega tu número en tu perfil para vender más rápido.
+                  Tu número nunca aparece en el catálogo: solo se entrega a quien te contacte desde este producto.
+                </p>
+              </div>
+            </div>
+          }
           <!-- Tipo de publicación (Segmented Control) -->
           <div class="space-y-1.5">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
@@ -444,6 +461,8 @@ export class PublishDrawerComponent {
   readonly uploading = input(false);
   readonly previewUrl = input<string | null>(null);
   readonly error = input<string | null>(null);
+  /** null = dato desconocido (no advertir); false = sin WhatsApp registrado. */
+  readonly sellerHasWhatsapp = input<boolean | null>(null);
 
   readonly close = output<void>();
   readonly submit = output<PublishDraft>();

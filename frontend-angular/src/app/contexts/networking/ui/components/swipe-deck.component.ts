@@ -210,16 +210,29 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <span class="text-[var(--utopik-platinum)] font-semibold shrink-0">{{ card.cycleLabel }}</span>
  }
  </p>
+ <span class="mt-2 flex flex-wrap gap-1.5">
  <button
  type="button"
  (pointerdown)="$event.stopPropagation()"
  (click)="$event.stopPropagation(); viewPosts.emit(card.studentCode)"
- class="net-btn mt-2 px-2.5 py-1 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97]"
+ class="net-btn px-2.5 py-1 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97]"
  style="border-radius: var(--r-badge)"
  >
  <lucide-icon name="message-square" class="h-3 w-3"></lucide-icon>
  <span>Ver posts</span>
  </button>
+ <button
+ type="button"
+ (pointerdown)="$event.stopPropagation()"
+ (click)="$event.stopPropagation(); viewProfile.emit(card.studentCode)"
+ class="net-btn px-2.5 py-1 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--text-muted)] hover:text-[var(--foreground)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97]"
+ style="border-radius: var(--r-badge)"
+ [attr.aria-label]="'Ver perfil de ' + card.name"
+ >
+ <lucide-icon name="eye" class="h-3 w-3"></lucide-icon>
+ <span>Ver perfil</span>
+ </button>
+ </span>
  </div>
  </div>
 
@@ -335,6 +348,7 @@ export class SwipeDeckComponent {
   readonly openBeacons = output<void>();
   readonly clearFilter = output<void>();
   readonly viewPosts = output<string>();
+  readonly viewProfile = output<string>();
 
   @ViewChild('activeCard') activeCardRef?: ElementRef<HTMLElement>;
   @ViewChild('likeStamp') likeStampRef?: ElementRef<HTMLElement>;

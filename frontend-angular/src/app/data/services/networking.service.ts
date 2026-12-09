@@ -7,6 +7,7 @@ import {
   NetworkingPostFilters,
   NetworkingPostMediaRow,
   NetworkingPostRow,
+  PublicStudentProfile,
   StudentNetworkingProfile,
   StudyBuddyMatch,
   StudyBeaconRow,
@@ -457,6 +458,24 @@ export class NetworkingService {
       }),
       catchError(err => {
         const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo eliminar la imagen subida.';
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  /** Perfil público recortado por relación en el servidor (sin canales salvo conexión). */
+  getPublicProfile(code: string): Observable<PublicStudentProfile> {
+    return this.http.get<ApiResponse<PublicStudentProfile>>(
+      `${this.apiUrl}/profiles/${encodeURIComponent(code)}`,
+    ).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error || 'No se pudo cargar el perfil.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo cargar el perfil.';
         return throwError(() => new Error(msg));
       })
     );
