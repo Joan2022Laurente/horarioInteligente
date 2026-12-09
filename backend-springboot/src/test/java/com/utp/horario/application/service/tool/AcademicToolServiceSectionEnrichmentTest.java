@@ -69,7 +69,7 @@ class AcademicToolServiceSectionEnrichmentTest {
         ScheduleInterval schedule = ScheduleInterval.builder()
                 .periodName("2026 - Ciclo 2 Agosto").weekNumber(15)
                 .courses(List.of(course)).classes(List.of(session)).build();
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.of(schedule));
 
         StudentProfile profile = new StudentProfile();
@@ -119,7 +119,7 @@ class AcademicToolServiceSectionEnrichmentTest {
     void skipsSectionFetchWhenScheduleHasNoSectionId() {
         Course course = Course.builder().code(CODE).name(NAME).build();
         ClassSession noSection = ClassSession.builder().courseCode(CODE).courseName(NAME).build();
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString())).thenReturn(Optional.of(
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any())).thenReturn(Optional.of(
                 ScheduleInterval.builder().periodName("2026 - Ciclo 2 Agosto").weekNumber(15)
                         .courses(List.of(course)).classes(List.of(noSection)).build()));
         when(taskQueryService.getActivities(eq(STUDENT), any(), eq("period"), isNull(), isNull(), isNull(), isNull()))

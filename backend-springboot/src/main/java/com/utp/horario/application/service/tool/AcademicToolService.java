@@ -38,19 +38,9 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class AcademicToolService {
 
-    /**
-     * Periodo lectivo por defecto. Es la misma etiqueta que la capa de persistencia escribe en
-     * {@code student_schedules.period_name}, de modo que la lectura del Read Model y la escritura
-     * del Command Model permanecen simetricas.
-     */
-    public static final String DEFAULT_PERIOD_NAME = "2026 - Ciclo 2 Agosto";
-
-    @org.springframework.beans.factory.annotation.Value("${app.academic.current-period:" + DEFAULT_PERIOD_NAME + "}")
-    private String currentPeriodName = DEFAULT_PERIOD_NAME;
-
-    public String getCurrentPeriod() {
-        return (currentPeriodName != null && !currentPeriodName.isBlank()) ? currentPeriodName : DEFAULT_PERIOD_NAME;
-    }
+    // PER-01: sin periodo hardcodeado. Las lecturas del Read Model resuelven el snapshot
+    // persistido vigente del estudiante (periodo null = último horario guardado); si no
+    // existe, se declara la ausencia en vez de asumir un ciclo concreto.
 
     /** Zona horaria institucional de la universidad. */
     public static final ZoneId LIMA_ZONE = ZoneId.of("America/Lima");
@@ -58,6 +48,9 @@ public class AcademicToolService {
     /** Rango lectivo valido de semanas (1 a 18). */
     public static final int MIN_CURRENT_WEEK = 1;
     public static final int MAX_CURRENT_WEEK = 18;
+
+    /** Tope duro de caracteres de material entregados al modelo por llamada (LIM-01). */
+    public static final int MAX_MATERIAL_CHARS = 50_000;
 
     private final IScheduleRepository scheduleRepository;
     private final ISyllabusRepository syllabusRepository;
@@ -136,7 +129,7 @@ public class AcademicToolService {
         Integer weekNumber = null;
 
         // 1. Intento desde repositorio local MySQL / L1 Cache
-        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, getCurrentPeriod());
+        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, null);
 
         if (scheduleOpt.isEmpty() || scheduleOpt.get().getClasses() == null) {
             // Guardia de honestidad: sin horario persistido NO es "día libre"; es falta de datos.
@@ -220,7 +213,7 @@ public class AcademicToolService {
                     "No se identificó una sesión de estudiante activa. Inicia sesión para consultar tu horario personal.");
         }
 
-        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, getCurrentPeriod());
+        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, null);
         if (scheduleOpt.isEmpty() || scheduleOpt.get().getClasses() == null) {
             log.warn("[AcademicTool] 🚫 Sin horario persistido para [{}] en getRemainingClassesToday", studentCode);
             return new RemainingClassesTodayResult(studentCode, date.toString(), dayOfWeekSpanish, currentTimeFormatted, null, 0, List.of(),
@@ -364,7 +357,7 @@ public class AcademicToolService {
         if (code == null || code.isBlank()) {
             return null;
         }
-        return scheduleRepository.findByStudentIdAndPeriod(code, getCurrentPeriod())
+        return scheduleRepository.findByStudentIdAndPeriod(code, null)
                 .map(ScheduleInterval::getWeekNumber)
                 .orElse(null);
     }
@@ -384,7 +377,7 @@ public class AcademicToolService {
         if (code == null || code.isBlank()) {
             return false;
         }
-        return scheduleRepository.findByStudentIdAndPeriod(code, getCurrentPeriod())
+        return scheduleRepository.findByStudentIdAndPeriod(code, null)
                 .map(this::intervalHasAcademicData)
                 .orElse(false);
     }
@@ -439,7 +432,7 @@ public class AcademicToolService {
                 List<CourseSummaryDto> summaries = utpPortalGateway.fetchCoursesSummary(token);
                 if (summaries != null && !summaries.isEmpty()) {
                     ScheduleInterval persistedSchedule = scheduleRepository
-                            .findByStudentIdAndPeriod(studentCode, getCurrentPeriod()).orElse(null);
+                            .findByStudentIdAndPeriod(studentCode, null).orElse(null);
                     List<EnrolledCourseDto> courses = summaries.stream()
                             .map(s -> {
                                 String name = trimToNull(s.courseName());
@@ -458,7 +451,7 @@ public class AcademicToolService {
         }
 
         // 2. Base de datos (MySQL / Caché local)
-        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, getCurrentPeriod());
+        Optional<ScheduleInterval> scheduleOpt = scheduleRepository.findByStudentIdAndPeriod(studentCode, null);
         List<EnrolledCourseDto> courses = scheduleOpt
                 .map(this::resolveCoursesFromPersistedSchedule)
                 .orElseGet(List::of);
@@ -536,17 +529,13 @@ public class AcademicToolService {
             try {
                 enrolled = getEnrolledCourses(studentCode);
                 if (enrolled != null && enrolled.courses() != null) {
-                    String normQuery = normalizeTerm(cleanQuery);
-                    for (var ec : enrolled.courses()) {
-                        String normEcName = normalizeTerm(ec.courseName());
-                        String normEcCode = normalizeTerm(ec.courseCode());
-                        if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
-                                || normEcCode.equalsIgnoreCase(normQuery)) {
-                            resolvedCourseCode = ec.courseCode();
-                            resolvedCourseName = ec.courseName();
-                            log.info("[AcademicTool] ✅ Curso resuelto desde matriculados: {} ({})", resolvedCourseName, resolvedCourseCode);
-                            break;
-                        }
+                    CourseMatchResult match = findEnrolledCourseMatch(enrolled.courses(), cleanQuery);
+                    if (match.ambiguous()) {
+                        log.warn("[AcademicTool] Consulta de curso ambigua ('{}') entre matriculados; no se elige ninguno", cleanQuery);
+                    } else if (match.course() != null) {
+                        resolvedCourseCode = match.course().courseCode();
+                        resolvedCourseName = match.course().courseName();
+                        log.info("[AcademicTool] ✅ Curso resuelto desde matriculados: {} ({})", resolvedCourseName, resolvedCourseCode);
                     }
                 }
             } catch (Exception e) {
@@ -745,7 +734,6 @@ public class AcademicToolService {
 
         // 1. Fuente Prioritaria Institucional: API Externa Gateway /tasks/upcoming?limit=5
         String token = resolveStudentToken(studentCode);
-        Exception gatewayException = null;
         if (token != null && !token.isBlank()) {
             try {
                 List<UpcomingEvaluationDto> externalUpcoming = utpPortalGateway.fetchUpcomingEvaluations(token, 5);
@@ -761,7 +749,13 @@ public class AcademicToolService {
                         String desc = (u.title() != null) ? u.title() + urgencyNote : null;
                         
                         Integer evaluationWeek = u.weekNumber() > 0 ? u.weekNumber() : null;
-                        
+
+                        // DATA-02: la ventana semanal [week, week+3] también aplica a la
+                        // respuesta de la pasarela, igual que al fallback local de sílabos.
+                        if (evaluationWeek != null && (evaluationWeek < week || evaluationWeek > week + 3)) {
+                            continue;
+                        }
+
                         mapped.add(new EvaluationSummaryDto(
                                 code,
                                 u.courseName(),
@@ -775,8 +769,11 @@ public class AcademicToolService {
                     return mapped;
                 }
             } catch (Exception e) {
+                // ERR-01: un fallo de la pasarela se declara error honesto; no se degrada
+                // en silencio a sílabos locales como si la pasarela hubiera respondido vacía.
                 log.warn("[AcademicTool] ⚠️ Error consultando API Externa /tasks/upcoming para [{}]: {}", studentCode, e.getMessage());
-                gatewayException = e;
+                throw new IllegalStateException(
+                        "Error consultando evaluaciones próximas en la pasarela UTP: " + e.getMessage(), e);
             }
         }
 
@@ -821,9 +818,6 @@ public class AcademicToolService {
                         )));
             }
         }
-        if (upcoming.isEmpty() && courseList.isEmpty() && gatewayException != null) {
-            throw new IllegalStateException("Error consultando evaluaciones próximas en la pasarela UTP: " + gatewayException.getMessage(), gatewayException);
-        }
         log.info("[AcademicTool] 🎯 Evaluaciones próximas encontradas en fallback: {}", upcoming.size());
         return upcoming;
     }
@@ -867,17 +861,13 @@ public class AcademicToolService {
         try {
             EnrolledCoursesResult enrolled = getEnrolledCourses(code);
             if (enrolled != null && enrolled.courses() != null) {
-                String normQuery = normalizeTerm(cleanQuery);
-                for (var ec : enrolled.courses()) {
-                    String normEcName = normalizeTerm(ec.courseName());
-                    String normEcCode = normalizeTerm(ec.courseCode());
-                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
-                            || normEcCode.equalsIgnoreCase(normQuery)) {
-                        resolvedCourseCode = ec.courseCode();
-                        resolvedCourseName = ec.courseName();
-                        log.info("[AcademicTool] 🎯 Curso resuelto para tareas: {} ({})", resolvedCourseName, resolvedCourseCode);
-                        break;
-                    }
+                CourseMatchResult match = findEnrolledCourseMatch(enrolled.courses(), cleanQuery);
+                if (match.ambiguous()) {
+                    log.warn("[AcademicTool] Consulta de curso ambigua ('{}') entre matriculados; no se elige ninguno", cleanQuery);
+                } else if (match.course() != null) {
+                    resolvedCourseCode = match.course().courseCode();
+                    resolvedCourseName = match.course().courseName();
+                    log.info("[AcademicTool] 🎯 Curso resuelto para tareas: {} ({})", resolvedCourseName, resolvedCourseCode);
                 }
             }
         } catch (Exception e) {
@@ -1036,14 +1026,8 @@ public class AcademicToolService {
                 timingStatus = isDelivered ? "ENTREGADA" : "PENDIENTE";
             }
 
-            if (isDelivered) {
-                deliveredCount++;
-            } else {
-                pendingCount++;
-                if ("PASADA_NO_ENTREGADA".equals(timingStatus)) {
-                    pastDueUnsubmittedCount++;
-                }
-            }
+            // CNT-01: los contadores se calculan DESPUÉS de aplicar los filtros (abajo),
+            // sobre el subconjunto efectivamente devuelto; nunca antes.
 
             // Resolver asociación al rubro: 1) correlación oficial de la tarea, 2) sistema de
             // evaluación del portal, 3) cruce con las evaluaciones del SÍLABO OFICIAL ya cargado.
@@ -1090,6 +1074,16 @@ public class AcademicToolService {
             if (normStatusFilter != null) {
                 if ("DELIVERED".equals(normStatusFilter) && !isDelivered) continue;
                 if ("PENDING".equals(normStatusFilter) && isDelivered) continue;
+            }
+
+            // CNT-01: la tarea superó los filtros; recién aquí entra en los contadores.
+            if (isDelivered) {
+                deliveredCount++;
+            } else {
+                pendingCount++;
+                if ("PASADA_NO_ENTREGADA".equals(timingStatus)) {
+                    pastDueUnsubmittedCount++;
+                }
             }
 
             String dueDateStr = t.getDueDate() != null ? t.getDueDate().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : null;
@@ -1149,11 +1143,15 @@ public class AcademicToolService {
             breakdown.add(new EvaluationTaskGroupingDto(type, desc, weight, list.size(), d, p, pastDue, list));
         });
 
+        String counterScopeMessage = (normEvalFilter != null || normStatusFilter != null)
+                ? "Los contadores corresponden al subconjunto filtrado (" + mappedTasks.size()
+                  + " de " + courseTasks.size() + " tareas del curso sin filtrar)."
+                : null;
         return new CourseTasksAndActivitiesResult(
                 code, targetCourseCode, targetCourseName, currentWeek, gradingFormula,
                 hasParticipation, participationWeight,
-                courseTasks.size(), deliveredCount, pendingCount, pastDueUnsubmittedCount,
-                breakdown, mappedTasks, null
+                mappedTasks.size(), deliveredCount, pendingCount, pastDueUnsubmittedCount,
+                breakdown, mappedTasks, counterScopeMessage
         );
     }
 
@@ -1195,16 +1193,12 @@ public class AcademicToolService {
         try {
             EnrolledCoursesResult enrolled = getEnrolledCourses(code);
             if (enrolled != null && enrolled.courses() != null) {
-                String normQuery = normalizeTerm(cleanCourseQuery);
-                for (var ec : enrolled.courses()) {
-                    String normEcName = normalizeTerm(ec.courseName());
-                    String normEcCode = normalizeTerm(ec.courseCode());
-                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
-                            || normEcCode.equalsIgnoreCase(normQuery)) {
-                        resolvedCourseCode = ec.courseCode();
-                        resolvedCourseName = ec.courseName();
-                        break;
-                    }
+                CourseMatchResult match = findEnrolledCourseMatch(enrolled.courses(), cleanCourseQuery);
+                if (match.ambiguous()) {
+                    log.warn("[AcademicTool] Consulta de curso ambigua ('{}') entre matriculados; no se elige ninguno", cleanCourseQuery);
+                } else if (match.course() != null) {
+                    resolvedCourseCode = match.course().courseCode();
+                    resolvedCourseName = match.course().courseName();
                 }
             }
         } catch (Exception e) {
@@ -1271,9 +1265,9 @@ public class AcademicToolService {
                     matchedTask != null ? matchedTask.title() : cleanTaskQuery,
                     matchedTask != null ? matchedTask.week() : null,
                     matchedTask != null ? matchedTask.evaluationType() : "",
-                    matchedTask != null ? matchedTask.homeworkStatus() : "PENDING",
-                    matchedTask != null ? matchedTask.maxScore() : 20.0,
-                    1, null, null,
+                    matchedTask != null ? matchedTask.homeworkStatus() : null,
+                    matchedTask != null ? matchedTask.maxScore() : null,
+                    null, null, null,
                     matchedTask != null ? matchedTask.dueDate() : null,
                     false, List.of(), "", "",
                     null, null, List.of(),
@@ -1287,9 +1281,9 @@ public class AcademicToolService {
                     matchedTask != null ? matchedTask.title() : cleanTaskQuery,
                     matchedTask != null ? matchedTask.week() : null,
                     matchedTask != null ? matchedTask.evaluationType() : "",
-                    matchedTask != null ? matchedTask.homeworkStatus() : "PENDING",
-                    matchedTask != null ? matchedTask.maxScore() : 20.0,
-                    1, null, null,
+                    matchedTask != null ? matchedTask.homeworkStatus() : null,
+                    matchedTask != null ? matchedTask.maxScore() : null,
+                    null, null, null,
                     matchedTask != null ? matchedTask.dueDate() : null,
                     false, List.of(), "", "",
                     null, null, List.of(),
@@ -1307,12 +1301,22 @@ public class AcademicToolService {
         Integer week = matchedTask != null ? matchedTask.week() : null;
         String evalSystem = data.hasNonNull("evaluationSystem") ? data.path("evaluationSystem").asText() :
                 (matchedTask != null ? matchedTask.evaluationType() : "");
+        // DATA-01: sin dato oficial se devuelve null; nunca se fabrican puntaje, intentos ni estado.
         String status = data.hasNonNull("homeworkStatus") ? data.path("homeworkStatus").asText() :
-                (matchedTask != null ? matchedTask.homeworkStatus() : "PENDING");
-        Double topScore = data.hasNonNull("evaluationTopScore") ? data.path("evaluationTopScore").asDouble() :
-                (matchedTask != null ? matchedTask.maxScore() : 20.0);
-        Integer maxAttempts = data.hasNonNull("attempts") ? data.path("attempts").asInt() :
-                (data.hasNonNull("maxAttempts") ? data.path("maxAttempts").asInt() : 1);
+                (matchedTask != null ? matchedTask.homeworkStatus() : null);
+        Double matchedTopScore = matchedTask != null ? matchedTask.maxScore() : null;
+        Double topScore;
+        if (data.hasNonNull("evaluationTopScore")) {
+            topScore = data.path("evaluationTopScore").asDouble();
+        } else {
+            topScore = matchedTopScore;
+        }
+        Integer maxAttempts = null;
+        if (data.hasNonNull("attempts")) {
+            maxAttempts = data.path("attempts").asInt();
+        } else if (data.hasNonNull("maxAttempts")) {
+            maxAttempts = data.path("maxAttempts").asInt();
+        }
         String availableFrom = data.path("availableFrom").asText(null);
         String availableUntil = data.path("availableUntil").asText(null);
         String dueAt = data.hasNonNull("dueAt") ? data.path("dueAt").asText(null) : availableUntil;
@@ -1432,16 +1436,12 @@ public class AcademicToolService {
         try {
             EnrolledCoursesResult enrolled = getEnrolledCourses(code);
             if (enrolled != null && enrolled.courses() != null) {
-                String normQuery = normalizeTerm(cleanCourseQuery);
-                for (var ec : enrolled.courses()) {
-                    String normEcName = normalizeTerm(ec.courseName());
-                    String normEcCode = normalizeTerm(ec.courseCode());
-                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
-                            || normEcCode.equalsIgnoreCase(normQuery)) {
-                        resolvedCourseCode = ec.courseCode();
-                        resolvedCourseName = ec.courseName();
-                        break;
-                    }
+                CourseMatchResult match = findEnrolledCourseMatch(enrolled.courses(), cleanCourseQuery);
+                if (match.ambiguous()) {
+                    log.warn("[AcademicTool] Consulta de curso ambigua ('{}') entre matriculados; no se elige ninguno", cleanCourseQuery);
+                } else if (match.course() != null) {
+                    resolvedCourseCode = match.course().courseCode();
+                    resolvedCourseName = match.course().courseName();
                 }
             }
         } catch (Exception e) {
@@ -1543,7 +1543,7 @@ public class AcademicToolService {
         String cleanCourseQuery = (courseQuery != null) ? courseQuery.trim() : "";
         String cleanMaterialQuery = (materialQuery != null) ? materialQuery.trim() : "";
         String cleanPages = (pages != null && !pages.isBlank()) ? pages.trim() : "1-10";
-        int effectiveMaxChars = (maxChars > 0) ? maxChars : 12000;
+        int effectiveMaxChars = (maxChars > 0) ? Math.min(maxChars, MAX_MATERIAL_CHARS) : 12000;
 
         if (code == null || code.isBlank()) {
             return new MaterialTextExtractionResult(
@@ -1572,16 +1572,12 @@ public class AcademicToolService {
         try {
             EnrolledCoursesResult enrolled = getEnrolledCourses(code);
             if (enrolled != null && enrolled.courses() != null) {
-                String normQuery = normalizeTerm(cleanCourseQuery);
-                for (var ec : enrolled.courses()) {
-                    String normEcName = normalizeTerm(ec.courseName());
-                    String normEcCode = normalizeTerm(ec.courseCode());
-                    if (normEcName.contains(normQuery) || normQuery.contains(normEcName)
-                            || normEcCode.equalsIgnoreCase(normQuery)) {
-                        resolvedCourseCode = ec.courseCode();
-                        resolvedCourseName = ec.courseName();
-                        break;
-                    }
+                CourseMatchResult match = findEnrolledCourseMatch(enrolled.courses(), cleanCourseQuery);
+                if (match.ambiguous()) {
+                    log.warn("[AcademicTool] Consulta de curso ambigua ('{}') entre matriculados; no se elige ninguno", cleanCourseQuery);
+                } else if (match.course() != null) {
+                    resolvedCourseCode = match.course().courseCode();
+                    resolvedCourseName = match.course().courseName();
                 }
             }
         } catch (Exception e) {
@@ -2011,6 +2007,42 @@ public class AcademicToolService {
      * 2. ClassSession.courseCode del mismo horario, emparejando por nombre normalizado.
      * 3. syllabusRepository.findByCourseName(...) en MySQL como recurso institucional.
      */
+    /** Resultado del matching de cursos (RES-02): coincidencia, ambigüedad o ninguna. */
+    private record CourseMatchResult(EnrolledCourseDto course, boolean ambiguous) {}
+
+    /**
+     * Resuelve el curso consultado entre los matriculados con prioridad estricta:
+     * 1) código exacto o nombre exacto (normalizado); 2) contención SOLO si es única.
+     * Si la contención coincide con varios cursos (ej. "Redes" → Redes I y Redes II),
+     * se declara ambigüedad y no se elige ninguno en silencio.
+     */
+    private CourseMatchResult findEnrolledCourseMatch(List<EnrolledCourseDto> courses, String cleanQuery) {
+        if (courses == null || courses.isEmpty() || cleanQuery == null || cleanQuery.isBlank()) {
+            return new CourseMatchResult(null, false);
+        }
+        String normQuery = normalizeTerm(cleanQuery);
+        for (var ec : courses) {
+            String normEcName = normalizeTerm(ec.courseName());
+            String normEcCode = normalizeTerm(ec.courseCode());
+            if ((ec.courseCode() != null && ec.courseCode().equalsIgnoreCase(cleanQuery.trim()))
+                    || normEcName.equals(normQuery)
+                    || normEcCode.equalsIgnoreCase(normQuery)) {
+                return new CourseMatchResult(ec, false);
+            }
+        }
+        List<EnrolledCourseDto> containsMatches = new ArrayList<>();
+        for (var ec : courses) {
+            String normEcName = normalizeTerm(ec.courseName());
+            if (!normEcName.isBlank() && (normEcName.contains(normQuery) || normQuery.contains(normEcName))) {
+                containsMatches.add(ec);
+            }
+        }
+        if (containsMatches.size() == 1) {
+            return new CourseMatchResult(containsMatches.get(0), false);
+        }
+        return new CourseMatchResult(null, containsMatches.size() > 1);
+    }
+
     private List<EnrolledCourseDto> resolveCoursesFromPersistedSchedule(ScheduleInterval schedule) {
         if (schedule == null) {
             return List.of();
@@ -2059,10 +2091,9 @@ public class AcademicToolService {
      */
     private String resolveSectionIdForCourse(String studentCode, String courseCode, String courseName) {
         Optional<ScheduleInterval> scheduleOpt =
-                scheduleRepository.findByStudentIdAndPeriod(studentCode, getCurrentPeriod());
+                scheduleRepository.findByStudentIdAndPeriod(studentCode, null);
         if (scheduleOpt.isEmpty()) {
-            log.warn("[AcademicTool] No se halló horario para [{}] en periodo [{}] al resolver sectionId",
-                    studentCode, getCurrentPeriod());
+            log.warn("[AcademicTool] No se halló horario persistido para [{}] al resolver sectionId", studentCode);
             return null;
         }
         ScheduleInterval schedule = scheduleOpt.get();

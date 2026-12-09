@@ -713,7 +713,7 @@ button, [role="button"] {
 .chat-log {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
   width: 100%;
 }
 
@@ -1122,9 +1122,9 @@ button, [role="button"] {
 
 .msg-user-bubble {
   max-width: min(82%, 560px);
-  padding: 9px 13px;
+  padding: 10px 14px;
   border: none;
-  border-radius: 0px;
+  border-radius: var(--r-control-md);
   background: var(--surface-subtle);
   color: var(--chat-fg);
   font-size: 12.5px;
@@ -1156,7 +1156,7 @@ button, [role="button"] {
 .msg-assistant {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   animation: chatReveal 220ms var(--ease-out) both;
 }
 
@@ -1410,7 +1410,7 @@ button, [role="button"] {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 1px;
+  margin-top: 4px;
 }
 
 .msg-action {

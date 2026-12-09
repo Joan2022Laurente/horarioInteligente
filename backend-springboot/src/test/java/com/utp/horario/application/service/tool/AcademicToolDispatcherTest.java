@@ -171,8 +171,9 @@ class AcademicToolDispatcherTest {
         AcademicToolDispatcher.ToolExecution execution =
                 dispatcher.dispatch("get_upcoming_evaluations", args("{}"), STUDENT);
 
-        assertTrue(execution.isError(), "La lista vacia se enriquece y se marca como error informativo");
+        assertFalse(execution.isError(), "RES-01: una lista vacía válida no es error de ejecución");
         assertTrue(execution.json().contains("message"));
+        assertTrue(execution.json().contains("\"empty\":true"));
         verify(toolService).getUpcomingEvaluations(STUDENT, 9);
     }
 
@@ -410,40 +411,28 @@ class AcademicToolDispatcherTest {
     }
 
     @Test
-    @DisplayName("'week' fuera del rango lectivo consulta el sílabo completo")
+    @DisplayName("ARG-02: 'week' fuera del rango lectivo se rechaza con error explícito")
     void syllabusOutOfRangeWeekQueriesComplete() throws Exception {
-        when(toolService.getSyllabusDetails(STUDENT, "Desarrollo Web Integrado"))
-                .thenReturn(new SyllabusDetailsResult(
-                        "100000SI58", "Desarrollo Web Integrado", 4, "Formula", "Meta",
-                        List.of(new EvaluationSummaryDto(
-                                "100000SI58", "Desarrollo Web Integrado", "PC", "Ciclos de vida", 30, 5)),
-                        List.of(new WeeklySessionDto(5, "Unidad 2", "Ciclos de vida", "Laboratorio", null)),
-                        "markdown"));
-
         AcademicToolDispatcher.ToolExecution execution = dispatcher.dispatch(
                 "get_syllabus_details",
                 args("{\"course_query\": \"Desarrollo Web Integrado\", \"week\": 99}"), STUDENT);
 
-        assertFalse(execution.isError());
-        verify(toolService).getSyllabusDetails(STUDENT, "Desarrollo Web Integrado");
+        assertTrue(execution.isError());
+        assertTrue(execution.json().contains("'week' fuera de rango"));
+        verify(toolService, never()).getSyllabusDetails(anyString(), anyString());
         verify(toolService, never()).getSyllabusDetails(anyString(), anyString(), anyInt());
     }
 
     @Test
-    @DisplayName("'week' no numérica consulta el sílabo completo")
+    @DisplayName("ARG-02: 'week' no numérica se rechaza con error explícito")
     void syllabusNonNumericWeekQueriesComplete() throws Exception {
-        when(toolService.getSyllabusDetails(STUDENT, "Desarrollo Web Integrado"))
-                .thenReturn(new SyllabusDetailsResult(
-                        "100000SI58", "Desarrollo Web Integrado", 4, "Formula", "Meta",
-                        List.of(new EvaluationSummaryDto(
-                                "100000SI58", "Desarrollo Web Integrado", "PC", "Ciclos de vida", 30, 5)),
-                        List.of(new WeeklySessionDto(5, "Unidad 2", "Ciclos de vida", "Laboratorio", null)),
-                        "markdown"));
-
-        dispatcher.dispatch("get_syllabus_details",
+        AcademicToolDispatcher.ToolExecution execution = dispatcher.dispatch(
+                "get_syllabus_details",
                 args("{\"course_query\": \"Desarrollo Web Integrado\", \"week\": \"semana cinco\"}"), STUDENT);
 
-        verify(toolService).getSyllabusDetails(STUDENT, "Desarrollo Web Integrado");
+        assertTrue(execution.isError());
+        assertTrue(execution.json().contains("'week' inválido"));
+        verify(toolService, never()).getSyllabusDetails(anyString(), anyString());
         verify(toolService, never()).getSyllabusDetails(anyString(), anyString(), anyInt());
     }
 
@@ -475,15 +464,19 @@ class AcademicToolDispatcherTest {
     }
 
     @Test
-    @DisplayName("current_week explícita fuera de rango se acota al rango lectivo 1-18")
+    @DisplayName("ARG-02: current_week explícita fuera de rango se rechaza, nunca se acota en silencio")
     void explicitWeekIsClamped() throws Exception {
-        when(toolService.getUpcomingEvaluations(anyString(), anyInt())).thenReturn(List.of());
+        AcademicToolDispatcher.ToolExecution high = dispatcher.dispatch(
+                "get_upcoming_evaluations", args("{\"current_week\": 99}"), STUDENT);
+        assertTrue(high.isError());
+        assertTrue(high.json().contains("'current_week' fuera de rango"));
 
-        dispatcher.dispatch("get_upcoming_evaluations", args("{\"current_week\": 99}"), STUDENT);
-        verify(toolService).getUpcomingEvaluations(STUDENT, 18);
+        AcademicToolDispatcher.ToolExecution low = dispatcher.dispatch(
+                "get_upcoming_evaluations", args("{\"current_week\": 0}"), STUDENT);
+        assertTrue(low.isError());
+        assertTrue(low.json().contains("'current_week' fuera de rango"));
 
-        dispatcher.dispatch("get_upcoming_evaluations", args("{\"current_week\": 0}"), STUDENT);
-        verify(toolService).getUpcomingEvaluations(STUDENT, 1);
+        verify(toolService, never()).getUpcomingEvaluations(anyString(), anyInt());
         verify(toolService, never()).resolveCurrentWeek(anyString());
     }
 
@@ -498,16 +491,19 @@ class AcademicToolDispatcherTest {
     }
 
     @Test
-    @DisplayName("current_week ausente o no interpretable se resuelve dinámicamente desde el snapshot")
+    @DisplayName("current_week ausente se resuelve dinámicamente; la no interpretable se rechaza (ARG-02)")
     void absentOrNonInterpretableResolvesDynamically() throws Exception {
         when(toolService.resolveCurrentWeek(STUDENT)).thenReturn(8);
         when(toolService.getUpcomingEvaluations(STUDENT, 8)).thenReturn(List.of());
 
         dispatcher.dispatch("get_upcoming_evaluations", args("{}"), STUDENT);
-        dispatcher.dispatch("get_upcoming_evaluations", args("{\"current_week\": \"semana seis\"}"), STUDENT);
+        AcademicToolDispatcher.ToolExecution invalid = dispatcher.dispatch(
+                "get_upcoming_evaluations", args("{\"current_week\": \"semana seis\"}"), STUDENT);
 
-        verify(toolService, times(2)).resolveCurrentWeek(STUDENT);
-        verify(toolService, times(2)).getUpcomingEvaluations(STUDENT, 8);
+        assertTrue(invalid.isError());
+        assertTrue(invalid.json().contains("'current_week' inválido"));
+        verify(toolService, times(1)).resolveCurrentWeek(STUDENT);
+        verify(toolService, times(1)).getUpcomingEvaluations(STUDENT, 8);
     }
 
     @Test
@@ -585,8 +581,9 @@ class AcademicToolDispatcherTest {
         AcademicToolDispatcher.ToolExecution execution =
                 dispatcher.dispatch("get_enrolled_courses", null, STUDENT);
 
-        assertTrue(execution.isError(), "Payload vacio se marca isError=true");
-        assertTrue(execution.json().contains("No se encontraron datos persistidos"));
+        assertFalse(execution.isError(), "RES-01: payload vacío válido no es error de ejecución");
+        assertTrue(execution.json().contains("no devolvió resultados"));
+        assertTrue(execution.json().contains("\"empty\":true"));
         assertTrue(execution.json().contains("message"));
     }
 }

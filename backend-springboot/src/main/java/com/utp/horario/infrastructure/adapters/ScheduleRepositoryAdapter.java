@@ -119,54 +119,42 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
      */
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriodSyncedSince(String studentId, String period, LocalDate minSyncDate) {
+        // ERR-01: los errores de BD se propagan; Optional.empty() significa únicamente
+        // "sin fila persistida", nunca un fallo técnico disfrazado de ausencia de datos.
         if (period == null || period.isBlank()) {
-            try {
-                return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
-                        .filter(root -> root.getLastSyncedDate() != null
-                                && !root.getLastSyncedDate().isBefore(minSyncDate))
-                        .findFirst()
-                        .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
-            } catch (Exception e) {
-                log.warn("Error validando frescura del último horario en base de datos para [{}]: {}", studentId, e.getMessage());
-                return Optional.empty();
-            }
-        }
-        String periodName = period.trim();
-        try {
-            Optional<StudentScheduleEntity> entityOpt = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
-            if (entityOpt.isEmpty()) {
-                List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
-                for (StudentScheduleEntity s : latest) {
-                    if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
-                        entityOpt = Optional.of(s);
-                        break;
-                    }
-                }
-            }
-
-            Optional<ScheduleInterval> fresh = entityOpt
+            return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
                     .filter(root -> root.getLastSyncedDate() != null
                             && !root.getLastSyncedDate().isBefore(minSyncDate))
+                    .findFirst()
                     .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
-            fresh.ifPresent(interval -> l1Cache.put(studentId + ":" + periodName, interval));
-            return fresh;
-        } catch (Exception e) {
-            log.warn("Error validando frescura del horario en base de datos para [{}]: {}", studentId, e.getMessage());
-            return Optional.empty();
         }
+        String periodName = period.trim();
+        Optional<StudentScheduleEntity> entityOpt = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+        if (entityOpt.isEmpty()) {
+            List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
+            for (StudentScheduleEntity s : latest) {
+                if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
+                    entityOpt = Optional.of(s);
+                    break;
+                }
+            }
+        }
+
+        Optional<ScheduleInterval> fresh = entityOpt
+                .filter(root -> root.getLastSyncedDate() != null
+                        && !root.getLastSyncedDate().isBefore(minSyncDate))
+                .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
+        fresh.ifPresent(interval -> l1Cache.put(studentId + ":" + periodName, interval));
+        return fresh;
     }
 
     @Override
     public Optional<ScheduleInterval> findByStudentIdAndPeriod(String studentId, String period) {
+        // ERR-01: los errores de BD se propagan (sin catch que los convierta en ausencia).
         if (period == null || period.isBlank()) {
-            try {
-                return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
-                        .findFirst()
-                        .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
-            } catch (Exception e) {
-                log.warn("Error consultando último horario en base de datos para [{}]: {}", studentId, e.getMessage());
-                return Optional.empty();
-            }
+            return jpa.findLatestByStudentCodeWithCourses(studentId).stream()
+                    .findFirst()
+                    .map(root -> mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId())));
         }
         String periodName = period.trim();
         String key = studentId + ":" + periodName;
@@ -176,30 +164,26 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
             return Optional.of(cached);
         }
 
-        try {
-            Optional<StudentScheduleEntity> entityOpt =
-                    jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
-            if (entityOpt.isEmpty()) {
-                List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
-                for (StudentScheduleEntity s : latest) {
-                    if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
-                        entityOpt = Optional.of(s);
-                        break;
-                    }
+        Optional<StudentScheduleEntity> entityOpt =
+                jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+        if (entityOpt.isEmpty()) {
+            List<StudentScheduleEntity> latest = jpa.findLatestByStudentCodeWithCourses(studentId);
+            for (StudentScheduleEntity s : latest) {
+                if (s.getPeriodName() != null && (s.getPeriodName().contains(periodName) || periodName.contains(s.getPeriodName()))) {
+                    entityOpt = Optional.of(s);
+                    break;
                 }
             }
-            if (entityOpt.isPresent()) {
-                StudentScheduleEntity root = entityOpt.get();
-                ScheduleInterval interval = mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId()));
-                if (interval != null) {
-                    if (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
-                        l1Cache.put(key, interval);
-                    }
-                    return Optional.of(interval);
+        }
+        if (entityOpt.isPresent()) {
+            StudentScheduleEntity root = entityOpt.get();
+            ScheduleInterval interval = mapper.toDomain(root, sessionJpa.findAllByScheduleId(root.getId()));
+            if (interval != null) {
+                if (interval.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
+                    l1Cache.put(key, interval);
                 }
+                return Optional.of(interval);
             }
-        } catch (Exception e) {
-            log.warn("Error leyendo horario desde base de datos para [{}]: {}", studentId, e.getMessage());
         }
 
         return Optional.empty();

@@ -179,7 +179,7 @@ class StudentBColdStartRegressionTest {
     @DisplayName("Vista Hoy: Para la fecha 2026-11-19 (jueves) ya NO devuelve 0 clases, sino sus 3 clases reales")
     void todayScheduleForThursdayReturns3ClassesInsteadOfZero() {
         ScheduleInterval persisted = buildStudentBOfficialSchedule();
-        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT_B, PERIOD)).thenReturn(Optional.of(persisted));
+        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT_B, null)).thenReturn(Optional.of(persisted));
 
         AcademicToolDto.DayScheduleResult todayResult = academicToolService.getTodaySchedule(STUDENT_B, JUEVES_19.toString());
 
@@ -203,7 +203,7 @@ class StudentBColdStartRegressionTest {
     @DisplayName("Cursos Matriculados: devuelve las 6 asignaturas del ciclo 8 con todos sus códigos resueltos")
     void enrolledCoursesReturnsAll6CoursesWithCodes() {
         ScheduleInterval persisted = buildStudentBOfficialSchedule();
-        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT_B, PERIOD)).thenReturn(Optional.of(persisted));
+        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT_B, null)).thenReturn(Optional.of(persisted));
 
         AcademicToolDto.EnrolledCoursesResult result = academicToolService.getEnrolledCourses(STUDENT_B);
 

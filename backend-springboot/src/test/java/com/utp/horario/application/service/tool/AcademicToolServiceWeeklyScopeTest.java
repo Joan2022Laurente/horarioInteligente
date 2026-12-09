@@ -27,6 +27,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -87,7 +88,7 @@ class AcademicToolServiceWeeklyScopeTest {
         ScheduleInterval interval = new ScheduleInterval();
         interval.setWeekNumber(8);
         interval.setPeriodName("2026 - Ciclo 2 Agosto");
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.of(interval));
 
         assertEquals(8, toolService.resolveCurrentWeek("U23307609"));
@@ -96,7 +97,7 @@ class AcademicToolServiceWeeklyScopeTest {
     @Test
     @DisplayName("Sin horario persistido no se inventa una semana lectiva")
     void returnsNullWeekWhenScheduleIsAbsent() {
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.empty());
 
         assertEquals(null, toolService.resolveCurrentWeek("U23307609"));
@@ -119,7 +120,7 @@ class AcademicToolServiceWeeklyScopeTest {
         interval.setCourses(List.of(course));
         interval.setClasses(List.of(session));
 
-        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.of(interval));
 
         Syllabus syllabus = Syllabus.builder()

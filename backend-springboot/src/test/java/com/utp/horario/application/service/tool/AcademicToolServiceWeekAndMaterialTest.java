@@ -103,7 +103,7 @@ class AcademicToolServiceWeekAndMaterialTest {
                 .freshness(Freshness.FRESH)
                 .build();
 
-        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT, "2026 - Ciclo 2 Agosto"))
+        when(scheduleRepository.findByStudentIdAndPeriod(STUDENT, null))
                 .thenReturn(Optional.of(schedule));
     }
 

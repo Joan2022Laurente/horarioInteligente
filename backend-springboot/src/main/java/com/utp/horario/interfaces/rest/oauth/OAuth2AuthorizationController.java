@@ -64,7 +64,7 @@ public class OAuth2AuthorizationController {
 
     public OAuth2AuthorizationController(
             AuthenticateStudentCommandHandler authCommandHandler,
-            @Value("${app.jwt.secret:utp-horario-inteligente-jwt-secret-key-super-secure-32b}") String jwtSecret) {
+            @Value("${app.jwt.secret:}") String jwtSecret) {
         this.authCommandHandler = authCommandHandler;
         this.jwtSecret = jwtSecret;
 
@@ -374,19 +374,14 @@ public class OAuth2AuthorizationController {
     }
 
     private SecretKey getSigningKey() {
-        byte[] keyBytes;
-        if (jwtSecret != null && jwtSecret.getBytes(StandardCharsets.UTF_8).length >= 32) {
-            keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
-        } else {
-            try {
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                String fallback = (jwtSecret != null && !jwtSecret.isBlank()) ? jwtSecret : "utp-horario-default-secret-key-32b-min!";
-                keyBytes = md.digest(fallback.getBytes(StandardCharsets.UTF_8));
-            } catch (Exception e) {
-                keyBytes = "utp-horario-default-secret-key-32b-min!".getBytes(StandardCharsets.UTF_8);
-            }
+        // SEC-01: sin secreto HMAC configurado (entorno JWT_SECRET) no se emiten tokens
+        // propios. Nada de derivados ni valores por defecto hardcodeados.
+        if (jwtSecret == null || jwtSecret.isBlank()
+                || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "No se configuró app.jwt.secret (JWT_SECRET) con al menos 32 bytes para firmar tokens OAuth del MCP.");
         }
-        return Keys.hmacShaKeyFor(keyBytes);
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     private void cleanExpiredCodes() {

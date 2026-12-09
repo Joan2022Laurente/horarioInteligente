@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -281,5 +282,119 @@ class McpServerControllerHttpTest {
             org.junit.jupiter.api.Assertions.assertTrue(names.contains(tool),
                     "El catalogo MCP debe incluir la herramienta " + tool);
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // P2: negociación de versión, Mcp-Session-Id, GET 405 y arguments (CON/ARG)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("CON-01: initialize negocia la versión soportada pedida por el cliente")
+    void initializeNegotiatesSupportedProtocolVersion() throws Exception {
+        when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
+
+        mockMvc.perform(post("/mcp")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":1,"method":"initialize",
+                                 "params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.protocolVersion").value("2025-03-26"))
+                .andExpect(header().exists("Mcp-Session-Id"));
+    }
+
+    @Test
+    @DisplayName("CON-01: initialize con versión no soportada responde con la versión del servidor")
+    void initializeWithUnsupportedVersionFallsBack() throws Exception {
+        when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
+
+        mockMvc.perform(post("/mcp")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":1,"method":"initialize",
+                                 "params":{"protocolVersion":"1999-01-01"}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.protocolVersion").value("2024-11-05"));
+    }
+
+    @Test
+    @DisplayName("CON-02: la sesión emitida en initialize se acepta vía cabecera Mcp-Session-Id")
+    void emittedSessionIdIsAcceptedOnNextCall() throws Exception {
+        when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
+
+        String sessionHeader = mockMvc.perform(post("/mcp")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("Mcp-Session-Id"))
+                .andReturn().getResponse().getHeader("Mcp-Session-Id");
+
+        mockMvc.perform(post("/mcp")
+                        .header("Authorization", BEARER)
+                        .header("Mcp-Session-Id", sessionHeader)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":2,"method":"ping"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.error").doesNotExist())
+                .andExpect(jsonPath("$.id").value(2));
+    }
+
+    @Test
+    @DisplayName("CON-03: GET /mcp responde 405 limpio con Allow: POST")
+    void streamableGetReturnsClean405() throws Exception {
+        mockMvc.perform(get("/mcp"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", "POST"))
+                .andExpect(jsonPath("$.error.code").value(-32600));
+    }
+
+    @Test
+    @DisplayName("ARG-01: arguments como string con JSON objeto se parsea y ejecuta la tool")
+    void argumentsAsJsonStringIsParsed() throws Exception {
+        when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
+        when(toolService.getTodaySchedule(anyString(), anyString()))
+                .thenReturn(new DayScheduleResult("U23307609", "2026-10-21", 1,
+                        List.of(new com.utp.horario.application.dtos.AcademicToolDto.ClassSessionDto(
+                                "100000SI58", "SERVICIOS CLOUD", "18:30", "20:00",
+                                "A", "A0402", "Docente UTP")), null));
+
+        mockMvc.perform(post("/mcp/message")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":1,"method":"tools/call",
+                                 "params":{"name":"get_today_schedule","arguments":"{\\"date\\":\\"2026-10-21\\"}"}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(false))
+                .andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("A0402")));
+    }
+
+    @Test
+    @DisplayName("ARG-01: arguments no-objeto (array) responde -32602 sin ejecutar la tool")
+    void nonObjectArgumentsRejected() throws Exception {
+        when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
+
+        mockMvc.perform(post("/mcp/message")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jsonrpc":"2.0","id":1,"method":"tools/call",
+                                 "params":{"name":"get_today_schedule","arguments":[1,2,3]}}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.error.code").value(-32602));
+
+        org.mockito.Mockito.verify(toolService, org.mockito.Mockito.never())
+                .getTodaySchedule(anyString(), anyString());
     }
 }

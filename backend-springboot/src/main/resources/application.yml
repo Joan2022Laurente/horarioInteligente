@@ -48,12 +48,25 @@ app:
     display-name: Utopik Agent
     avatar-color: lime
   jwt:
-    secret: ${JWT_SECRET:utp-horario-inteligente-jwt-secret-key-super-secure-32b}
+    # Sin valor por defecto: el secreto HMAC (tokens propios OAuth/MCP) es obligatorio por entorno.
+    secret: ${JWT_SECRET:}
+    jwks-url: ${UTP_JWKS_URL:https://auth.utp.edu.pe/realms/Xpedition/protocol/openid-connect/certs}
+    issuer: ${UTP_JWT_ISSUER:https://auth.utp.edu.pe/realms/Xpedition}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 horas
   rate-limit:
     daily-quota: 6
     unlimited-emails:
       - admin@utp.edu.pe
+  subq:
+    # Proveedor LLM primario del copiloto; OpenRouter queda como respaldo.
+    # La API key se gestiona cifrada desde el panel admin (/admin/subq-keys);
+    # SUBQ_API_KEY/SUBQ_API_KEYS del entorno son solo el respaldo si el pool está vacío.
+    api-url: ${SUBQ_API_URL:https://api.subq.ai/v1/chat/completions}
+    api-key: ${SUBQ_API_KEY:}
+    api-keys: ${SUBQ_API_KEYS:}
+    model: ${SUBQ_MODEL:subq-savant-1.4}
+    reasoning-effort: ${SUBQ_REASONING_EFFORT:low}
+    enabled: ${SUBQ_ENABLED:true}
   openrouter:
     api-url: https://openrouter.ai/api/v1/chat/completions
     api-key: ${OPENROUTER_API_KEY:}

@@ -96,16 +96,16 @@ const TOOL_MAP: Record<string, ToolBadge> = {
 
             @if (activitiesOpen) {
               <div class="msg-activities">
-                @for (act of completedActivities; track act.id) {
+                @for (act of groupedActivities; track act.label) {
                   <div class="msg-activity">
-                    @if (act.phase === 'done') {
+                    @if (!act.hasError) {
                       <lucide-icon name="check" class="h-2.5 w-2.5 shrink-0 text-[var(--accent-lime)]" aria-hidden="true"></lucide-icon>
                     } @else {
                       <lucide-icon name="x" class="h-2.5 w-2.5 shrink-0 text-rose-400" aria-hidden="true"></lucide-icon>
                     }
-                    <span class="msg-activity-label">{{ act.label }}</span>
-                    @if (act.durationMs) {
-                      <span class="msg-activity-ms">{{ act.durationMs }} ms</span>
+                    <span class="msg-activity-label">{{ act.label }}@if (act.count > 1) { <span class="msg-activity-ms">×{{ act.count }}</span> }</span>
+                    @if (act.totalDurationMs) {
+                      <span class="msg-activity-ms">{{ act.totalDurationMs }} ms</span>
                     }
                   </div>
                 }
@@ -196,6 +196,20 @@ export class ChatMessageBubbleComponent {
 
   get completedActivities(): AgentActivity[] {
     return (this.msg.activities || []).filter(a => a.phase === 'done' || a.phase === 'error');
+  }
+
+  /** Actividades agrupadas por etiqueta: una fila por tipo de consulta, con conteo y duración total. */
+  get groupedActivities() {
+    const groups = new Map<string, { label: string; count: number; hasError: boolean; totalDurationMs: number | null }>();
+    for (const act of this.completedActivities) {
+      const key = act.label || 'Consulta académica';
+      const group = groups.get(key) ?? { label: key, count: 0, hasError: false, totalDurationMs: null };
+      group.count++;
+      if (act.phase === 'error') group.hasError = true;
+      if (act.durationMs) group.totalDurationMs = (group.totalDurationMs ?? 0) + act.durationMs;
+      groups.set(key, group);
+    }
+    return [...groups.values()];
   }
 
   get isThinkingState(): boolean {

@@ -55,6 +55,10 @@ public class McpServerController {
     /** Versión del protocolo Model Context Protocol negociada en el handshake. */
     static final String PROTOCOL_VERSION = "2024-11-05";
 
+    /** Versiones de protocolo soportadas para negociación en `initialize` (CON-01). */
+    static final java.util.List<String> SUPPORTED_PROTOCOL_VERSIONS =
+            java.util.List.of("2025-06-18", "2025-03-26", "2024-11-05");
+
     /** Identificador público del servidor MCP. */
     static final String SERVER_NAME = "horario-inteligente-mcp";
 
@@ -65,6 +69,7 @@ public class McpServerController {
     private static final int PARSE_ERROR = -32700;
     private static final int INVALID_REQUEST = -32600;
     private static final int METHOD_NOT_FOUND = -32601;
+    private static final int INVALID_PARAMS = -32602;
     private static final int INTERNAL_ERROR = -32603;
     private static final int AUTH_REQUIRED = -32000;
     private static final int STUDENT_NOT_PERSISTED = -32002;
@@ -124,6 +129,24 @@ public class McpServerController {
         info.put("messageEndpoint", "/mcp/message");
         info.put("activeSessions", activeSessions.size());
         return ResponseEntity.ok(info);
+    }
+
+    /**
+     * GET sobre el endpoint streamable: no hay canal GET abierto aquí (el SSE legado vive en
+     * {@code /mcp/sse}); se responde 405 limpio con {@code Allow: POST} sin ensuciar la
+     * telemetría con un ERROR 500 (CON-03).
+     */
+    @GetMapping({"", "/"})
+    public ResponseEntity<Map<String, Object>> handleStreamableGetNotSupported() {
+        Map<String, Object> rpcResponse = new LinkedHashMap<>();
+        rpcResponse.put("jsonrpc", "2.0");
+        rpcResponse.put("id", NullNode.getInstance());
+        rpcResponse.put("error", jsonRpcError(INVALID_REQUEST,
+                "Method Not Allowed: este endpoint solo acepta POST (JSON-RPC) o el canal SSE legado en /mcp/sse."));
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .header(HttpHeaders.ALLOW, "POST")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(rpcResponse);
     }
 
     /**
@@ -195,6 +218,7 @@ public class McpServerController {
 
         boolean notification = false;
         String studentCode = null;
+        String generatedSessionId = null;
 
         try {
             // ── Validación de estructura JSON-RPC 2.0 ─────────────────────────────────────────
@@ -229,6 +253,11 @@ public class McpServerController {
                 rpcResponse.put("error", jsonRpcError(INVALID_REQUEST,
                         "Invalid Request: el campo 'jsonrpc' debe ser exactamente '2.0'."));
                 return ResponseEntity.ok(rpcResponse);
+            }
+
+            // CON-02: en Streamable HTTP la sesión viaja en la cabecera Mcp-Session-Id.
+            if ((sessionId == null || sessionId.isBlank()) && httpRequest != null) {
+                sessionId = httpRequest.getHeader("Mcp-Session-Id");
             }
 
             // ── Resolución de identidad: solo Bearer; la sesión no basta ──────────────
@@ -279,7 +308,21 @@ public class McpServerController {
                 }
             } else {
                 switch (method) {
-                    case "initialize" -> rpcResponse.put("result", initializeResult());
+                    case "initialize" -> {
+                        // CON-01: negociar la versión pedida si es soportada; si no, la nuestra.
+                        String requestedVersion = request.at("/params/protocolVersion").asText("");
+                        String negotiatedVersion = SUPPORTED_PROTOCOL_VERSIONS.contains(requestedVersion)
+                                ? requestedVersion : PROTOCOL_VERSION;
+                        rpcResponse.put("result", initializeResult(negotiatedVersion));
+                        // CON-02: emitir Mcp-Session-Id para Streamable HTTP cuando el cliente
+                        // inicializa sin sesión previa (las sesiones SSE legadas ya traen una).
+                        if (sessionId == null || sessionId.isBlank()) {
+                            generatedSessionId = UUID.randomUUID().toString();
+                            evictOldestSessionsIfNeeded();
+                            activeSessions.put(generatedSessionId,
+                                    new McpSession(generatedSessionId, studentCode, null, System.currentTimeMillis()));
+                        }
+                    }
 
                     case "ping" -> rpcResponse.put("result", Map.of());
 
@@ -287,18 +330,42 @@ public class McpServerController {
 
                     case "tools/call" -> {
                         String toolName = request.at("/params/name").asText("");
-                        JsonNode arguments = request.at("/params/arguments");
-                        if (arguments == null || arguments.isNull() || !arguments.isObject()) {
+                        // ARG-01: arguments debe ser un objeto JSON. Un string con JSON objeto
+                        // se parsea; cualquier otra forma no-objeto es -32602 Invalid params,
+                        // nunca un {} silencioso que ejecute la tool con defaults inventados.
+                        JsonNode rawArguments = request.at("/params/arguments");
+                        JsonNode arguments = null;
+                        String argumentsError = null;
+                        if (rawArguments == null || rawArguments.isMissingNode() || rawArguments.isNull()) {
                             arguments = objectMapper.createObjectNode();
+                        } else if (rawArguments.isTextual()) {
+                            try {
+                                arguments = objectMapper.readTree(rawArguments.asText(""));
+                                if (arguments == null || !arguments.isObject()) {
+                                    argumentsError = "'arguments' como string no contiene un objeto JSON.";
+                                }
+                            } catch (Exception parseEx) {
+                                argumentsError = "'arguments' como string no es JSON válido.";
+                            }
+                        } else if (rawArguments.isObject()) {
+                            arguments = rawArguments;
+                        } else {
+                            argumentsError = "'arguments' debe ser un objeto JSON.";
                         }
-                        log.info("[MCP-JSONRPC] Invocación de tool: {} con argumentos: {} para estudiante [{}]",
-                                toolName, arguments, studentCode);
 
-                        ToolOutcome outcome = executeTool(toolName, arguments, studentCode);
-                        rpcResponse.put("result", Map.of(
-                                "content", List.of(Map.of("type", "text", "text", outcome.json())),
-                                "isError", outcome.isError()
-                        ));
+                        if (argumentsError != null) {
+                            rpcResponse.put("error", jsonRpcError(INVALID_PARAMS,
+                                    "Invalid params: " + argumentsError));
+                        } else {
+                            log.info("[MCP-JSONRPC] Invocación de tool: {} con argumentos: {} para estudiante [{}]",
+                                    toolName, arguments, studentCode);
+
+                            ToolOutcome outcome = executeTool(toolName, arguments, studentCode);
+                            rpcResponse.put("result", Map.of(
+                                    "content", List.of(Map.of("type", "text", "text", outcome.json())),
+                                    "isError", outcome.isError()
+                            ));
+                        }
                     }
 
                     default -> {
@@ -320,6 +387,11 @@ public class McpServerController {
         }
 
         // Retornar 200 OK con el cuerpo JSON-RPC (especificación MCP 2024-11-05)
+        if (generatedSessionId != null) {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Mcp-Session-Id", generatedSessionId);
+            return ResponseEntity.ok().headers(headers).body(rpcResponse);
+        }
         return ResponseEntity.ok(rpcResponse);
     }
 
@@ -364,7 +436,7 @@ public class McpServerController {
     /**
      * Resultado del handshake {@code initialize} conforme a la especificación MCP.
      */
-    private Map<String, Object> initializeResult() {
+    private Map<String, Object> initializeResult(String negotiatedVersion) {
         Map<String, Object> serverInfo = new LinkedHashMap<>();
         serverInfo.put("name", SERVER_NAME);
         serverInfo.put("version", SERVER_VERSION);
@@ -376,7 +448,7 @@ public class McpServerController {
         capabilities.put("tools", toolsCapability);
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("protocolVersion", PROTOCOL_VERSION);
+        result.put("protocolVersion", negotiatedVersion);
         result.put("capabilities", capabilities);
         result.put("serverInfo", serverInfo);
         return result;

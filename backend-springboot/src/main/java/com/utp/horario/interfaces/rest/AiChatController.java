@@ -91,11 +91,11 @@ public class AiChatController {
             String model,
             java.util.List<java.util.Map<String, String>> history,
             String bearerToken) {
-        var emitter = new org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter(120000L);
+        var emitter = new org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter(300000L);
 
         // Modelo efectivo que atenderá la petición: se expone al cliente para que quede
         // registrado en la consola del navegador con que modelo se respondió.
-        final String effectiveModel = agentOrchestrator.resolveModel(model);
+        final String effectiveModel = agentOrchestrator.resolveDisplayModel(model);
         try {
             String modelPayload = objectMapper.writeValueAsString(java.util.Map.of("model", effectiveModel));
             emitter.send("event: model\ndata: " + modelPayload + "\n\n");

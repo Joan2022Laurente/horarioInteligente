@@ -3,6 +3,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PROFILE_PROVIDERS } from '../../profile.providers';
 import { ProfileFacade } from '../../application/facades/profile.facade';
 import { AdminOpenRouterKeysCardComponent } from '../components/admin-openrouter-keys-card.component';
+import { AdminSubQKeysCardComponent } from '../components/admin-subq-keys-card.component';
 import { AVATAR_COLOR_PRESETS, DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
 import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { AvatarUploadComponent } from '../components/avatar-upload.component';
@@ -23,6 +24,7 @@ import { PROFILE_STYLES } from '../profile.styles';
     SessionCardComponent,
     McpLinkCardComponent,
     AdminOpenRouterKeysCardComponent,
+    AdminSubQKeysCardComponent,
   ],
   providers: PROFILE_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -266,7 +268,8 @@ import { PROFILE_STYLES } from '../profile.styles';
  </div>
 
  @if (profile.role === 'ADMIN') {
- <app-admin-openrouter-keys-card />
+ <app-admin-subq-keys-card />
+  <app-admin-openrouter-keys-card />
  }
  }
  }

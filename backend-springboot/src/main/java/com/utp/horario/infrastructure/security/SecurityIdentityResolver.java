@@ -15,9 +15,13 @@ import java.util.Base64;
  * <p>Regla estricta: solo se acepta el esquema {@code Bearer} con un JWT de tres
  * segmentos no vacios y un claim {@code exp} numerico. No se aceptan codigos de
  * alumno en texto plano, tokens sueltos, cabeceras {@code x-user-id} ni parametros
- * {@code studentId} como fuente de identidad. La verificacion criptografica de la
- * firma se delega a la pasarela institucional; aqui se garantiza la forma y el
- * aislamiento BOLA/IDOR.</p>
+ * {@code studentId} como fuente de identidad.</p>
+ *
+ * <p>La firma se verifica criptográficamente en este servicio (SEC-01): los tokens
+ * institucionales RS256 se validan contra el JWKS del realm Xpedition
+ * ({@link UtpJwksKeyProvider}, `iss` del realm incluida), y los tokens propios HS256
+ * (flujo OAuth del MCP) exigen secreto configurado. Todo algoritmo no verificable
+ * (`none`, desconocidos, JWKS inalcanzable sin caché) se rechaza.</p>
  */
 @Slf4j
 @Component
@@ -30,6 +34,12 @@ public class SecurityIdentityResolver {
 
     @org.springframework.beans.factory.annotation.Value("${app.jwt.secret:}")
     private String jwtSecret;
+
+    @org.springframework.beans.factory.annotation.Value("${app.jwt.issuer:https://auth.utp.edu.pe/realms/Xpedition}")
+    private String jwtIssuer;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UtpJwksKeyProvider jwksKeyProvider;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.utp.horario.domain.model.repositories.IStudentRepository studentRepository;
@@ -90,24 +100,94 @@ public class SecurityIdentityResolver {
                 return false;
             }
 
-            // 3. Verificación de firma simétrica HMAC si hay secreto configurado
-            if (jwtSecret != null && !jwtSecret.isBlank() && header.path("alg").asText("").startsWith("HS")) {
+            // 3. Verificación criptográfica de la firma según el algoritmo declarado.
+            //    RS256 (token institucional): contra la clave pública del JWKS del realm.
+            //    HS* (token propio del flujo OAuth del MCP): contra el secreto configurado.
+            //    Cualquier otro algoritmo, o la imposibilidad de verificar, rechaza.
+            String alg = header.path("alg").asText("");
+            if ("RS256".equalsIgnoreCase(alg)) {
+                return verifyRs256Signature(token, header, payload);
+            }
+            if (alg.toUpperCase(java.util.Locale.ROOT).startsWith("HS")) {
+                if (jwtSecret == null || jwtSecret.isBlank()) {
+                    log.warn("[SecurityIdentityResolver] JWT HS256 rechazado: no hay secreto HMAC configurado (app.jwt.secret)");
+                    return false;
+                }
                 try {
                     io.jsonwebtoken.Jwts.parser()
                             .verifyWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8)))
+                            .clockSkewSeconds(60)
                             .build()
                             .parseSignedClaims(token);
                 } catch (Exception sigEx) {
                     log.warn("[SecurityIdentityResolver] Firma HMAC JWT inválida: {}", sigEx.getMessage());
                     return false;
                 }
+                return true;
             }
-
-            return true;
+            log.warn("[SecurityIdentityResolver] JWT rechazado: algoritmo no permitido '{}'", alg);
+            return false;
         } catch (Exception e) {
             log.debug("[SecurityIdentityResolver] JWT rechazado por estructura invalida: {}", e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Verifica la firma RS256 contra el JWKS institucional y el emisor del realm.
+     * El {@code aud} no se impone (paridad con el verificador de la pasarela: la firma
+     * válida + emisor + expiración identifican tokens emitidos por el SSO Xpedition).
+     */
+    private boolean verifyRs256Signature(String token, JsonNode header, JsonNode payload) {
+        String kid = header.path("kid").asText("");
+        if (kid.isBlank()) {
+            log.warn("[SecurityIdentityResolver] JWT RS256 rechazado: sin kid");
+            return false;
+        }
+        if (jwksKeyProvider == null) {
+            log.warn("[SecurityIdentityResolver] JWT RS256 rechazado: proveedor JWKS no disponible");
+            return false;
+        }
+        java.security.PublicKey publicKey;
+        try {
+            publicKey = jwksKeyProvider.resolveForKid(kid);
+        } catch (RuntimeException ex) {
+            log.warn("[SecurityIdentityResolver] JWT RS256 rechazado: JWKS no verificable ({}): {}", kid, ex.getMessage());
+            return false;
+        }
+        if (publicKey == null) {
+            log.warn("[SecurityIdentityResolver] JWT RS256 rechazado: kid '{}' no publicado en el JWKS", kid);
+            return false;
+        }
+        try {
+            io.jsonwebtoken.Claims claims = io.jsonwebtoken.Jwts.parser()
+                    .verifyWith(publicKey)
+                    .clockSkewSeconds(60)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            String issuer = claims != null ? claims.getIssuer() : payload.path("iss").asText("");
+            if (!isExpectedIssuer(issuer)) {
+                log.warn("[SecurityIdentityResolver] JWT RS256 rechazado: emisor no reconocido '{}'", issuer);
+                return false;
+            }
+            return true;
+        } catch (Exception sigEx) {
+            log.warn("[SecurityIdentityResolver] Firma RS256 JWT inválida (kid={}): {}", kid, sigEx.getMessage());
+            return false;
+        }
+    }
+
+    private boolean isExpectedIssuer(String issuer) {
+        if (issuer == null || issuer.isBlank()) {
+            return false;
+        }
+        String clean = issuer.trim();
+        if (jwtIssuer != null && !jwtIssuer.isBlank() && jwtIssuer.equalsIgnoreCase(clean)) {
+            return true;
+        }
+        return "https://auth.utp.edu.pe/realms/Xpedition".equalsIgnoreCase(clean)
+                || "https://sso.utp.edu.pe/auth/realms/Xpedition".equalsIgnoreCase(clean);
     }
 
     /**

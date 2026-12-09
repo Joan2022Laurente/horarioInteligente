@@ -1,0 +1,369 @@
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { LucideAngularModule } from 'lucide-angular';
+import { SubQKeySummary } from '../../domain/entities/student-profile.entity';
+import { AdminSubQKeysService } from '../../infrastructure/http/admin-subq-keys.service';
+import { PROFILE_STYLES } from '../profile.styles';
+
+/**
+ * Bóveda de API keys de SubQ (proveedor LLM primario del copiloto), espejo de la de
+ * OpenRouter: las claves se guardan cifradas (AES-256-GCM) y nunca vuelven en texto plano.
+ */
+@Component({
+  selector: 'app-admin-subq-keys-card',
+  standalone: true,
+  imports: [CommonModule, FormsModule, LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [PROFILE_STYLES],
+  template: `
+  <section class="profile-card stagger-3 p-5 sm:p-7 space-y-5" aria-labelledby="admin-subq-title">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+  <div class="space-y-1">
+  <div class="flex flex-wrap items-center gap-2">
+  <span
+  class="inline-flex items-center gap-1.5 rounded-[var(--r-badge)] border-none bg-[var(--accent-lime)]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-lime)]"
+  >
+  <lucide-icon name="lock" class="h-3 w-3"></lucide-icon>
+  <span>Solo Admin · AES-256-GCM</span>
+  </span>
+  </div>
+  <h2 id="admin-subq-title" class="text-base sm:text-lg font-bold tracking-[-0.03em] text-[var(--foreground)] pt-1">
+  Bóveda de API Keys SubQ
+  </h2>
+  <p class="text-xs text-[var(--text-muted)] leading-relaxed max-w-2xl">
+  Registra las credenciales de SubQ (Savant) cifradas en la base de datos. Son el proveedor
+  primario del copiloto; OpenRouter actúa como respaldo automático si SubQ no responde.
+  </p>
+  </div>
+
+  <button
+  type="button"
+  (click)="loadKeys()"
+  [disabled]="loading()"
+  class="btn-outline-action px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+  >
+  <lucide-icon name="refresh-cw" class="h-3.5 w-3.5" [class.animate-spin]="loading()"></lucide-icon>
+  <span>Actualizar</span>
+  </button>
+  </div>
+
+  <form
+  (ngSubmit)="onAddKey($event)"
+  class="space-y-3.5 border-t border-[var(--border-subtle)] pt-5"
+  >
+  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+  <div class="sm:col-span-4 space-y-1">
+  <label for="sq-key-label" class="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+  Etiqueta
+  </label>
+  <input
+  id="sq-key-label"
+  name="label"
+  type="text"
+  maxlength="80"
+  [ngModel]="label()"
+  (ngModelChange)="label.set($event)"
+  placeholder="Ej. Cuenta SubQ Principal"
+  class="w-full px-3 py-2 text-xs text-[var(--foreground)] bg-[var(--surface-card)] focus:outline-none focus:bg-[#18181d] transition-colors"
+  style="border-radius: var(--r-control-md)"
+  />
+  </div>
+
+  <div class="sm:col-span-6 space-y-1">
+  <label for="sq-key-secret" class="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+  API Key SubQ
+  </label>
+  <div class="relative">
+  <input
+  id="sq-key-secret"
+  name="apiKey"
+  [type]="showSecret() ? 'text' : 'password'"
+  [ngModel]="apiKey()"
+  (ngModelChange)="apiKey.set($event)"
+  placeholder="sk-..."
+  autocomplete="off"
+  spellcheck="false"
+  class="w-full pl-3 pr-9 py-2 text-xs font-sans tabular-nums text-[var(--foreground)] bg-[var(--surface-card)] focus:outline-none focus:bg-[#18181d] transition-colors"
+  style="border-radius: var(--r-control-md)"
+  />
+  <button
+  type="button"
+  (click)="showSecret.set(!showSecret())"
+  [attr.aria-label]="showSecret() ? 'Ocultar API key' : 'Mostrar API key'"
+  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--foreground)] cursor-pointer"
+  >
+  <lucide-icon [name]="showSecret() ? 'eye-off' : 'eye'" class="h-3.5 w-3.5"></lucide-icon>
+  </button>
+  </div>
+  </div>
+
+  <div class="sm:col-span-2 flex items-end">
+  <button
+  type="submit"
+  [disabled]="saving() || !apiKey().trim()"
+  class="btn-primary-action w-full px-4 py-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+  >
+  <lucide-icon name="plus" class="h-3.5 w-3.5"></lucide-icon>
+  <span>{{ saving() ? 'Cifrando...' : 'Guardar' }}</span>
+  </button>
+  </div>
+  </div>
+  </form>
+
+  @if (errorMsg()) {
+  <div
+  class="px-3.5 py-2.5 text-xs text-[var(--accent-rose)] bg-[var(--accent-rose)]/10 flex items-center justify-between gap-2"
+  style="border-radius: var(--r-control-md)"
+  role="alert"
+  >
+  <span>{{ errorMsg() }}</span>
+  <button type="button" (click)="errorMsg.set(null)" class="text-[11px] font-semibold cursor-pointer">
+  Cerrar
+  </button>
+  </div>
+  }
+
+  @if (successMsg()) {
+  <div
+  class="px-3.5 py-2.5 text-xs text-[var(--accent-lime)] bg-[var(--accent-lime)]/10 "
+  style="border-radius: var(--r-control-md)"
+  >
+  {{ successMsg() }}
+  </div>
+  }
+
+  @if (loading() && keys().length === 0) {
+  <div class="space-y-3" aria-busy="true">
+  @for (item of [1, 2]; track item) {
+  <div class="h-24 bg-[var(--surface-input)] animate-pulse" style="border-radius: var(--r-panel)"></div>
+  }
+  </div>
+  } @else if (keys().length === 0) {
+  <div
+  class="p-6 text-center bg-[var(--surface-input)] space-y-1.5"
+  style="border-radius: var(--r-panel)"
+  >
+  <lucide-icon name="key-round" class="h-6 w-6 mx-auto text-[var(--text-muted)]"></lucide-icon>
+  <p class="text-xs font-semibold text-[var(--foreground)]">No hay API keys de SubQ registradas en la base de datos</p>
+  <p class="text-[11px] text-[var(--text-muted)]">
+  Agrega tu primera llave SubQ arriba. Sin llaves registradas se usa SUBQ_API_KEY del entorno como respaldo.
+  </p>
+  </div>
+  } @else {
+  <div class="space-y-3">
+  @for (k of keys(); track k.id) {
+  <article
+  class="p-4 bg-[var(--surface-input)] transition-colors space-y-3"
+  style="border-radius: var(--r-panel)"
+  >
+  <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+  <div class="min-w-0 space-y-1">
+  <div class="flex flex-wrap items-center gap-2">
+  <span class="text-sm font-bold text-[var(--foreground)] truncate">{{ k.label }}</span>
+  <span
+  class="inline-flex items-center rounded-[var(--r-badge)] border-none px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
+  [ngClass]="statusBadgeClass(k.status)"
+  >
+  {{ statusLabel(k.status) }}
+  </span>
+  @if (k.lastErrorCode) {
+  <span
+  class="inline-flex items-center rounded-[var(--r-badge)] border-none bg-[var(--accent-orange)]/10 px-3 py-1 font-sans tabular-nums text-[11px] font-semibold text-[var(--accent-orange)]"
+  >
+  HTTP {{ k.lastErrorCode }}
+  </span>
+  }
+  </div>
+  <p class="text-xs font-sans tabular-nums text-[var(--text-muted)] break-all">{{ k.maskedKey }}</p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 shrink-0">
+  <button
+  type="button"
+  (click)="onToggle(k)"
+  [disabled]="busyId() === k.id"
+  class="btn-outline-action px-3 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+  >
+  <lucide-icon name="power" class="h-3.5 w-3.5"></lucide-icon>
+  <span>{{ k.status === 'DISABLED' ? 'Activar' : 'Desactivar' }}</span>
+  </button>
+
+  @if (confirmDeleteId() === k.id) {
+  <button
+  type="button"
+  (click)="onDelete(k.id)"
+  [disabled]="busyId() === k.id"
+  class="rounded-[var(--r-button)] border-none bg-[var(--accent-rose)]/15 px-4 py-2 text-[11px] font-bold text-[var(--accent-rose)] shadow-none transition hover:bg-[var(--accent-rose)]/25 active:scale-[0.97] cursor-pointer"
+  >
+  Confirmar borrado
+  </button>
+  <button
+  type="button"
+  (click)="confirmDeleteId.set(null)"
+  class="btn-outline-action px-2.5 py-1.5 text-[11px] font-bold cursor-pointer"
+  >
+  Cancelar
+  </button>
+  } @else {
+  <button
+  type="button"
+  (click)="confirmDeleteId.set(k.id)"
+  [disabled]="busyId() === k.id"
+  aria-label="Eliminar API key"
+  class="btn-outline-action px-4 py-2 text-[11px] font-semibold text-[var(--accent-rose)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+  >
+  <lucide-icon name="trash-2" class="h-3.5 w-3.5"></lucide-icon>
+  <span>Eliminar</span>
+  </button>
+  }
+  </div>
+  </div>
+
+  <dl class="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-3">
+  <div>
+  <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+  Total usos
+  </dt>
+  <dd class="text-sm font-bold text-[var(--accent-lime)] font-sans tabular-nums mt-0.5">
+  {{ k.totalUses }}
+  </dd>
+  </div>
+  <div>
+  <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+  Último uso
+  </dt>
+  <dd class="text-sm font-bold text-[var(--accent-lime)] font-sans tabular-nums mt-0.5">
+  {{ k.lastUsedAt || '—' }}
+  </dd>
+  </div>
+  <div>
+  <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+  Registrada por
+  </dt>
+  <dd class="text-sm font-bold text-[var(--accent-lime)] font-sans tabular-nums mt-0.5">
+  {{ k.createdBy || '—' }}
+  </dd>
+  </div>
+  </dl>
+  </article>
+  }
+  </div>
+  }
+  </section>
+  `,
+})
+export class AdminSubQKeysCardComponent implements OnInit {
+  private readonly service = inject(AdminSubQKeysService);
+
+  readonly keys = signal<SubQKeySummary[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly busyId = signal<string | null>(null);
+  readonly confirmDeleteId = signal<string | null>(null);
+  readonly errorMsg = signal<string | null>(null);
+  readonly successMsg = signal<string | null>(null);
+  readonly showSecret = signal(false);
+
+  readonly label = signal('');
+  readonly apiKey = signal('');
+
+  ngOnInit(): void {
+    this.loadKeys();
+  }
+
+  loadKeys(): void {
+    this.loading.set(true);
+    this.errorMsg.set(null);
+    this.service.listKeys().subscribe({
+      next: (list) => {
+        this.keys.set(list);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.errorMsg.set(this.extractError(err, 'No se pudo cargar el pool de API keys de SubQ.'));
+      },
+    });
+  }
+
+  onAddKey(event: Event): void {
+    event.preventDefault();
+    const rawKey = this.apiKey().trim();
+    if (!rawKey) return;
+
+    this.saving.set(true);
+    this.errorMsg.set(null);
+    this.successMsg.set(null);
+
+    this.service.createKey({ label: this.label().trim() || 'SubQ Key', apiKey: rawKey }).subscribe({
+      next: (created) => {
+        this.keys.update((prev) => [...prev, created]);
+        this.label.set('');
+        this.apiKey.set('');
+        this.showSecret.set(false);
+        this.saving.set(false);
+        this.successMsg.set(`Llave ${created.maskedKey} cifrada y guardada en la base de datos.`);
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.errorMsg.set(this.extractError(err, 'No se pudo guardar la API key.'));
+      },
+    });
+  }
+
+  onToggle(item: SubQKeySummary): void {
+    this.busyId.set(item.id);
+    this.errorMsg.set(null);
+    this.service.toggleKey(item.id).subscribe({
+      next: (updated) => {
+        this.keys.update((prev) => prev.map((k) => (k.id === updated.id ? updated : k)));
+        this.busyId.set(null);
+      },
+      error: (err: unknown) => {
+        this.busyId.set(null);
+        this.errorMsg.set(this.extractError(err, 'No se pudo cambiar el estado de la API key.'));
+      },
+    });
+  }
+
+  onDelete(id: string): void {
+    this.busyId.set(id);
+    this.errorMsg.set(null);
+    this.service.deleteKey(id).subscribe({
+      next: () => {
+        this.keys.update((prev) => prev.filter((k) => k.id !== id));
+        this.busyId.set(null);
+        this.confirmDeleteId.set(null);
+      },
+      error: (err: unknown) => {
+        this.busyId.set(null);
+        this.errorMsg.set(this.extractError(err, 'No se pudo eliminar la API key.'));
+      },
+    });
+  }
+
+  statusLabel(status: string): string {
+    if (status === 'ACTIVE') return 'Activa';
+    if (status === 'DISABLED') return 'Deshabilitada';
+    return status;
+  }
+
+  statusBadgeClass(status: string): string {
+    if (status === 'ACTIVE') {
+      return 'text-[var(--accent-lime)] bg-[var(--accent-lime)]/10';
+    }
+    return 'text-[var(--text-muted)] bg-[var(--surface-subtle)]';
+  }
+
+  private extractError(err: unknown, fallback: string): string {
+    if (err instanceof HttpErrorResponse) {
+      const apiMsg = err.error?.message;
+      if (typeof apiMsg === 'string' && apiMsg.trim()) return apiMsg;
+    } else if (err instanceof Error && err.message) {
+      return err.message;
+    }
+    return fallback;
+  }
+}

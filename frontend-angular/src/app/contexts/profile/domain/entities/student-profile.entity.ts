@@ -41,6 +41,24 @@ export interface CreateOpenRouterKeyPayload {
   readonly apiKey: string;
 }
 
+export interface SubQKeySummary {
+  readonly id: string;
+  readonly label: string;
+  readonly maskedKey: string;
+  readonly status: 'ACTIVE' | 'DISABLED' | string;
+  readonly priorityOrder: number;
+  readonly totalUses: number;
+  readonly lastUsedAt: string | null;
+  readonly lastErrorCode: number | null;
+  readonly createdBy: string | null;
+  readonly createdAt: string;
+}
+
+export interface CreateSubQKeyPayload {
+  readonly label: string;
+  readonly apiKey: string;
+}
+
 export interface ProfileDraft {
   readonly phone?: string | null;
   readonly socialLink?: string | null;

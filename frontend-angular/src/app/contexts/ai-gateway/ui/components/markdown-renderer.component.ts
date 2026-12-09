@@ -17,20 +17,21 @@ import { getStickerById } from '@data/constants/stickers.config';
     }
 
     .ai-markdown-content {
-      font-size: 12.75px;
-      line-height: 1.7;
+      font-size: 13px;
+      line-height: 1.65;
       color: var(--chat-fg, var(--foreground));
       overflow-wrap: anywhere;
+      max-width: 72ch;
     }
 
     @media (min-width: 640px) {
       .ai-markdown-content {
-        font-size: 13.25px;
+        font-size: 13.5px;
       }
     }
 
     .ai-markdown-content p {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
     }
 
     .ai-markdown-content p:last-child {
@@ -314,19 +315,19 @@ export class MarkdownRendererComponent implements OnChanges {
         continue;
       }
       if (trimmed.startsWith('#### ')) {
-        out.push(`<h4 class="text-[11.5px] font-bold text-white mt-3 mb-1">${this.parseInline(trimmed.replace('#### ', ''))}</h4>`);
+        out.push(`<h4 class="text-[12.5px] font-bold text-white mt-3.5 mb-1.5">${this.parseInline(trimmed.replace('#### ', ''))}</h4>`);
         continue;
       }
       if (trimmed.startsWith('### ')) {
-        out.push(`<h3 class="text-[13px] font-bold text-white mt-3 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('### ', ''))}</h3>`);
+        out.push(`<h3 class="text-[13.5px] font-bold text-white mt-4 mb-2 tracking-[0.01em]">${this.parseInline(trimmed.replace('### ', ''))}</h3>`);
         continue;
       }
       if (trimmed.startsWith('## ')) {
-        out.push(`<h2 class="text-[14px] font-bold text-white mt-3.5 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('## ', ''))}</h2>`);
+        out.push(`<h2 class="text-[14.5px] font-bold text-white mt-5 mb-2 tracking-tight">${this.parseInline(trimmed.replace('## ', ''))}</h2>`);
         continue;
       }
       if (trimmed.startsWith('# ')) {
-        out.push(`<h1 class="text-[15px] font-bold text-white mt-3.5 mb-1.5 tracking-tight">${this.parseInline(trimmed.replace('# ', ''))}</h1>`);
+        out.push(`<h1 class="text-[16px] font-bold text-white mt-5 mb-2 tracking-tight">${this.parseInline(trimmed.replace('# ', ''))}</h1>`);
         continue;
       }
 
@@ -336,7 +337,7 @@ export class MarkdownRendererComponent implements OnChanges {
         const isIndented = rawLine.startsWith('  ') || rawLine.startsWith('\t');
         const paddingClass = isIndented ? 'pl-6' : 'pl-1.5';
         out.push(`
-          <div class="flex items-start gap-2.5 text-neutral-300 my-1 leading-relaxed ${paddingClass}">
+          <div class="flex items-start gap-2.5 text-neutral-300 my-1.5 leading-relaxed ${paddingClass}">
             <span class="text-[var(--accent-lime)] font-bold mt-[3px] leading-none select-none shrink-0">•</span>
             <div class="flex-1 min-w-0">${this.parseInline(bulletText)}</div>
           </div>

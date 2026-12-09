@@ -42,6 +42,9 @@ public class OpenRouterGatewayAdapter implements ILlmGateway {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.utp.horario.application.service.OpenRouterKeyPoolService keyPoolService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SubQChatClient subQChatClient;
+
     @Value("${app.openrouter.api-url:https://openrouter.ai/api/v1/chat/completions}")
     private String apiUrl;
 
@@ -172,6 +175,36 @@ public class OpenRouterGatewayAdapter implements ILlmGateway {
 
         // SelecciÃ³n inteligente de modelo, jerarquÃ­a y temperatura basada en intenciÃ³n (estilo bajoNivel)
         OpenRouterModelSelector.SelectionResult selection = modelSelector.selectOptimalModel(prompt, requestedModel);
+
+        // Proveedor primario: SubQ Savant. Si no responde utilizable, se continúa con OpenRouter.
+        if (subQChatClient != null && subQChatClient.isAvailable()) {
+            try {
+                List<Map<String, Object>> subqMessages = List.of(
+                        Map.<String, Object>of("role", "system", "content", systemContext),
+                        Map.<String, Object>of("role", "user", "content", prompt));
+                JsonNode root = subQChatClient.complete(subQChatClient.buildPayload(subqMessages, null, false));
+                String subqContent = root.at("/choices/0/message/content").asText("");
+                if (subqContent != null && !subqContent.isBlank()) {
+                    String cleaned = cleanThinkingTraces(subqContent.trim());
+                    if (!cleaned.isBlank()) {
+                        return AiChatMessage.builder()
+                                .id(UUID.randomUUID().toString())
+                                .role("assistant")
+                                .content(cleaned)
+                                .timestamp(LocalDateTime.now())
+                                .suggestions(List.of("¿Qué clase me toca hoy?", "Ver evaluaciones del ciclo", "¿Cómo calculo mi promedio?"))
+                                .metadata(Map.of(
+                                        "modelUsed", root.path("model").asText(subQChatClient.modelId()),
+                                        "intentDetected", selection.detectedIntent().name(),
+                                        "provider", "SubQ AI"))
+                                .build();
+                    }
+                }
+                log.warn("[OpenRouterGatewayAdapter] SubQ respondió sin contenido útil; respaldo OpenRouter.");
+            } catch (Exception subEx) {
+                log.warn("[OpenRouterGatewayAdapter] SubQ no disponible ({}); respaldo OpenRouter.", subEx.getMessage());
+            }
+        }
 
         List<String> keys = getOrderedKeyPool();
         if (keys.isEmpty()) {
@@ -339,6 +372,7 @@ public class OpenRouterGatewayAdapter implements ILlmGateway {
     private String buildSystemPrompt(ScheduleInterval schedule, Map<String, Syllabus> syllabi, int week) {
         StringBuilder sb = new StringBuilder();
         sb.append("Eres el Copiloto AcadÃ©mico de la UTP (Universidad TecnolÃ³gica del PerÃº), un asistente universitario inteligente de Ã©lite.\n");
+        sb.append("Preséntate siempre como el Copiloto Académico de Horario Inteligente UTP. Solo menciona al proveedor o modelo subyacente (SubQ Savant) si el estudiante pregunta explícitamente qué modelo eres.\n");
         sb.append("Tienes acceso COMPLETO y en tiempo real al horario oficial, cursos, docentes, aulas y sÃ­labos del estudiante.\n");
         sb.append("DIRECTIVA CRÃTICA: Prohibido incluir procesos de pensamiento (thinking process, reasoning tokens), borradores o anÃ¡lisis en inglÃ©s. Responde ÃšNICAMENTE en espaÃ±ol de forma directa, cÃ¡lida y final al estudiante.\n");
         sb.append("Tu tono es empÃ¡tico, profesional, motivador, claro y conciso. Emplea formato Markdown con viÃ±etas, tablas o negritas cuando sea Ãºtil.\n\n");

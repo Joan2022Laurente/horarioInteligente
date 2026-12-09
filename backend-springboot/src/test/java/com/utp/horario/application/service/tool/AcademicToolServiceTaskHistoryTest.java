@@ -73,7 +73,7 @@ class AcademicToolServiceTaskHistoryTest {
                 .courses(List.of(course))
                 .classes(List.of(session))
                 .build();
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.of(interval));
         when(syllabusRepository.findByCourseCode(COURSE_CODE)).thenReturn(Optional.of(syllabus()));
     }

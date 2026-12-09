@@ -46,6 +46,12 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private OpenRouterKeyPoolService keyPoolService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.utp.horario.application.service.SubQKeyPoolService subQKeyPoolService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.utp.horario.infrastructure.external.SubQChatClient subQChatClient;
+
     @Value("${app.openrouter.api-url:https://openrouter.ai/api/v1/chat/completions}")
     private String openRouterApiUrl;
 
@@ -103,6 +109,29 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     }
 
     // ─── Key pool ──────────────────────────────────────────────────────────────
+
+    /** Llave ejecutable de cualquier proveedor, con callbacks de métricas de su pool. */
+    private record RouteKey(String plainKey, Runnable onSuccess, java.util.function.IntConsumer onFailure) {}
+
+    private List<RouteKey> resolveOpenRouterRouteKeys() {
+        return resolveExecutableKeys().stream()
+                .map(rk -> new RouteKey(rk.plainKey(),
+                        () -> { if (keyPoolService != null) keyPoolService.recordSuccess(rk); },
+                        code -> { if (keyPoolService != null) keyPoolService.recordRotation(rk, code); }))
+                .toList();
+    }
+
+    /** Keys de SubQ (primario) si el proveedor está habilitado y tiene credenciales. */
+    private List<RouteKey> resolveSubQRouteKeys() {
+        if (subQChatClient == null || !subQChatClient.isAvailable()) {
+            return List.of();
+        }
+        return subQChatClient.availableKeys().stream()
+                .map(rk -> new RouteKey(rk.plainKey(),
+                        () -> { if (subQKeyPoolService != null) subQKeyPoolService.recordSuccess(rk); },
+                        code -> { if (subQKeyPoolService != null) subQKeyPoolService.recordFailure(rk, code); }))
+                .toList();
+    }
 
     private List<OpenRouterKeyPoolService.ResolvedKey> resolveExecutableKeys() {
         if (keyPoolService != null) {
@@ -201,13 +230,29 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
         List<Map<String, Object>> messages = buildMessages(message, history, currentWeek, schedule);
         List<String> toolsExecuted = new ArrayList<>();
         List<Map<String, Object>> toolDetails = new ArrayList<>();
+        String lastRouteModel = effectiveModel;
 
         try {
             for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
                 if (iteration > 0) log.info("[AgentOrchestrator] 🔄 Enviando resultado de herramienta a OpenRouter para síntesis final...");
 
-                Map<String, Object> payload = buildPayload(effectiveModel, messages, false, studentCode);
-                JsonNode responseNode = callOpenRouterWithFailover(payload);
+                JsonNode responseNode;
+                List<RouteKey> subQKeys = resolveSubQRouteKeys();
+                if (!subQKeys.isEmpty()) {
+                    try {
+                        Map<String, Object> subQPayload = buildPayload(effectiveModel, messages, false, studentCode, true);
+                        responseNode = callWithFailover(subQPayload, subQChatClient.apiUrl(), subQKeys, "SubQ");
+                        lastRouteModel = subQChatClient.modelId();
+                    } catch (Exception subEx) {
+                        log.warn("[AgentOrchestrator] SubQ no respondió ({}); respaldo OpenRouter.", subEx.getMessage());
+                        responseNode = callOpenRouterWithFailover(
+                                buildPayload(effectiveModel, messages, false, studentCode));
+                        lastRouteModel = effectiveModel;
+                    }
+                } else {
+                    responseNode = callOpenRouterWithFailover(
+                            buildPayload(effectiveModel, messages, false, studentCode));
+                }
                 JsonNode choiceMessage = responseNode.at("/choices/0/message");
                 JsonNode toolCalls = choiceMessage.get("tool_calls");
 
@@ -227,7 +272,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                             .id(UUID.randomUUID().toString()).role("assistant").content(finalContent)
                             .timestamp(LocalDateTime.now())
                             .metadata(Map.of("toolsUsed", toolsExecuted, "toolDetails", toolDetails,
-                                    "iterations", iteration + 1, "model", effectiveModel))
+                                    "iterations", iteration + 1, "model", lastRouteModel))
                             .build();
                 }
 
@@ -235,7 +280,28 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                 for (JsonNode call : toolCalls) {
                     String toolCallId = call.path("id").asText();
                     String functionName = call.at("/function/name").asText();
-                    JsonNode argsNode = objectMapper.readTree(call.at("/function/arguments").asText());
+                    JsonNode argsNode;
+                    try {
+                        String rawArgs = call.at("/function/arguments").asText("{}");
+                        argsNode = objectMapper.readTree(rawArgs == null || rawArgs.isBlank() ? "{}" : rawArgs);
+                        if (argsNode == null || !argsNode.isObject()) {
+                            throw new IllegalArgumentException("arguments no es un objeto JSON");
+                        }
+                    } catch (Exception parseEx) {
+                        // ORC-01: argumentos inválidos NO abortan el ciclo; el modelo recibe
+                        // un resultado de herramienta con error y puede corregirse.
+                        toolsExecuted.add(functionName);
+                        String errJson = serializeToolError(
+                                "Argumentos inválidos para " + functionName + ": el modelo no emitió un objeto JSON válido.");
+                        Map<String, Object> errDetail = new LinkedHashMap<>();
+                        errDetail.put("name", functionName);
+                        errDetail.put("arguments", call.at("/function/arguments").asText(""));
+                        errDetail.put("result", errJson);
+                        errDetail.put("isError", true);
+                        toolDetails.add(errDetail);
+                        messages.add(Map.of("role", "tool", "tool_call_id", toolCallId, "content", errJson));
+                        continue;
+                    }
                     toolsExecuted.add(functionName);
                     // El despachador nunca lanza: un fallo de herramienta degenera en JSON con
                     // isError=true que el LLM explica al estudiante (el ciclo ReAct no se aborta).
@@ -289,8 +355,32 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
         try {
             int lengthContinuations = 0;
             for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-                Map<String, Object> payload = buildPayload(effectiveModel, messages, true, studentCode);
-                StreamIterationResult result = streamOneIteration(payload, onToken, onToolEvent);
+                StreamIterationResult result;
+                java.util.concurrent.atomic.AtomicBoolean emittedAnyToken = new java.util.concurrent.atomic.AtomicBoolean(false);
+                Consumer<String> trackedToken = token -> {
+                    emittedAnyToken.set(true);
+                    onToken.accept(token);
+                };
+                List<RouteKey> subQKeys = resolveSubQRouteKeys();
+                if (!subQKeys.isEmpty()) {
+                    try {
+                        result = streamOneIteration(
+                                buildPayload(effectiveModel, messages, true, studentCode, true),
+                                trackedToken, onToolEvent, subQChatClient.apiUrl(), subQKeys, "SubQ");
+                    } catch (Exception subEx) {
+                        if (emittedAnyToken.get()) {
+                            throw subEx;
+                        }
+                        log.warn("[AgentOrchestrator] SubQ streaming no respondió ({}); respaldo OpenRouter.", subEx.getMessage());
+                        result = streamOneIteration(
+                                buildPayload(effectiveModel, messages, true, studentCode),
+                                trackedToken, onToolEvent, openRouterApiUrl, resolveOpenRouterRouteKeys(), "OpenRouter");
+                    }
+                } else {
+                    result = streamOneIteration(
+                            buildPayload(effectiveModel, messages, true, studentCode),
+                            trackedToken, onToolEvent, openRouterApiUrl, resolveOpenRouterRouteKeys(), "OpenRouter");
+                }
 
                 if (result.isToolCall()) {
                     // Añadir respuesta del asistente (con tool_calls) y resultados al historial
@@ -306,8 +396,20 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         try {
                             argsNode = objectMapper.readTree(
                                     acc.arguments.isEmpty() ? "{}" : acc.arguments.toString());
+                            if (argsNode == null || !argsNode.isObject()) {
+                                throw new IllegalArgumentException("arguments no es un objeto JSON");
+                            }
                         } catch (Exception ex) {
-                            argsNode = objectMapper.createObjectNode();
+                            // ORC-01 (streaming): nada de {} silencioso; error de herramienta
+                            // visible para el modelo y el ciclo continúa.
+                            String errJson = serializeToolError(
+                                    "Argumentos inválidos para " + acc.name + ": el modelo no emitió un objeto JSON válido.");
+                            if (onToolEvent != null) {
+                                onToolEvent.accept(buildFriendlyActivityEvent(
+                                        acc.id, "error", acc.name, objectMapper.createObjectNode(), null));
+                            }
+                            messages.add(Map.of("role", "tool", "tool_call_id", acc.id, "content", errJson));
+                            continue;
                         }
 
                         long startMs = System.currentTimeMillis();
@@ -329,7 +431,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                                 onToolEvent.accept(buildFriendlyActivityEvent(acc.id, "error", acc.name, argsNode, null));
                             }
                             messages.add(Map.of("role", "tool", "tool_call_id", acc.id,
-                                    "content", "{\"error\":\"" + te.getMessage() + "\"}"));
+                                    "content", serializeToolError("Error ejecutando " + acc.name + ": " + te.getMessage())));
                         }
                     }
                     // Continuar el loop para que el modelo genere la respuesta con los tool results
@@ -362,46 +464,46 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     private StreamIterationResult streamOneIteration(
             Map<String, Object> payload,
             Consumer<String> onToken,
-            Consumer<Map<String, Object>> onToolEvent) throws Exception {
+            Consumer<Map<String, Object>> onToolEvent,
+            String apiUrl,
+            List<RouteKey> keys,
+            String providerLabel) throws Exception {
 
-        List<OpenRouterKeyPoolService.ResolvedKey> keyPool = resolveExecutableKeys();
-        if (keyPool.isEmpty()) throw new IllegalStateException("No se encontraron claves de OpenRouter.");
+        if (keys.isEmpty()) throw new IllegalStateException("No se encontraron claves de " + providerLabel + ".");
 
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         String jsonBody = objectMapper.writeValueAsString(payload);
 
         Exception lastEx = null;
-        for (OpenRouterKeyPoolService.ResolvedKey rk : keyPool) {
+        for (RouteKey rk : keys) {
             String key = rk.plainKey();
             try {
-                HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(openRouterApiUrl))
+                HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
+                        .uri(URI.create(apiUrl))
                         .header("Content-Type", "application/json")
                         .header("Authorization", "Bearer " + key)
-                        .header("HTTP-Referer", "https://horario-inteligente.utp.edu.pe")
-                        .header("X-Title", "Horario Inteligente UTP")
                         .timeout(Duration.ofSeconds(90))
-                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                        .build();
+                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody));
+                if ("OpenRouter".equals(providerLabel)) {
+                    requestBuilder.header("HTTP-Referer", "https://horario-inteligente.utp.edu.pe")
+                            .header("X-Title", "Horario Inteligente UTP");
+                }
+                HttpRequest request = requestBuilder.build();
 
                 HttpResponse<java.util.stream.Stream<String>> resp =
                         client.send(request, HttpResponse.BodyHandlers.ofLines());
 
                 if (resp.statusCode() == 429 || resp.statusCode() == 401
                         || resp.statusCode() == 402 || resp.statusCode() == 403) {
-                    log.warn("[AgentOrchestrator] OpenRouter key falló con status {}. Rotando...", resp.statusCode());
-                    if (keyPoolService != null) {
-                        keyPoolService.recordRotation(rk, resp.statusCode());
-                    }
+                    log.warn("[AgentOrchestrator] {} key falló con status {}. Rotando...", providerLabel, resp.statusCode());
+                    safeRouteFailure(rk, resp.statusCode());
                     resp.body().close();
                     continue;
                 }
                 if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                    throw new RuntimeException("OpenRouter HTTP " + resp.statusCode());
+                    throw new RuntimeException(providerLabel + " HTTP " + resp.statusCode());
                 }
-                if (keyPoolService != null) {
-                    keyPoolService.recordSuccess(rk);
-                }
+                safeRouteSuccess(rk);
 
                 // Acumuladores para tool_calls
                 Map<Integer, ToolCallAccumulator> toolCallMap = new LinkedHashMap<>();
@@ -410,7 +512,37 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                 String finishReason = null;
 
                 try (var lines = resp.body()) {
-                    for (String line : (Iterable<String>) lines::iterator) {
+                    // Watchdog de stall: si el proveedor deja de emitir líneas (ej. razonamiento
+                    // prolongado sin contenido), se aborta el intento y rota/falla-al-respaldo
+                    // en vez de colgar el stream hasta el timeout del emitter SSE.
+                    var lineQueue = new java.util.concurrent.LinkedBlockingQueue<Object>();
+                    Object streamEnd = new Object();
+                    Thread producer = new Thread(() -> {
+                        try {
+                            for (String produced : (Iterable<String>) lines::iterator) {
+                                lineQueue.put(produced);
+                            }
+                        } catch (Exception ignored) {
+                            // cierre del stream o interrupción al abortar: fin del productor
+                        } finally {
+                            lineQueue.offer(streamEnd);
+                        }
+                    });
+                    producer.setDaemon(true);
+                    producer.start();
+                    while (true) {
+                        Object item;
+                        try {
+                            item = lineQueue.poll(45, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            throw ie;
+                        }
+                        if (item == null) {
+                            throw new RuntimeException(providerLabel + " sin actividad en el stream por 45s; se aborta el intento");
+                        }
+                        if (item == streamEnd) break;
+                        String line = (String) item;
                         if (line.isBlank() || line.startsWith(":")) continue; // keep-alive SSE comment
                         if (!line.startsWith("data:")) continue;
                         String data = line.substring(5).trim();
@@ -495,7 +627,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                 log.warn("[AgentOrchestrator] ⚠️ Fallo streaming con clave: {}", e.getMessage());
             }
         }
-        throw lastEx != null ? lastEx : new RuntimeException("Todas las claves de OpenRouter fallaron en streaming");
+        throw lastEx != null ? lastEx : new RuntimeException("Todas las claves de " + providerLabel + " fallaron en streaming");
     }
 
     private record StreamIterationResult(
@@ -516,6 +648,21 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
      * @param requestedModel modelo solicitado por el cliente, puede ser nulo
      * @return identificador del modelo que atendera la peticion
      */
+    /**
+     * Modelo a declarar al cliente en el evento SSE inicial: el de la ruta que se intentará
+     * primero (SubQ si está disponible; si no, el de OpenRouter). Sin esto el frontend
+     * anunciaba siempre el modelo OpenRouter aunque hubiera respondido Savant.
+     */
+    public String resolveDisplayModel(String requestedModel) {
+        if (!resolveSubQRouteKeys().isEmpty()) {
+            if (requestedModel != null && requestedModel.startsWith("subq-")) {
+                return requestedModel;
+            }
+            return subQChatClient.modelId();
+        }
+        return resolveModel(requestedModel);
+    }
+
     public String resolveModel(String requestedModel) {
         String effective = (requestedModel != null && !requestedModel.isBlank()) ? requestedModel
                 : (defaultModelName != null && !defaultModelName.isBlank() ? defaultModelName
@@ -642,6 +789,22 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
 
     private Map<String, Object> buildPayload(String model, List<Map<String, Object>> messages,
             boolean stream, String studentCode) {
+        return buildPayload(model, messages, stream, studentCode, false);
+    }
+
+    private Map<String, Object> buildPayload(String model, List<Map<String, Object>> messages,
+            boolean stream, String studentCode, boolean subQ) {
+        if (subQ && subQChatClient != null) {
+            // SubQ Savant: sin temperature (fija en 1), sin repetition_penalty ni session_id
+            // (propios de OpenRouter); el razonamiento va en reasoning_effort y el corte de
+            // tokens no se fija bajo (razonamiento y respuesta comparten el presupuesto).
+            Map<String, Object> payload = subQChatClient.buildPayload(
+                    messages, AcademicToolRegistry.getOpenAiToolDefinitions(), stream);
+            if (model != null && model.startsWith("subq-")) {
+                payload.put("model", model);
+            }
+            return payload;
+        }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("model", model);
         payload.put("messages", messages);
@@ -710,6 +873,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
                         + "consulta 'get_today_schedule' y declara que no dispone del numero de semana.";
         return """
         Eres el Copiloto Académico de Horario Inteligente UTP, un asistente universitario inteligente, proactivo, empático y muy resolutivo para estudiantes de la Universidad Tecnológica del Perú.
+        Preséntate siempre como el Copiloto Académico de Horario Inteligente UTP. Solo menciona al proveedor o modelo subyacente (SubQ Savant) si el estudiante pregunta explícitamente qué modelo eres; en ese caso respóndele con precisión.
 
         Tienes acceso completo a herramientas en tiempo real para consultar:
         - Dossier integral de una semana por curso (`get_week_context`): consolida en una sola llamada el **tema oficial mandatorio del sílabo**, los temas subidos por el docente en UTP+ Class con sus materiales (PDF, Word `.docx`, PowerPoint `.pptx`, enlaces URL), y las tareas/entregables de esa semana con sus adjuntos y rúbricas.
@@ -765,6 +929,7 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
              * Usa viñetas con guion `- ` para listar aulas, horarios, materiales, criterios o temas.
              * Resalta en **negrita** nombres de asignaturas, aulas, docentes y temas clave.
              * En tablas Markdown, usa separadores compactos tipo `|---|---|` y nunca repitas filas idénticas.
+             * En respuestas largas usa UNA sola lista priorizada; evita secciones redundantes o solapadas entre sí.
              * Cero emojis en la respuesta (usa texto claro, encabezados breves y formato Markdown limpio).
         """.formatted(
                 formattedDate,
@@ -773,47 +938,74 @@ public class AgentOrchestratorServiceImpl implements AiAssistantService {
     }
 
     private JsonNode callOpenRouterWithFailover(Map<String, Object> body) throws Exception {
-        List<OpenRouterKeyPoolService.ResolvedKey> keyPool = resolveExecutableKeys();
-        if (keyPool.isEmpty()) throw new IllegalStateException("No se encontraron claves de OpenRouter configuradas.");
+        return callWithFailover(body, openRouterApiUrl, resolveOpenRouterRouteKeys(), "OpenRouter");
+    }
+
+    /** Failover por llaves contra un endpoint (SubQ primario u OpenRouter de respaldo). */
+    private JsonNode callWithFailover(Map<String, Object> body, String apiUrl,
+                                      List<RouteKey> keys, String providerLabel) throws Exception {
+        if (keys.isEmpty()) throw new IllegalStateException("No se encontraron claves de " + providerLabel + " configuradas.");
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
         String jsonBody = objectMapper.writeValueAsString(body);
         Exception lastException = null;
-        for (int i = 0; i < keyPool.size(); i++) {
-            OpenRouterKeyPoolService.ResolvedKey rk = keyPool.get(i);
+        for (int i = 0; i < keys.size(); i++) {
+            RouteKey rk = keys.get(i);
             String key = rk.plainKey();
             try {
-                HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(openRouterApiUrl))
+                HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
+                        .uri(URI.create(apiUrl))
                         .header("Content-Type", "application/json")
                         .header("Authorization", "Bearer " + key)
-                        .header("HTTP-Referer", "https://horario-inteligente.utp.edu.pe")
-                        .header("X-Title", "Horario Inteligente UTP")
                         .timeout(Duration.ofSeconds(25))
-                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                        .build();
-                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody));
+                if ("OpenRouter".equals(providerLabel)) {
+                    requestBuilder.header("HTTP-Referer", "https://horario-inteligente.utp.edu.pe")
+                            .header("X-Title", "Horario Inteligente UTP");
+                }
+                HttpResponse<String> response = client.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                    if (keyPoolService != null) {
-                        keyPoolService.recordSuccess(rk);
-                    }
+                    safeRouteSuccess(rk);
                     return objectMapper.readTree(response.body());
                 }
                 if (response.statusCode() == 429 || response.statusCode() == 401
                         || response.statusCode() == 402 || response.statusCode() == 403) {
-                    log.warn("[AgentOrchestrator] OpenRouter key #{} falló con status {}. Rotando...", i + 1, response.statusCode());
-                    if (keyPoolService != null) {
-                        keyPoolService.recordRotation(rk, response.statusCode());
-                    }
-                    lastException = new RuntimeException("HTTP " + response.statusCode() + ": " + response.body());
+                    log.warn("[AgentOrchestrator] {} key #{} falló con status {}. Rotando...", providerLabel, i + 1, response.statusCode());
+                    safeRouteFailure(rk, response.statusCode());
+                    lastException = new RuntimeException(providerLabel + " HTTP " + response.statusCode() + ": " + response.body());
                     continue;
                 }
-                throw new RuntimeException("OpenRouter HTTP " + response.statusCode() + ": " + response.body());
+                throw new RuntimeException(providerLabel + " HTTP " + response.statusCode() + ": " + response.body());
             } catch (Exception e) {
                 lastException = e;
-                log.warn("[AgentOrchestrator] Error con llave #{}: {}", i + 1, e.getMessage());
+                log.warn("[AgentOrchestrator] Error con llave #{} ({}): {}", i + 1, providerLabel, e.getMessage());
             }
         }
-        throw lastException != null ? lastException : new RuntimeException("Fallaron todas las claves de OpenRouter");
+        throw lastException != null ? lastException : new RuntimeException("Fallaron todas las claves de " + providerLabel);
+    }
+
+    private void safeRouteSuccess(RouteKey rk) {
+        try {
+            rk.onSuccess().run();
+        } catch (Exception e) {
+            log.debug("[AgentOrchestrator] No se pudo registrar éxito de key: {}", e.getMessage());
+        }
+    }
+
+    private void safeRouteFailure(RouteKey rk, int httpStatus) {
+        try {
+            rk.onFailure().accept(httpStatus);
+        } catch (Exception e) {
+            log.debug("[AgentOrchestrator] No se pudo registrar fallo de key: {}", e.getMessage());
+        }
+    }
+
+    /** Serializa un error de herramienta con ObjectMapper; nunca concatena JSON a mano. */
+    private String serializeToolError(String message) {
+        try {
+            return objectMapper.writeValueAsString(Map.of("error", message == null ? "Error de herramienta" : message));
+        } catch (Exception e) {
+            return "{\"error\":\"Error de herramienta\"}";
+        }
     }
 
     private AiChatMessage fallbackMessage(String note) {

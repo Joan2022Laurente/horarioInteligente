@@ -164,6 +164,17 @@ export class AiFacade {
 
   private finishAssistantStream(assistantId: string): void {
     this.store.loading.set(false);
+    const current = this.store.messages().find((m) => m.id === assistantId);
+    if (!current) {
+      return;
+    }
+    if (!current.content.trim()) {
+      // Stream cerrado sin contenido (proveedor colgado/timeout): nunca dejar una
+      // burbuja vacía silenciosa; se retira el placeholder y se muestra el error recuperable.
+      this.store.messages.update((list) => list.filter((m) => m.id !== assistantId));
+      this.store.error.set('La pasarela IA no respondió. Inténtalo de nuevo.');
+      return;
+    }
     this.updateAssistantMessage(assistantId, (prev) => ({
       ...prev,
       currentActivity: null,

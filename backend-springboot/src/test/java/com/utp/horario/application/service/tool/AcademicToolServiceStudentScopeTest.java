@@ -78,7 +78,7 @@ class AcademicToolServiceStudentScopeTest {
     @Test
     @DisplayName("Sin studentCode, getEnrolledCourses no filtra por ningun alumno")
     void enrolledCoursesWithoutStudentCodeDoesNotQueryRepositories() {
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.empty());
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses(null);
@@ -92,7 +92,7 @@ class AcademicToolServiceStudentScopeTest {
     @Test
     @DisplayName("Con studentCode, getEnrolledCourses consulta el repositorio de ese alumno")
     void enrolledCoursesUsesResolvedStudentCode() {
-        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.empty());
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses("U23307609");
@@ -126,7 +126,7 @@ class AcademicToolServiceStudentScopeTest {
                 .classes(List.of(ClassSession.builder().courseName("DESARROLLO WEB INTEGRADO").courseCode("100000ST61").build()))
                 .build();
 
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.of(schedule));
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses("U23307609");
@@ -160,7 +160,7 @@ class AcademicToolServiceStudentScopeTest {
                 ))
                 .build();
 
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.of(schedule));
         when(syllabusRepository.findByCourseCode("100000ST61")).thenReturn(java.util.Optional.empty());
         when(syllabusRepository.findByCourseName("DESARROLLO WEB INTEGRADO")).thenReturn(java.util.Optional.of(syllabus));
@@ -197,7 +197,7 @@ class AcademicToolServiceStudentScopeTest {
                 .periodName("2026 - Ciclo 2 Agosto")
                 .classes(List.of(ClassSession.builder().courseName("DESARROLLO WEB INTEGRADO").courseCode("100000ST61").build()))
                 .build();
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.of(schedule));
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses("U23307609");
@@ -223,7 +223,7 @@ class AcademicToolServiceStudentScopeTest {
                         .build()))
                 .build();
 
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(java.util.Optional.of(schedule));
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses("U23307609");

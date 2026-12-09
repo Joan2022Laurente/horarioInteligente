@@ -117,6 +117,42 @@ class AgentOrchestratorToolRescueTest {
     }
 
     @Test
+    @DisplayName("ORC-01: serializeToolError escapa comillas y barras (nunca concatena JSON a mano)")
+    void serializeToolErrorEscapesJson() throws Exception {
+        var method = AgentOrchestratorServiceImpl.class.getDeclaredMethod("serializeToolError", String.class);
+        method.setAccessible(true);
+        String nastyMessage = "falló \"tool\" con \\ barra y \n salto";
+
+        String json = (String) method.invoke(orchestrator, nastyMessage);
+
+        JsonNode parsed = mapper.readTree(json);
+        assertEquals(nastyMessage, parsed.path("error").asText());
+    }
+
+    @Test
+    @DisplayName("resolveDisplayModel declara SubQ cuando hay keys, si no el modelo OpenRouter")
+    void displayModelReflectsFirstRouteProvider() {
+        // Sin cliente SubQ: se declara el modelo OpenRouter de siempre.
+        assertEquals("nvidia/nemotron-3.5-lightning:free", orchestrator.resolveDisplayModel(null));
+
+        var subQStub = new com.utp.horario.infrastructure.external.SubQChatClient(new ObjectMapper()) {
+            @Override
+            public boolean isAvailable() {
+                return true;
+            }
+
+            @Override
+            public java.util.List<com.utp.horario.application.service.SubQKeyPoolService.ResolvedKey> availableKeys() {
+                return java.util.List.of(new com.utp.horario.application.service.SubQKeyPoolService.ResolvedKey("k1", "sk-test", true));
+            }
+        };
+        org.springframework.test.util.ReflectionTestUtils.setField(orchestrator, "subQChatClient", subQStub);
+
+        assertEquals("subq-savant-1.4", orchestrator.resolveDisplayModel(null));
+        assertEquals("subq-savant-1.4", orchestrator.resolveDisplayModel("subq-savant-1.4"));
+    }
+
+    @Test
     @DisplayName("isDegenerateRepetition no corta separadores de tablas Markdown")
     void markdownTableSeparatorIsNotALoop() {
         String sep = "| Asignatura | Tipo de evaluación | Peso % | Semana programada |\n"

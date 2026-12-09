@@ -170,6 +170,14 @@ export class AuthService {
         student: cachedProfile.name,
         hasToken: !!cachedProfile.token,
       });
+      const legacyRole = (() => {
+        try {
+          const raw = localStorage.getItem('utp_auth_profile');
+          return raw ? (JSON.parse(raw)?.role as string | undefined) : undefined;
+        } catch {
+          return undefined;
+        }
+      })();
       const profileData: StudentProfile = {
         id: cachedProfile.userId || '',
         name: cachedProfile.name || '',
@@ -180,6 +188,8 @@ export class AuthService {
         career: cachedProfile.career || '',
         campus: cachedProfile.campus || '',
         currentCycle: cachedProfile.currentCycle || 1,
+        // El rol define privilegios de UI (ej. publicar como Utopik Agent): nunca perderlo al restaurar.
+        role: cachedProfile.role || legacyRole || 'STUDENT',
         token: cachedProfile.token || ''
       };
       this.currentStudentSignal.set(profileData);

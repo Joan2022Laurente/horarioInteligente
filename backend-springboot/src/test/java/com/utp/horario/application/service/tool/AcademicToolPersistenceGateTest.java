@@ -60,7 +60,7 @@ class AcademicToolPersistenceGateTest {
         profile.setStudentCode(STUDENT);
         profile.setToken(TOKEN);
         when(studentRepository.findByStudentCode(anyString())).thenReturn(Optional.of(profile));
-        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString())).thenReturn(Optional.empty());
+        when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any())).thenReturn(Optional.empty());
         when(syllabusRepository.findByCourseCode(anyString())).thenReturn(Optional.empty());
         when(gateway.fetchCoursesSummary(anyString())).thenReturn(List.of());
         when(gateway.fetchSyllabusMarkdown(anyString(), anyString())).thenReturn("");

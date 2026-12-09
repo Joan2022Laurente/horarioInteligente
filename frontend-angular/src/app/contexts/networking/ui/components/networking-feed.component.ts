@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { NetworkingPostCategory, NetworkingPostRow } from '@domain/models/matching';
 import { DefaultAvatarComponent } from '../../../../core/components/default-avatar.component';
+import { MatrixOrbComponent } from '../../../ai-gateway/ui/components/matrix-orb.component';
 import { VerifiedBadgeComponent } from '../../../../core/components/verified-badge.component';
 import { InViewDirective } from '../../../../core/directives/in-view.directive';
 import { NetworkingFacade } from '../../application/facades/networking.facade';
@@ -31,7 +32,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-networking-feed',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, InViewDirective],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, InViewDirective, MatrixOrbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -40,7 +41,9 @@ const CATEGORY_LABELS: Record<string, string> = {
       <section class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
         <div class="flex items-start gap-3">
           <div class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
-            @if (facade.profile()?.name) {
+            @if (facade.actAsAgent()) {
+              <app-matrix-orb [size]="40" [state]="'idle'" [colorMode]="'monochrome'" />
+            } @else if (facade.profile()?.name) {
               <app-default-avatar [name]="facade.profile()!.name" [color]="facade.profile()!.avatarColor" [interactive]="false" />
             } @else {
               <lucide-icon name="user" class="h-5 w-5"></lucide-icon>
@@ -159,7 +162,9 @@ const CATEGORY_LABELS: Record<string, string> = {
             <article class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
               <header class="flex items-start gap-3">
                 <div appInView #postAvatarView="appInView" class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
-                  @if (post.avatar_url) {
+                  @if (post.is_official_agent) {
+                    <app-matrix-orb [size]="40" [state]="'idle'" [colorMode]="'monochrome'" />
+                  } @else if (post.avatar_url) {
                     <img [src]="post.avatar_url" [alt]="post.author_name || post.author_code" class="w-full h-full object-cover" />
                   } @else {
                     <app-default-avatar
@@ -318,7 +323,9 @@ const CATEGORY_LABELS: Record<string, string> = {
                     <div class="ml-4 sm:ml-6 bg-[var(--surface-subtle)] p-3 space-y-2" style="border-radius: var(--r-control-md)">
                       <div class="flex items-center gap-2 min-w-0">
                         <div class="h-6 w-6 circle bg-[var(--surface-card)] text-[var(--accent-lime)] text-[9px] font-bold flex items-center justify-center shrink-0 overflow-hidden">
-                          @if (reply.avatar_url) {
+                          @if (reply.is_official_agent) {
+                            <app-matrix-orb [size]="24" [state]="'idle'" [colorMode]="'monochrome'" />
+                          } @else if (reply.avatar_url) {
                             <img [src]="reply.avatar_url" [alt]="reply.author_name || reply.author_code" class="w-full h-full object-cover" />
                           } @else {
                             <app-default-avatar

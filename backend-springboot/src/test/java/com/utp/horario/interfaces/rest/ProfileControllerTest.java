@@ -32,8 +32,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ProfileControllerTest {
 
-    private static final String BEARER =
-            "Bearer eyJhbGciOiJIUzI1NiJ9.eyJwcmVmZXJyZWRfdXNlcm5hbWUiOiJVMjMzMDc2MDkiLCJleHAiOjQxMDI0NDQ4MDB9.c2lnbmF0dXJl";
+    // SEC-01: el token debe ser un HS256 firmado de verdad con el secreto de prueba.
+    private static final String TEST_SECRET = "test-secret-for-profile-controller-32b!";
+    private static final String BEARER = buildBearer();
+
+    private static String buildBearer() {
+        var key = io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                TEST_SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String jwt = io.jsonwebtoken.Jwts.builder()
+                .subject("U23307609")
+                .claim("preferred_username", "U23307609")
+                .expiration(new java.util.Date(System.currentTimeMillis() + 3600_000))
+                .signWith(key, io.jsonwebtoken.Jwts.SIG.HS256)
+                .compact();
+        return "Bearer " + jwt;
+    }
 
     @Mock
     private IStudentRepository studentRepository;
@@ -45,6 +58,7 @@ class ProfileControllerTest {
     void setUp() {
         objectMapper = new ObjectMapper();
         SecurityIdentityResolver identityResolver = new SecurityIdentityResolver(objectMapper);
+        org.springframework.test.util.ReflectionTestUtils.setField(identityResolver, "jwtSecret", TEST_SECRET);
         CurrentStudentArgumentResolver argumentResolver = new CurrentStudentArgumentResolver(identityResolver);
 
         ProfileController controller = new ProfileController(studentRepository);

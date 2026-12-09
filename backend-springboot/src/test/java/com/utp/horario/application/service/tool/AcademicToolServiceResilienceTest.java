@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -82,7 +83,7 @@ class AcademicToolServiceResilienceTest {
     @Test
     @DisplayName("Una fecha ausente o vacia se resuelve con la fecha actual de America/Lima")
     void missingDateFallsBackToLimaToday() {
-        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.empty());
 
         String expected = LocalDate.now(ZoneId.of("America/Lima")).toString();
@@ -167,7 +168,7 @@ class AcademicToolServiceResilienceTest {
     @DisplayName("Sin asignaturas persistidas, el resultado explica el motivo")
     void emptyEnrolledCoursesExplainsTheReason() {
         // Sin CurrentRequestToken ni token en BD: la pasarela no se consulta (modo stateless).
-        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), anyString()))
+        lenient().when(scheduleRepository.findByStudentIdAndPeriod(anyString(), any()))
                 .thenReturn(Optional.empty());
 
         EnrolledCoursesResult result = toolService.getEnrolledCourses("U23307609");

@@ -306,16 +306,20 @@ class McpServerControllerResilienceTest {
     }
 
     @Test
-    @DisplayName("get_upcoming_evaluations ante valor no interpretable resuelve la semana dinámicamente")
+    @DisplayName("ARG-02: get_upcoming_evaluations ante valor no interpretable lo rechaza explícitamente")
     void nonNumericWeekResolvesDynamically() throws Exception {
         when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
-        when(toolService.resolveCurrentWeek(anyString())).thenReturn(4);
-        when(toolService.getUpcomingEvaluations(anyString(), anyInt())).thenReturn(List.of());
 
-        controller.handleJsonRpcMessage(null, BEARER,
+        ResponseEntity<Map<String, Object>> response = controller.handleJsonRpcMessage(null, BEARER,
                 rpcRequest("tools/call", "get_upcoming_evaluations", Map.of("current_week", "semana seis")));
 
-        verify(toolService).getUpcomingEvaluations("U23307609", 4);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) response.getBody().get("result");
+        assertEquals(Boolean.TRUE, result.get("isError"));
+        @SuppressWarnings("unchecked")
+        String text = ((List<Map<String, Object>>) result.get("content")).get(0).get("text").toString();
+        assertTrue(text.contains("'current_week' inválido"));
+        verify(toolService, never()).getUpcomingEvaluations(anyString(), anyInt());
     }
 
     @Test
@@ -335,22 +339,22 @@ class McpServerControllerResilienceTest {
     }
 
     @Test
-    @DisplayName("get_upcoming_evaluations acota la semana al rango lectivo 1-18")
+    @DisplayName("ARG-02: get_upcoming_evaluations rechaza semanas fuera del rango 1-18 (nunca acota en silencio)")
     void weekIsClampedToAcademicRange() throws Exception {
         when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
-        when(toolService.getUpcomingEvaluations(anyString(), anyInt())).thenReturn(List.of());
 
-        controller.handleJsonRpcMessage(null, BEARER,
-                rpcRequest("tools/call", "get_upcoming_evaluations", Map.of("current_week", 99)));
-        verify(toolService).getUpcomingEvaluations("U23307609", 18);
-
-        controller.handleJsonRpcMessage(null, BEARER,
-                rpcRequest("tools/call", "get_upcoming_evaluations", Map.of("current_week", 0)));
-        verify(toolService).getUpcomingEvaluations("U23307609", 1);
+        for (int badWeek : new int[]{99, 0}) {
+            ResponseEntity<Map<String, Object>> response = controller.handleJsonRpcMessage(null, BEARER,
+                    rpcRequest("tools/call", "get_upcoming_evaluations", Map.of("current_week", badWeek)));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = (Map<String, Object>) response.getBody().get("result");
+            assertEquals(Boolean.TRUE, result.get("isError"));
+        }
+        verify(toolService, never()).getUpcomingEvaluations(anyString(), anyInt());
     }
 
     @Test
-    @DisplayName("Un payload vacio se marca isError=true y explica el motivo")
+    @DisplayName("RES-01: un payload vacío válido no es error y explica el motivo")
     void emptyPayloadIsFlaggedWithExplanation() throws Exception {
         when(identityResolver.resolveStudentCode(any(), any())).thenReturn("U23307609");
         when(toolService.getEnrolledCourses(anyString()))
@@ -362,11 +366,12 @@ class McpServerControllerResilienceTest {
 
         @SuppressWarnings("unchecked")
         Map<String, Object> result = (Map<String, Object>) response.getBody().get("result");
-        assertEquals(Boolean.TRUE, result.get("isError"));
+        assertEquals(Boolean.FALSE, result.get("isError"));
 
         @SuppressWarnings("unchecked")
         String text = ((List<Map<String, Object>>) result.get("content")).get(0).get("text").toString();
         assertTrue(text.contains("message"), "El payload vacio debe incluir un mensaje explicativo");
+        assertTrue(text.contains("\"empty\":true"), "El payload vacio debe declararse empty=true");
     }
 
     // ─────────────────────────────────────────────────────────────────────────
