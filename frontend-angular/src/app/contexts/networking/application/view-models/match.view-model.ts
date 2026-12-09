@@ -12,6 +12,7 @@ export interface MatchVm {
   readonly cycleLabel: string | null;
   readonly campus: string | null;
   readonly courseName: string;
+  readonly sharedCourses: readonly string[];
   readonly sharedWindow: string;
   readonly windowLocation: string | null;
   readonly compatibility: number | null;
@@ -102,6 +103,9 @@ export function toMatchVm(match: StudyBuddyMatch): MatchVm {
     cycleLabel: typeof match.cycle === 'number' && match.cycle > 0 ? `Ciclo ${match.cycle}` : null,
     campus: match.campus?.trim() || null,
     courseName: match.courseName || '',
+    sharedCourses: match.sharedCourses?.length
+      ? match.sharedCourses
+      : (match.courseName ? [match.courseName] : []),
     sharedWindow: hasWindow ? `${sharedWindow.dayName} ${sharedWindow.start} – ${sharedWindow.end}` : 'Sin ventana en común',
     windowLocation: sharedWindow?.location && sharedWindow.location !== '—' ? sharedWindow.location : null,
     compatibility: typeof match.compatibilityPercent === 'number' ? match.compatibilityPercent : null,

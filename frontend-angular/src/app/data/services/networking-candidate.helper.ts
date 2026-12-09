@@ -10,11 +10,16 @@ export function buildMatchFromCandidate(
     const score = computeDualMatchScore(myProf, candidate);
 
     const sharedKeys = new Set(sharedCourseKeys(myProf, candidate));
-    const sharedCourse = (candidate.enrolled_courses || [])
-      .find(c => sharedKeys.has(getCanonicalCourseKey(c)))
-      ?? (candidate.enrolled_course_codes || [])
-        .find(c => sharedKeys.has(getCanonicalCourseKey(c)));
-    const matchedCourse = sharedCourse ? formatCourseName(sharedCourse) : '';
+    const sharedByName = (candidate.enrolled_courses || [])
+      .filter(c => sharedKeys.has(getCanonicalCourseKey(c)))
+      .map(c => formatCourseName(c));
+    const sharedByCode = (candidate.enrolled_course_codes || [])
+      .find(c => sharedKeys.has(getCanonicalCourseKey(c)));
+    // Todos los compartidos para la tarjeta; courseName se conserva como primero (saludo/compatibilidad).
+    const sharedCourses = sharedByName.length > 0
+      ? sharedByName
+      : (sharedByCode ? [formatCourseName(sharedByCode)] : []);
+    const matchedCourse = sharedCourses[0] ?? '';
 
     let firstWindow: FreeWindow | null = null;
     let overlap = 0;
@@ -50,6 +55,7 @@ export function buildMatchFromCandidate(
       campus,
       program: candidate.program,
       courseName: matchedCourse,
+      sharedCourses,
       sharedWindow: {
         dayName: firstWindow?.dayName ?? '',
         start: overlapStart,

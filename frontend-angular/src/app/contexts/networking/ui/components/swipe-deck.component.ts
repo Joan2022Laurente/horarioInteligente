@@ -232,12 +232,14 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
 
  <!-- Bloque de afinidad en común -->
  <div class="bg-[var(--utopik-carbon-black)] p-4 space-y-2.5">
- @if (card.courseName) {
+ @if (card.sharedCourses.length) {
  <div class="flex items-start gap-2.5">
  <lucide-icon name="book-open" class="h-4 w-4 text-[var(--accent-lime)] mt-0.5 shrink-0"></lucide-icon>
  <div class="min-w-0">
- <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">Curso en común</p>
- <p class="text-xs font-bold text-[var(--utopik-platinum)] leading-snug">{{ card.courseName }}</p>
+ <p class="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">{{ card.sharedCourses.length > 1 ? 'Cursos en común' : 'Curso en común' }}</p>
+ @for (course of card.sharedCourses; track course) {
+ <p class="text-xs font-bold text-[var(--utopik-platinum)] leading-snug">{{ course }}</p>
+ }
  </div>
  </div>
  }

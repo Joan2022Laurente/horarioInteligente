@@ -182,6 +182,8 @@ export interface StudyBuddyMatch {
   campus: string;
   program?: string;
   courseName: string;
+  /** Todos los cursos en común calculados (orden de la lista del candidato). */
+  sharedCourses: string[];
   sectionCode?: string;
   sharedWindow: {
     dayName: string;

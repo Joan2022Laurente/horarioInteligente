@@ -131,23 +131,39 @@ export class NetworkingService {
     const hasSchedule = interval !== null && events.length > 0;
     this.scheduleLoaded = hasSchedule;
 
-    const enrolledCourses = hasSchedule
-      ? Array.from(new Set(events.map(e => e.metadata?.courseName || e.title).filter(Boolean)))
-      : (preferences?.enrolled_courses ?? []);
-
+    // Pares nombre+código desde UNA sola fuente y orden (catálogo primero, sesiones
+    // solo para cursos ausentes del catálogo): enrolled_courses[i] ↔ enrolled_course_codes[i]
+    // siempre describen el mismo curso. Antes salían de iteraciones distintas y las
+    // listas quedaban desalineadas por posición.
     const codeByCourseKey = new Map<string, string>();
     for (const course of interval?.courses ?? []) {
       const key = getCanonicalCourseKey(course.name || '');
       if (key && course.code) codeByCourseKey.set(key, course.code);
     }
+    const coursePairs: { name: string; code: string }[] = [];
+    if (hasSchedule) {
+      const seenKeys = new Set<string>();
+      const pushPair = (rawName: string | undefined, rawCode: string | undefined): void => {
+        const name = (rawName || '').trim();
+        if (!name) return;
+        const key = getCanonicalCourseKey(name);
+        if (!key || seenKeys.has(key)) return;
+        seenKeys.add(key);
+        coursePairs.push({ name, code: (rawCode || '').trim() });
+      };
+      for (const course of interval?.courses ?? []) {
+        pushPair(course.name, course.code);
+      }
+      for (const event of events) {
+        const name = event.metadata?.courseName || event.title;
+        pushPair(name, codeByCourseKey.get(getCanonicalCourseKey(name || '')) || event.metadata?.courseId);
+      }
+    }
+    const enrolledCourses = hasSchedule
+      ? coursePairs.map((pair) => pair.name)
+      : (preferences?.enrolled_courses ?? []);
     const enrolledCourseCodes = hasSchedule
-      ? Array.from(new Set([
-          ...(interval?.courses ?? []).map(course => (course.code || '').trim()).filter(Boolean),
-          ...events.map(event => {
-            const name = event.metadata?.courseName || event.title;
-            return codeByCourseKey.get(getCanonicalCourseKey(name)) || (event.metadata?.courseId || '').trim();
-          }).filter(Boolean),
-        ]))
+      ? coursePairs.map((pair) => pair.code)
       : (preferences?.enrolled_course_codes ?? []);
 
     const studentCode = (student?.studentCode || student?.username || preferences?.student_code || '').toUpperCase();

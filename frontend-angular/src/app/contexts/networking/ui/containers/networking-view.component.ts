@@ -344,7 +344,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <span class="truncate">{{ conn.name }}</span>
  <app-verified-badge size="xs" />
  </p>
- <p class="text-[11px] text-[var(--text-muted)] truncate">{{ conn.courseName || conn.campus }}</p>
+ <p class="text-[11px] text-[var(--text-muted)] truncate">{{ conn.sharedCourses.length ? conn.sharedCourses.join(' · ') : (conn.courseName || conn.campus) }}</p>
  </div>
  <lucide-icon name="message-square" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
  </button>

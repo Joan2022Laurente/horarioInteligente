@@ -60,10 +60,10 @@ import { NETWORKING_STYLES } from '../networking.styles';
  </div>
 
  <div class="pt-3 space-y-2 text-xs">
- @if (value.courseName) {
+ @for (course of value.sharedCourses; track course) {
  <p class="text-[var(--foreground)] font-semibold flex items-center gap-2">
  <lucide-icon name="book-open" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
- <span class="truncate">{{ value.courseName }}</span>
+ <span class="truncate">{{ course }}</span>
  </p>
  }
  <p class="text-[var(--text-muted)] flex items-center gap-2">
