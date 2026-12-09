@@ -81,7 +81,7 @@ export const DEFAULT_AVATAR_GESTURES: readonly AvatarGesture[] = [
   },
 ];
 
-/** Gestos experimentales que aún no forman parte del comportamiento por defecto. */
+/** Gestos validados en el laboratorio y aprobados para la app (activos junto a DEFAULT, ver ALL_AVATAR_GESTURES). */
 export const CANDIDATE_AVATAR_GESTURES: readonly AvatarGesture[] = [
   {
     id: 'wink-left',
@@ -230,13 +230,19 @@ export const CANDIDATE_AVATAR_GESTURES: readonly AvatarGesture[] = [
   },
 ];
 
+/** Conjunto completo aprobado para la app: gestos base + candidatos ya activados. */
+export const ALL_AVATAR_GESTURES: readonly AvatarGesture[] = [
+  ...DEFAULT_AVATAR_GESTURES,
+  ...CANDIDATE_AVATAR_GESTURES,
+];
+
 export class AvatarGestureScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
 
   constructor(
     private readonly context: AvatarGestureContext,
-    private readonly gestures: readonly AvatarGesture[] = DEFAULT_AVATAR_GESTURES,
+    private readonly gestures: readonly AvatarGesture[] = ALL_AVATAR_GESTURES,
     private readonly random: () => number = Math.random
   ) {}
 

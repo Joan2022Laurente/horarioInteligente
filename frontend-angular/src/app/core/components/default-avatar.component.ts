@@ -16,7 +16,7 @@ import {
   AvatarGesture,
   AvatarGestureContext,
   AvatarGestureScheduler,
-  DEFAULT_AVATAR_GESTURES,
+  ALL_AVATAR_GESTURES,
 } from './avatar-motion';
 
 export interface AvatarColorPreset {
@@ -370,10 +370,10 @@ export class DefaultAvatarComponent implements AfterViewInit, OnDestroy {
   readonly followPointer = input<boolean>(true);
   /** Controla si la animación corre; úsalo con visibilidad real (IntersectionObserver). */
   readonly active = input<boolean>(true);
-  /** Permite reemplazar el conjunto de gestos, por ejemplo en el laboratorio de avatares. */
-  readonly gestures = input<readonly AvatarGesture[]>(DEFAULT_AVATAR_GESTURES);
-  /** Modo volumen (prototipo en laboratorio): esfera con luz/sombra y rasgos con relieve. Por defecto plano. */
-  readonly volume = input(false);
+  /** Permite reemplazar el conjunto de gestos, por ejemplo en el laboratorio de avatares. Por defecto, base + candidatos aprobados. */
+  readonly gestures = input<readonly AvatarGesture[]>(ALL_AVATAR_GESTURES);
+  /** Modo volumen 3D: esfera con luz/sombra y rasgos con relieve. Activo por defecto en la app (aprobado); el laboratorio puede volver a plano. */
+  readonly volume = input(true);
   /** Fondo sólido opcional solo en modo volumen (p. ej. '#0B0B0B' como la referencia). Por defecto, el degradado del preset. */
   readonly volumeBg = input<string | null>(null);
 

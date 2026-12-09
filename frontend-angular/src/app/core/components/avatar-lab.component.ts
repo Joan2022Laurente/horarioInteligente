@@ -28,7 +28,7 @@ interface GestureDemo {
             <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-lime)]">Página oculta</p>
             <h1 class="text-3xl sm:text-4xl font-extrabold tracking-[-0.04em] leading-none">Laboratorio de avatares</h1>
             <p class="text-xs sm:text-sm text-[var(--text-muted)] max-w-2xl leading-relaxed">
-              Cada tarjeta repite un gesto para compararlo. Los gestos marcados como candidato todavía no están activos en la app.
+              Cada tarjeta repite un gesto para compararlo. Los gestos marcados como candidato ya están activos en la app junto con los base.
               Abre esta página con <span class="font-sans text-[var(--foreground)]">#avatar-lab</span> en la URL.
             </p>
           </div>
@@ -160,7 +160,7 @@ export class AvatarLabComponent {
   readonly close = output<void>();
   readonly gender = signal<'male' | 'female'>('male');
   readonly color = signal<string>('cream');
-  /** Prototipo 3D activo por defecto en el laboratorio; la app sigue plana hasta aprobarlo. */
+  /** El 3D es el avatar por defecto también en la app; este interruptor permite comparar contra el plano original. */
   readonly volume = signal(true);
   readonly colorPresets = AVATAR_COLOR_PRESETS;
 
