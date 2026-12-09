@@ -107,7 +107,7 @@ interface GestureDemo {
               <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-lime)]">{{ allGestures.length }} gestos</span>
             </div>
           </div>
-          <div class="h-48 w-48 sm:h-56 sm:w-56 mx-auto">
+          <div class="h-48 w-48 sm:h-56 sm:w-56 mx-auto overflow-hidden" style="border-radius: var(--r-circle)">
             <app-default-avatar [gestures]="allGestures" [followPointer]="false" [gender]="gender()" [color]="color()" [volume]="volume()" />
           </div>
         </section>
@@ -115,7 +115,7 @@ interface GestureDemo {
         <section class="bg-[var(--surface-card)] p-5 sm:p-6 space-y-4" style="border-radius: var(--r-card)">
           <div>
             <h2 class="text-sm font-bold tracking-tight">Tamaños reales en la app</h2>
-            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">El volumen debe seguir leyéndose a 24–56px (posts, tarjetas y listas).</p>
+            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Tal como se verá en la app: círculo sin padding interior. El volumen debe seguir leyéndose a 24–56px (posts, tarjetas y listas).</p>
           </div>
           <div class="flex flex-wrap items-end gap-6">
             @for (size of [56, 48, 36, 24]; track size) {
@@ -140,7 +140,7 @@ interface GestureDemo {
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               @for (demo of demosFor(group); track demo.id) {
                 <article class="bg-[var(--surface-card)] p-3 space-y-2" style="border-radius: var(--r-card)">
-                  <div class="h-28 w-28 sm:h-32 sm:w-32 mx-auto">
+                  <div class="h-28 w-28 sm:h-32 sm:w-32 mx-auto overflow-hidden" style="border-radius: var(--r-circle)">
                     <app-default-avatar [gestures]="demo.gestureSet" [followPointer]="false" [gender]="gender()" [color]="color()" [volume]="volume()" />
                   </div>
                   <div class="text-center">
