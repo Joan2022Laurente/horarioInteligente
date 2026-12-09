@@ -229,8 +229,9 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
         <rect width="400" height="400" [attr.fill]="'url(#' + gradId + '-gVig)'" />
       }
 
-      <!-- En volumen todo el conjunto se reduce al 71 % (esfera = 53 % del lienzo, centro al 47 % del alto) -->
-      <g [attr.transform]="volume() ? 'translate(200 187) scale(0.71) translate(-200 -208)' : null">
+      <!-- En volumen la esfera rellena el círculo del avatar sin padding: radio 204 (>200)
+           para que no quede ni una línea de fondo al recortar; centro del lienzo. -->
+      <g [attr.transform]="volume() ? 'translate(200 200) scale(1.36) translate(-200 -208)' : null">
         @if (volume()) {
           <ellipse [attr.id]="gradId + '-shadow'" cx="200" cy="362" rx="122" ry="20" [attr.fill]="'url(#' + gradId + '-gFloor)'" />
           <ellipse cx="200" cy="359" rx="80" ry="8" [attr.fill]="'url(#' + gradId + '-gContact)'" />
