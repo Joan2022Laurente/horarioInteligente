@@ -50,6 +50,26 @@ interface GestureDemo {
               <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Activos + candidatos compitiendo por peso.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-1 bg-[var(--surface-subtle)] p-1" role="group" aria-label="Estilo del avatar" style="border-radius: var(--r-button)">
+                <button
+                  type="button"
+                  (click)="volume.set(false)"
+                  class="px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition-colors"
+                  [class.bg-[var(--accent-lime)]]="!volume()"
+                  [class.text-[var(--utopik-carbon-black)]]="!volume()"
+                  [class.text-[var(--text-muted)]]="volume()"
+                  style="border-radius: var(--r-badge)"
+                >Plano</button>
+                <button
+                  type="button"
+                  (click)="volume.set(true)"
+                  class="px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition-colors"
+                  [class.bg-[var(--accent-lime)]]="volume()"
+                  [class.text-[var(--utopik-carbon-black)]]="volume()"
+                  [class.text-[var(--text-muted)]]="!volume()"
+                  style="border-radius: var(--r-badge)"
+                >3D</button>
+              </div>
               <div class="flex items-center gap-1 bg-[var(--surface-subtle)] p-1" style="border-radius: var(--r-button)">
                 <button
                   type="button"
@@ -88,7 +108,24 @@ interface GestureDemo {
             </div>
           </div>
           <div class="h-48 w-48 sm:h-56 sm:w-56 mx-auto">
-            <app-default-avatar [gestures]="allGestures" [followPointer]="false" [gender]="gender()" [color]="color()" />
+            <app-default-avatar [gestures]="allGestures" [followPointer]="false" [gender]="gender()" [color]="color()" [volume]="volume()" />
+          </div>
+        </section>
+
+        <section class="bg-[var(--surface-card)] p-5 sm:p-6 space-y-4" style="border-radius: var(--r-card)">
+          <div>
+            <h2 class="text-sm font-bold tracking-tight">Tamaños reales en la app</h2>
+            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">El volumen debe seguir leyéndose a 24–56px (posts, tarjetas y listas).</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-6">
+            @for (size of [56, 48, 36, 24]; track size) {
+              <div class="space-y-1.5 text-center">
+                <div class="mx-auto overflow-hidden" [style.width.px]="size" [style.height.px]="size" style="border-radius: var(--r-circle)">
+                  <app-default-avatar [gender]="gender()" [color]="color()" [volume]="volume()" />
+                </div>
+                <p class="text-[10px] tabular-nums text-[var(--text-muted)]">{{ size }}px</p>
+              </div>
+            }
           </div>
         </section>
 
@@ -104,7 +141,7 @@ interface GestureDemo {
               @for (demo of demosFor(group); track demo.id) {
                 <article class="bg-[var(--surface-card)] p-3 space-y-2" style="border-radius: var(--r-card)">
                   <div class="h-28 w-28 sm:h-32 sm:w-32 mx-auto">
-                    <app-default-avatar [gestures]="demo.gestureSet" [followPointer]="false" [gender]="gender()" [color]="color()" />
+                    <app-default-avatar [gestures]="demo.gestureSet" [followPointer]="false" [gender]="gender()" [color]="color()" [volume]="volume()" />
                   </div>
                   <div class="text-center">
                     <p class="text-[11px] font-bold text-[var(--foreground)] truncate">{{ demo.id }}</p>
@@ -123,6 +160,8 @@ export class AvatarLabComponent {
   readonly close = output<void>();
   readonly gender = signal<'male' | 'female'>('male');
   readonly color = signal<string>('cream');
+  /** Prototipo 3D activo por defecto en el laboratorio; la app sigue plana hasta aprobarlo. */
+  readonly volume = signal(true);
   readonly colorPresets = AVATAR_COLOR_PRESETS;
 
   readonly defaultGestures = DEFAULT_AVATAR_GESTURES;
