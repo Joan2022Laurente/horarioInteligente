@@ -192,6 +192,16 @@ class SessionBootstrapServiceTest {
     }
 
     @Test
+    @DisplayName("Presupuesto de sílabos adaptativo: piso 8s, escala por curso y techo 18s")
+    void syllabusBudgetScalesWithCourseCount() {
+        assertEquals(8, SessionBootstrapService.syllabusBudgetSeconds(0));
+        assertEquals(8, SessionBootstrapService.syllabusBudgetSeconds(2));
+        assertEquals(10, SessionBootstrapService.syllabusBudgetSeconds(3));
+        assertEquals(18, SessionBootstrapService.syllabusBudgetSeconds(8));
+        assertEquals(18, SessionBootstrapService.syllabusBudgetSeconds(20));
+    }
+
+    @Test
     @DisplayName("Identidad ausente es rechazada antes de invocar al handler de horario")
     void blankIdentityIsRejected() {
         assertThrows(IllegalArgumentException.class,

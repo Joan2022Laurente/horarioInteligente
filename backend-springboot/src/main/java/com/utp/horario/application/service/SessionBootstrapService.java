@@ -77,8 +77,20 @@ public class SessionBootstrapService {
      * durante el login. Vencido el plazo, los downloads siguen en segundo plano y
      * persisten al completarse (reintentables en el siguiente bootstrap): el
      * stepper reporta el conteo real confirmado y el login no se congela.
+     *
+     * <p>Adaptativo por cantidad de cursos: el presupuesto fijo de 8 s dejaba
+     * pendientes reales (5/8 en un login del 2026-12-09, completados luego en
+     * segundo plano). Escala 2 s por curso con piso 8 s y techo 18 s, para que
+     * el bootstrap completo (horario + sílabos + tareas) se mantenga con margen
+     * bajo el timeout de router de Heroku (30 s).</p>
      */
-    static final int SYLLABUS_RESOLUTION_BUDGET_SECONDS = 8;
+    static final int SYLLABUS_BUDGET_MIN_SECONDS = 8;
+    static final int SYLLABUS_BUDGET_MAX_SECONDS = 18;
+
+    static int syllabusBudgetSeconds(int targetCount) {
+        int scaled = 4 + Math.max(0, targetCount) * 2;
+        return Math.min(SYLLABUS_BUDGET_MAX_SECONDS, Math.max(SYLLABUS_BUDGET_MIN_SECONDS, scaled));
+    }
 
     private final GenerateScheduleCommandHandler scheduleSyncHandler;
     private final SyllabusService syllabusService;
@@ -290,7 +302,7 @@ public class SessionBootstrapService {
      * Resuelve los sílabos de todos los cursos en paralelo; cada descarga fallida
      * (pasarela ocupada, PDF no verificable) cuenta como pendiente y NO aborta el resto.
      * La espera por los faltantes remotos es acotada por el presupuesto
-     * {@link #SYLLABUS_RESOLUTION_BUDGET_SECONDS}: los downloads inconclusos
+     * adaptativo {@link #syllabusBudgetSeconds(int)}: los downloads inconclusos
      * continúan en segundo plano y persisten al completarse.
      */
     private int resolveSyllabiConcurrently(String studentCode, List<CourseTarget> targets, String token) {
@@ -337,9 +349,10 @@ public class SessionBootstrapService {
                         }
                     }, pool))
                     .toList();
+            int budgetSeconds = syllabusBudgetSeconds(targets.size());
             try {
                 CompletableFuture.allOf(jobs.toArray(new CompletableFuture[0]))
-                        .get(SYLLABUS_RESOLUTION_BUDGET_SECONDS, TimeUnit.SECONDS);
+                        .get(budgetSeconds, TimeUnit.SECONDS);
             } catch (TimeoutException timeoutEx) {
                 List<String> pending = targets.stream()
                         .map(CourseTarget::courseCode)
@@ -347,7 +360,7 @@ public class SessionBootstrapService {
                         .toList();
                 log.warn("[SessionBootstrap] ⏱️ Presupuesto de {} s agotado esperando sílabos remotos: "
                         + "pendientes={}",
-                        SYLLABUS_RESOLUTION_BUDGET_SECONDS, pending);
+                        budgetSeconds, pending);
                 if (telemetryService != null) {
                     telemetryService.recordAsync(
                             studentCode,
@@ -356,9 +369,9 @@ public class SessionBootstrapService {
                             504,
                             "TimeoutException",
                             "/api/v1/auth/bootstrap#syllabi-timeout",
-                            "Presupuesto de " + SYLLABUS_RESOLUTION_BUDGET_SECONDS + "s agotado; pendientes=" + pending,
+                            "Presupuesto de " + budgetSeconds + "s agotado; pendientes=" + pending,
                             null,
-                            SYLLABUS_RESOLUTION_BUDGET_SECONDS * 1000L);
+                            budgetSeconds * 1000L);
                 }
             } catch (ExecutionException ex) {
                 log.warn("[SessionBootstrap] ⚠️ Fallo agregado resolviendo sílabos: {}", safeMessage(ex));
