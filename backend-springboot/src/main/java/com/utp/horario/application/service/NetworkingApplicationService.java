@@ -75,6 +75,15 @@ public class NetworkingApplicationService {
     public StudyBeacon createBeacon(String hostId, String requestedCampus, String category,
                                     String locationName, String courseName, String sectionCode,
                                     String objective, Integer maxCollaborators) {
+        return createBeacon(hostId, requestedCampus, category, locationName, courseName, sectionCode,
+                objective, maxCollaborators, null, null, null);
+    }
+
+    /** Crea una mesa ligada opcionalmente a una evaluación oficial (preparación). */
+    public StudyBeacon createBeacon(String hostId, String requestedCampus, String category,
+                                    String locationName, String courseName, String sectionCode,
+                                    String objective, Integer maxCollaborators,
+                                    String evaluationCode, String evaluationName, String evaluationDate) {
         if (hostId == null || hostId.isBlank()) {
             throw new IllegalArgumentException("Identidad del anfitrión no disponible para crear la mesa.");
         }
@@ -122,6 +131,9 @@ public class NetworkingApplicationService {
                 .courseName(courseName.trim())
                 .sectionCode(trimToNull(sectionCode))
                 .objective(trimToNull(objective))
+                .evaluationCode(trimToNull(evaluationCode))
+                .evaluationName(trimToNull(evaluationName))
+                .evaluationDate(trimToNull(evaluationDate))
                 .maxCollaborators(effectiveMax)
                 .currentCollaborators(1)
                 .memberCodes(new java.util.LinkedHashSet<>(java.util.Set.of(hostCode)))

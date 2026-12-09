@@ -87,7 +87,10 @@ public class NetworkingController {
                 request.getCourseName(),
                 request.getSectionCode(),
                 request.getObjective(),
-                request.getMaxCollaborators());
+                request.getMaxCollaborators(),
+                request.getEvaluationCode(),
+                request.getEvaluationName(),
+                request.getEvaluationDate());
         return ResponseEntity.ok(ApiResponse.ok("Mesa de estudio creada exitosamente",
                 withViewerFlags(beaconMapper.toDto(created), created, hostId)));
     }

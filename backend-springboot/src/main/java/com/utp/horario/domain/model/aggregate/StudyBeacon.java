@@ -29,6 +29,9 @@ public class StudyBeacon {
     private String courseName;         // Asignatura (ej. Desarrollo Web Integrado)
     private String sectionCode;        // Sección opcional
     private String objective;          // Meta de la sesión (ej. Resolver laboratorio Spring Boot)
+    private String evaluationCode;     // Evaluación oficial que prepara la mesa (opcional)
+    private String evaluationName;     // Nombre visible de esa evaluación (opcional)
+    private String evaluationDate;     // Fecha ISO de la evaluación (opcional)
     private int maxCollaborators;      // Capacidad máxima (ej. 4)
     private int currentCollaborators;  // Integrantes actuales (incluyendo el host)
     private String status;             // 'ACTIVE' | 'FULL' | 'EXPIRED' | 'CANCELLED'

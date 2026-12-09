@@ -46,6 +46,15 @@ public class StudyBeaconDto {
 
     private String objective;
 
+    @JsonProperty("evaluation_code")
+    private String evaluationCode;
+
+    @JsonProperty("evaluation_name")
+    private String evaluationName;
+
+    @JsonProperty("evaluation_date")
+    private String evaluationDate;
+
     @JsonProperty("max_collaborators")
     private int maxCollaborators;
 

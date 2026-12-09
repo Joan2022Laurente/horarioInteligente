@@ -8,7 +8,10 @@ import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +58,56 @@ public class TelemetryController {
                 report.durationMs()
         );
         return ResponseEntity.accepted().body(ApiResponse.ok("Evento de telemetría registrado", null));
+    }
+
+    public record ChatFeedbackReport(
+            @NotBlank @Pattern(regexp = "UP|DOWN") String rating,
+            @Size(max = 64) String messageId,
+            @Size(max = 300) String context
+    ) {}
+
+    public record SurveyReport(
+            @Min(1) @Max(5) int rating,
+            @Size(max = 48) String category,
+            @Size(max = 1000) String comment
+    ) {}
+
+    @Operation(summary = "Registrar si una respuesta del Copiloto fue útil (UP/DOWN)")
+    @PostMapping({"/chat/feedback", "/api/v1/chat/feedback"})
+    public ResponseEntity<ApiResponse<Void>> recordChatFeedback(
+            @CurrentStudent String studentCode,
+            @Valid @RequestBody ChatFeedbackReport report) {
+        telemetryService.recordAsync(
+                studentCode,
+                "CHAT_FEEDBACK",
+                "INFO",
+                200,
+                null,
+                "/api/v1/chat/feedback",
+                "rating=" + report.rating() + (report.messageId() != null ? " messageId=" + report.messageId() : ""),
+                report.context(),
+                null
+        );
+        return ResponseEntity.ok(ApiResponse.ok("Feedback registrado", null));
+    }
+
+    @Operation(summary = "Registrar respuesta de la encuesta in-app")
+    @PostMapping({"/survey", "/api/v1/survey"})
+    public ResponseEntity<ApiResponse<Void>> recordSurvey(
+            @CurrentStudent String studentCode,
+            @Valid @RequestBody SurveyReport report) {
+        telemetryService.recordAsync(
+                studentCode,
+                "SURVEY_RESPONSE",
+                "INFO",
+                200,
+                null,
+                "/api/v1/survey",
+                "rating=" + report.rating() + " category=" + (report.category() != null ? report.category() : "GENERAL"),
+                report.comment(),
+                null
+        );
+        return ResponseEntity.ok(ApiResponse.ok("Encuesta registrada", null));
     }
 
     @Operation(summary = "Listar eventos recientes de telemetría (solo ADMIN)")

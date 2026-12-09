@@ -54,6 +54,16 @@ public class StudyBeaconEntity {
     @Column(columnDefinition = "TEXT")
     private String objective;
 
+    /** Evaluación oficial que prepara la mesa (opcional), ligada desde próximas evaluaciones. */
+    @Column(name = "evaluation_code", length = 64)
+    private String evaluationCode;
+
+    @Column(name = "evaluation_name", length = 256)
+    private String evaluationName;
+
+    @Column(name = "evaluation_date", length = 32)
+    private String evaluationDate;
+
     @Column(name = "max_collaborators")
     private Integer maxCollaborators;
 
