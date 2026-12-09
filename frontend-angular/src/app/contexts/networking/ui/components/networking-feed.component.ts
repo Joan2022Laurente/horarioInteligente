@@ -9,6 +9,17 @@ import { InViewDirective } from '../../../../core/directives/in-view.directive';
 import { NetworkingFacade } from '../../application/facades/networking.facade';
 import { BeaconVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
+import { PostMediaGalleryComponent } from './post-media-gallery.component';
+import { ImageProcessingService, ProcessedImage } from '../../../../core/services/image-processing.service';
+
+interface PendingAttachment {
+  key: string;
+  fileName: string;
+  previewUrl: string;
+  status: 'processing' | 'ready' | 'error';
+  error?: string;
+  processed?: ProcessedImage;
+}
 
 const POST_CATEGORIES: readonly { id: NetworkingPostCategory; label: string }[] = [
   { id: 'PROYECTO', label: 'Proyecto' },
@@ -32,7 +43,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-networking-feed',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, InViewDirective, MatrixOrbComponent],
+  imports: [CommonModule, LucideAngularModule, DefaultAvatarComponent, VerifiedBadgeComponent, InViewDirective, MatrixOrbComponent, PostMediaGalleryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [NETWORKING_STYLES],
   template: `
@@ -60,7 +71,57 @@ const CATEGORY_LABELS: Record<string, string> = {
               class="net-input w-full resize-none bg-[var(--surface-input)] px-3 py-2.5 text-xs text-[var(--foreground)] outline-none"
               style="border-radius: var(--r-control-md)"
             ></textarea>
+
+            @if (attachments().length > 0) {
+              <div class="flex flex-wrap gap-2" aria-label="Imágenes adjuntas">
+                @for (att of attachments(); track att.key) {
+                  <div class="w-20 space-y-1">
+                    <div class="relative h-16 w-16 overflow-hidden bg-[var(--surface-subtle)]" style="border-radius: var(--r-control-sm)">
+                      <img [src]="att.previewUrl" [alt]="att.fileName" class="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        (click)="removeAttachment(att.key)"
+                        class="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center bg-[var(--surface-card)] text-[var(--foreground)] cursor-pointer border border-[var(--border-subtle)]"
+                        style="border-radius: var(--r-badge)"
+                        [attr.aria-label]="'Quitar ' + att.fileName">
+                        <lucide-icon name="x" class="h-3 w-3 pointer-events-none"></lucide-icon>
+                      </button>
+                    </div>
+                    @switch (att.status) {
+                      @case ('processing') {
+                        <p class="text-[10px] leading-tight text-[var(--text-muted)]">Optimizando…</p>
+                      }
+                      @case ('error') {
+                        <p class="text-[10px] leading-tight text-[var(--accent-rose)]">{{ att.error || 'No se pudo procesar' }}</p>
+                      }
+                      @default {
+                        <p class="text-[10px] leading-tight tabular-nums text-[var(--text-muted)]">{{ optimizedSizeLabel(att) }}</p>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            <input
+              #imageInput
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              class="hidden"
+              aria-label="Seleccionar imágenes para adjuntar"
+              (change)="onFilesSelected($event)" />
             <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                (click)="imageInput.click()"
+                [disabled]="attachments().length >= maxAttachments || facade.creatingPost() || facade.uploadingPostMedia()"
+                class="net-btn px-3 py-2 bg-[var(--surface-subtle)] text-[var(--foreground)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                style="border-radius: var(--r-badge)"
+                aria-label="Adjuntar imágenes">
+                <lucide-icon name="image" class="h-4 w-4 text-[var(--accent-lime)]"></lucide-icon>
+                <span>Imágenes {{ attachments().length }}/{{ maxAttachments }}</span>
+              </button>
               <select
                 #categorySelect
                 [value]="category()"
@@ -109,17 +170,17 @@ const CATEGORY_LABELS: Record<string, string> = {
               <span class="ml-auto text-[10px] tabular-nums text-[var(--text-muted)]">{{ draft().length }}/500</span>
               <button
                 type="button"
-                [disabled]="facade.creatingPost() || !draft().trim()"
+                [disabled]="!canPublish()"
                 (click)="submit()"
                 class="net-btn px-4 py-2 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
                 style="border-radius: var(--r-button)"
               >
-                @if (facade.creatingPost()) {
+                @if (facade.uploadingPostMedia() || facade.creatingPost()) {
                   <lucide-icon name="loader-circle" class="h-3.5 w-3.5 animate-spin"></lucide-icon>
                 } @else {
                   <lucide-icon name="send" class="h-3.5 w-3.5"></lucide-icon>
                 }
-                <span>{{ facade.creatingPost() ? 'Publicando…' : 'Publicar' }}</span>
+                <span>{{ facade.uploadingPostMedia() ? 'Subiendo imágenes…' : facade.creatingPost() ? 'Publicando…' : 'Publicar' }}</span>
               </button>
             </div>
           </div>
@@ -199,7 +260,13 @@ const CATEGORY_LABELS: Record<string, string> = {
                 </span>
               </header>
 
-              <p class="text-[13px] leading-relaxed text-[var(--foreground)] whitespace-pre-line break-words">{{ post.content }}</p>
+              @if (post.content) {
+                <p class="text-[13px] leading-relaxed text-[var(--foreground)] whitespace-pre-line break-words">{{ post.content }}</p>
+              }
+
+              @if (post.media.length) {
+                <app-post-media-gallery [media]="post.media" [authorName]="post.author_name || post.author_code" />
+              }
 
               @if (post.course_name) {
                 <p class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--text-muted)]" style="border-radius: var(--r-badge)">
@@ -417,13 +484,16 @@ const CATEGORY_LABELS: Record<string, string> = {
 })
 export class NetworkingFeedComponent {
   readonly facade = inject(NetworkingFacade);
+  private readonly imageProcessing = inject(ImageProcessingService);
   readonly postCategories = POST_CATEGORIES;
+  readonly maxAttachments = 4;
 
   readonly draft = signal('');
   readonly category = signal<NetworkingPostCategory>('PROYECTO');
   readonly selectedBeaconId = signal<string | null>(null);
   readonly replyingTo = signal<string | null>(null);
   readonly replyDraft = signal('');
+  readonly attachments = signal<PendingAttachment[]>([]);
   readonly myBeacons = computed(() =>
     this.facade.beacons().filter((beacon) =>
       beacon.isHost && beacon.status !== 'CANCELLED' && beacon.status !== 'EXPIRED'
@@ -448,14 +518,20 @@ export class NetworkingFeedComponent {
     return map;
   });
 
+  private lastComposerReset = 0;
+
   constructor() {
     effect(() => {
       const tick = this.facade.postComposerReset();
-      if (tick > 0) {
+      // Guard por valor: sin esto, clearAttachments() (que lee attachments()) dentro
+      // del efecto re-dispara el ciclo al escribir la misma señal.
+      if (tick > 0 && tick !== this.lastComposerReset) {
+        this.lastComposerReset = tick;
         this.draft.set('');
         this.selectedBeaconId.set(null);
         this.replyDraft.set('');
         this.replyingTo.set(null);
+        this.clearAttachments();
       }
     }, { allowSignalWrites: true });
   }
@@ -469,16 +545,90 @@ export class NetworkingFeedComponent {
     return CATEGORY_LABELS[category.toUpperCase()] ?? category;
   }
 
+  async onFilesSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    const room = this.maxAttachments - this.attachments().length;
+    if (room <= 0 || files.length === 0) return;
+
+    for (const file of files.slice(0, room)) {
+      const key = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const att: PendingAttachment = {
+        key,
+        fileName: file.name,
+        previewUrl: URL.createObjectURL(file),
+        status: 'processing',
+      };
+      this.attachments.update((list) => [...list, att]);
+      try {
+        const processed = await this.imageProcessing.processImage(file, {
+          maxOriginalPx: 1600,
+          originalQuality: 0.82,
+          maxThumbnailPx: 480,
+          thumbnailQuality: 0.72,
+          maxSourceBytes: 15 * 1024 * 1024,
+        });
+        this.attachments.update((list) =>
+          list.map((item) => (item.key === key ? { ...item, status: 'ready' as const, processed } : item)));
+      } catch (err) {
+        this.attachments.update((list) =>
+          list.map((item) => (item.key === key
+            ? { ...item, status: 'error' as const, error: err instanceof Error ? err.message : 'No se pudo procesar la imagen.' }
+            : item)));
+      }
+    }
+  }
+
+  removeAttachment(key: string): void {
+    const att = this.attachments().find((item) => item.key === key);
+    if (att) URL.revokeObjectURL(att.previewUrl);
+    this.attachments.update((list) => list.filter((item) => item.key !== key));
+  }
+
+  clearAttachments(): void {
+    for (const att of this.attachments()) {
+      URL.revokeObjectURL(att.previewUrl);
+    }
+    this.attachments.set([]);
+  }
+
+  optimizedSizeLabel(att: PendingAttachment): string {
+    const bytes = att.processed?.originalSizeBytes ?? 0;
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  canPublish(): boolean {
+    if (this.facade.creatingPost() || this.facade.uploadingPostMedia()) return false;
+    const atts = this.attachments();
+    if (atts.some((att) => att.status !== 'ready')) return false;
+    return this.draft().trim().length > 0 || atts.length > 0;
+  }
+
   submit(): void {
+    if (!this.canPublish()) return;
     const content = this.draft().trim();
-    if (!content || this.facade.creatingPost()) return;
     const beacon = this.beaconFor(this.selectedBeaconId());
-    this.facade.createPost({
+    const draft = {
       category: this.category(),
       content,
       course_name: beacon?.courseName ?? null,
       beacon_id: this.selectedBeaconId(),
-    });
+    };
+    const ready = this.attachments()
+      .filter((att) => att.status === 'ready' && att.processed)
+      .map((att) => ({
+        originalBlob: att.processed!.originalBlob,
+        thumbnailBlob: att.processed!.thumbnailBlob,
+        fileName: att.fileName,
+      }));
+    if (ready.length > 0) {
+      this.facade.createPostWithMedia(draft, ready);
+    } else {
+      this.facade.createPost(draft);
+    }
   }
 
   private beaconFor(id: string | null | undefined): BeaconVm | undefined {

@@ -114,4 +114,8 @@ public class ScheduleSessionEntity {
 
     @Column(name = "section_id", length = 128)
     private String sectionId;
+
+    /** REGULAR (clase) o EXAM (evaluación final) según el origen institucional; null en filas legacy previas a la resincronización. */
+    @Column(name = "session_type", length = 16)
+    private String sessionType;
 }

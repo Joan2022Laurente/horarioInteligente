@@ -74,8 +74,16 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
         try {
             StudentScheduleEntity fresh = mapper.toEntity(studentId, schedule);
             List<ScheduleSessionEntity> orphanRows = mapper.toOrphanSessionRows(fresh, schedule);
-            Optional<StudentScheduleEntity> existing =
-                    jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+            // Identidad del periodo: primero el rango de fechas (estable ante variantes de
+            // nombre PAO); el nombre solo es respaldo para filas legacy sin fechas.
+            Optional<StudentScheduleEntity> existing = Optional.empty();
+            if (schedule.getStartDate() != null && schedule.getEndDate() != null) {
+                existing = jpa.findByStudentCodeAndStartDateAndEndDateWithCourses(
+                        studentId, schedule.getStartDate(), schedule.getEndDate());
+            }
+            if (existing.isEmpty()) {
+                existing = jpa.findByStudentCodeAndPeriodNameWithCourses(studentId, periodName);
+            }
 
             if (existing.isPresent()) {
                 snapshotTx.replaceSnapshot(existing.get(), fresh, orphanRows);
@@ -91,6 +99,7 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
                     if (savedDomain.getEnrichmentStatus() == EnrichmentStatus.COMPLETE) {
                         l1Cache.put(key, savedDomain);
                     }
+                    deleteOverlappingSiblings(studentId, reloaded.get());
                     return savedDomain;
                 }
             }
@@ -109,6 +118,38 @@ public class ScheduleRepositoryAdapter implements IScheduleRepository {
     @Override
     public ScheduleInterval save(ScheduleInterval schedule) {
         return save("default", schedule);
+    }
+
+    /**
+     * Tras persistir un snapshot, elimina filas hermanas del mismo alumno cuyos rangos se
+     * solapan con el recién guardado (duplicados históricos por variantes de nombre de
+     * periodo, p. ej. una fila futura vacía junto a la vigente). Los periodos legítimos
+     * no solapados se conservan. Un fallo de limpieza no invalida el snapshot ya guardado:
+     * se registra y la fila sobrante queda para la siguiente sincronización.
+     */
+    private void deleteOverlappingSiblings(String studentId, StudentScheduleEntity saved) {
+        if (saved == null || saved.getStartDate() == null || saved.getEndDate() == null) {
+            return;
+        }
+        try {
+            for (StudentScheduleEntity other : jpa.findAllByStudentCode(studentId)) {
+                if (other.getId() == null || other.getId().equals(saved.getId())) continue;
+                boolean overlaps = other.getStartDate() != null && other.getEndDate() != null
+                        && !other.getStartDate().isAfter(saved.getEndDate())
+                        && !saved.getStartDate().isAfter(other.getEndDate());
+                boolean sameNameLegacy = other.getStartDate() == null
+                        && other.getPeriodName() != null
+                        && other.getPeriodName().equals(saved.getPeriodName());
+                if (overlaps || sameNameLegacy) {
+                    snapshotTx.deleteSnapshotById(other.getId());
+                    l1Cache.remove(studentId + ":" + other.getPeriodName());
+                    log.info("Fila de horario solapada eliminada para [{}] periodo [{}] (se conserva [{}])",
+                            studentId, other.getPeriodName(), saved.getPeriodName());
+                }
+            }
+        } catch (Exception e) {
+            log.error("No se pudieron limpiar filas de horario solapadas de [{}]: {}", studentId, e.getMessage(), e);
+        }
     }
 
     /**

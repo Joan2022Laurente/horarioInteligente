@@ -55,6 +55,7 @@ export function mapToScheduleInterval(interval: UTPCurrentInterval): ScheduleInt
         finishAt: e.finishAt,
         zoomLink: e.metadata?.zoomLink,
         classLink: e.metadata?.classLink,
+        sessionType: e.metadata?.sessionType,
       })),
     };
   }
@@ -147,6 +148,7 @@ export async function syncDailyInBackground(ctx: ScheduleSyncContext, todayDateS
               zoomLink: c.zoomLink,
               classLink: c.classLink,
               syllabusUrl: c.syllabusUrl,
+              sessionType: c.sessionType,
             },
           }));
 

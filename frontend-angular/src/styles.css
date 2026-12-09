@@ -671,6 +671,10 @@ video {
   right: 0px;
 }
 
+.right-0\.5{
+  right: 0.125rem;
+}
+
 .right-2\.5{
   right: 0.625rem;
 }
@@ -693,6 +697,10 @@ video {
 
 .top-0{
   top: 0px;
+}
+
+.top-0\.5{
+  top: 0.125rem;
 }
 
 .top-1\/2{
@@ -745,6 +753,10 @@ video {
 
 .z-50{
   z-index: 50;
+}
+
+.z-\[70\]{
+  z-index: 70;
 }
 
 .col-span-2{
@@ -1077,6 +1089,14 @@ video {
   max-height: 16rem;
 }
 
+.max-h-96{
+  max-height: 24rem;
+}
+
+.max-h-\[84vh\]{
+  max-height: 84vh;
+}
+
 .max-h-\[85vh\]{
   max-height: 85vh;
 }
@@ -1215,6 +1235,10 @@ video {
 
 .w-\[40rem\]{
   width: 40rem;
+}
+
+.w-auto{
+  width: auto;
 }
 
 .w-full{
@@ -2064,6 +2088,11 @@ video {
   stroke-width: 3;
 }
 
+.object-contain{
+  -o-object-fit: contain;
+     object-fit: contain;
+}
+
 .object-cover{
   -o-object-fit: cover;
      object-fit: cover;
@@ -2871,6 +2900,10 @@ video {
 
 .text-white\/75{
   color: rgb(255 255 255 / 0.75);
+}
+
+.text-white\/80{
+  color: rgb(255 255 255 / 0.8);
 }
 
 .text-white\/85{

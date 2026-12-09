@@ -52,6 +52,8 @@ public class ScheduleSnapshotTransaction {
 
         // 2) Reanclaje de las filas nuevas a la raíz gestionada y copia de columnas.
         mapper.rebindSchedule(stale, fresh, orphanRows);
+        stale.setPeriodName(fresh.getPeriodName());
+        stale.setPeriodCode(fresh.getPeriodCode());
         stale.setWeekNumber(fresh.getWeekNumber());
         stale.setTotalWeeks(fresh.getTotalWeeks());
         stale.setStartDate(fresh.getStartDate());

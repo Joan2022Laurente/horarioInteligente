@@ -17,6 +17,8 @@
   sectionId?: string;
   /** URL directa del PDF oficial del sÃ­labo, cuando la pasarela la expone. */
   syllabusUrl?: string;
+  /** Origen institucional: REGULAR (clase) o EXAM (evaluación final). Ausente en sesiones legacy. */
+  sessionType?: string;
 }
 
 export interface Course {

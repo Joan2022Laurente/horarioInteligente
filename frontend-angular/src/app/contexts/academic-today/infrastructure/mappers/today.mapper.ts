@@ -52,6 +52,7 @@ export function toTodayClass(event: UTPEvent): TodayClass {
     zoomLink: metadata?.zoomLink || null,
     classLink: metadata?.classLink,
     syllabusUrl: metadata?.syllabusUrl,
+    sessionType: metadata?.sessionType,
     isLongLasting: Boolean(event.isLongLasting),
   };
 }
@@ -79,6 +80,7 @@ export function toLegacyEvent(event: TodayClass): UTPEvent {
       zoomLink: event.zoomLink ?? undefined,
       classLink: event.classLink,
       syllabusUrl: event.syllabusUrl,
+      sessionType: event.sessionType,
     },
   };
 }
@@ -168,6 +170,7 @@ export function intervalFromScheduleData(
         zoomLink: c.zoomLink,
         classLink: c.classLink,
         syllabusUrl: c.syllabusUrl,
+        sessionType: c.sessionType,
       },
     })),
   };

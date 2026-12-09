@@ -23,6 +23,10 @@ public class ScheduleInterval {
     @JsonAlias({"period_name", "periodName"})
     private String periodName;
 
+    /** Código canónico del periodo en PAO (ej. "2263"). Identidad estable; el nombre es solo etiqueta. */
+    @JsonAlias({"period_code", "periodCode"})
+    private String periodCode;
+
     @JsonAlias({"week_number", "weekNumber"})
     private Integer weekNumber;
 

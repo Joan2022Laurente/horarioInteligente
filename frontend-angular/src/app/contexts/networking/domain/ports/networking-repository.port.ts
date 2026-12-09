@@ -4,6 +4,7 @@ import {
   CreateNetworkingPostDraft,
   MatchIntent,
   NetworkingPostFilters,
+  NetworkingPostMediaRow,
   NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBeaconRow,
@@ -41,6 +42,8 @@ export interface NetworkingRepositoryPort {
 
   posts(filters: NetworkingPostFilters): Observable<readonly NetworkingPostRow[]>;
   createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow>;
+  uploadPostMedia(original: Blob, thumbnail: Blob, fileName: string): Observable<NetworkingPostMediaRow>;
+  deletePendingMedia(mediaId: string): Observable<boolean>;
   togglePostLike(id: string, asAgent: boolean): Observable<NetworkingPostRow>;
   deletePost(id: string): Observable<boolean>;
 }

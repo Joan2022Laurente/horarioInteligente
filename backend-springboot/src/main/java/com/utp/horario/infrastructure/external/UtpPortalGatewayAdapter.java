@@ -19,6 +19,7 @@ import com.utp.horario.domain.model.value_objects.UpcomingEvaluationDto;
 import com.utp.horario.domain.model.repositories.IUtpPortalGateway;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -70,8 +71,13 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
         try {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
-            if (status == 401 || status == 403) {
-                throw new AuthenticationException("La pasarela institucional rechazo las credenciales (HTTP " + status + ").");
+            if (status == 401) {
+                throw new AuthenticationException("La pasarela institucional rechazo las credenciales (HTTP 401).");
+            }
+            if (status == 403) {
+                // Recurso no autorizado con sesión válida: jamás disfrazarlo de sesión
+                // expirada (el frontend cerraba sesión por un 403 de un sílabo).
+                throw new AccessDeniedException("La pasarela institucional denegó el acceso al recurso solicitado (HTTP 403).");
             }
             if (status == 404) {
                 throw new ResourceNotFoundException("La pasarela institucional no encontro el recurso solicitado (HTTP 404).");
@@ -180,7 +186,7 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
         String queryString = queryParams.isEmpty() ? "" : "?" + String.join("&", queryParams);
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(gatewayBaseUrl + "/tasks/activities" + queryString))
-                .timeout(Duration.ofSeconds(15))
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json")
                 .header("Authorization", auth)
                 .GET()
@@ -708,7 +714,7 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
                 throw new UpstreamServiceException("La pasarela no devolvio el silabo oficial de " + courseCode + ".");
             }
             return objectMapper.treeToValue(root.get("data"), Syllabus.class);
-        } catch (AuthenticationException | ResourceNotFoundException | UpstreamServiceException e) {
+        } catch (AuthenticationException | AccessDeniedException | ResourceNotFoundException | UpstreamServiceException e) {
             throw e;
         } catch (Exception e) {
             throw new UpstreamServiceException("Error al procesar el silabo oficial: " + e.getMessage(), e);

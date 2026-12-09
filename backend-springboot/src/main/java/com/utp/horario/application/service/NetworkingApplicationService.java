@@ -251,8 +251,9 @@ public class NetworkingApplicationService {
     /**
      * Upsert del perfil de networking del estudiante autenticado. La identidad es
      * inmutable: el código del token JWT sobrescribe cualquier código del cuerpo
-     * (prevención IDOR). Los campos que el cliente no calculó se heredan del
-     * {@code StudentProfile} persistido cuando existan.
+     * (prevención IDOR). Los campos académicos (nombre, carrera, sede, ciclo) son
+     * autoritativos desde el {@code StudentProfile} persistido: si existe registro,
+     * esos valores mandan sobre los que envíe el cliente (nada de heredar stales).
      */
     public StudentNetworkingProfile syncProfile(String studentCode, StudentNetworkingProfile incoming) {
         if (studentCode == null || studentCode.isBlank()) {
@@ -266,17 +267,25 @@ public class NetworkingApplicationService {
         StudentProfile persisted = studentRepository.findByStudentCode(me).orElse(null);
         StudentNetworkingProfile persistedNetworking = networkingProfileRepository.findById(me).orElse(null);
         incoming.setStudentCode(me);
-        if (isBlank(incoming.getFullName())) {
-            incoming.setFullName(persisted != null ? persisted.getFullName() : null);
-        }
-        if (isBlank(incoming.getCareer()) && persisted != null) {
-            incoming.setCareer(persisted.getCareer());
-        }
-        if (isBlank(incoming.getCampus()) && persisted != null) {
-            incoming.setCampus(persisted.getCampus());
-        }
-        if ((incoming.getCycle() == null || incoming.getCycle() <= 0) && persisted != null) {
-            incoming.setCycle(persisted.getCurrentCycle());
+        // Campos académicos autoritativos: mandan los del StudentProfile persistido
+        // (sincronizado con la fuente institucional), NO los que calcule el cliente.
+        // Sin esto, un valor stale del cliente (p. ej. ciclo 1 de un ciclo anterior o
+        // una sede con formato viejo) pisaba el dato real en cada sync y el deck de
+        // los compañeros mostraba ciclo/sede incorrectos. Si no hay persisted, se
+        // conserva lo que envió el cliente (sin inventar valores).
+        if (persisted != null) {
+            if (!isBlank(persisted.getFullName())) {
+                incoming.setFullName(persisted.getFullName());
+            }
+            if (!isBlank(persisted.getCareer())) {
+                incoming.setCareer(persisted.getCareer());
+            }
+            if (!isBlank(persisted.getCampus())) {
+                incoming.setCampus(persisted.getCampus());
+            }
+            if (persisted.getCurrentCycle() != null && persisted.getCurrentCycle() > 0) {
+                incoming.setCycle(persisted.getCurrentCycle());
+            }
         }
         if (isBlank(incoming.getAvatarLetter()) && !isBlank(incoming.getFullName())) {
             incoming.setAvatarLetter(initialLetter(incoming.getFullName()));

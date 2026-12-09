@@ -75,6 +75,7 @@ public class ScheduleMapper {
         StudentScheduleEntity root = StudentScheduleEntity.builder()
                 .studentCode(studentId)
                 .periodName(periodName)
+                .periodCode(schedule.getPeriodCode())
                 .weekNumber(schedule.getWeekNumber())
                 .totalWeeks(schedule.getTotalWeeks())
                 .startDate(schedule.getStartDate())
@@ -204,6 +205,7 @@ public class ScheduleMapper {
         return ScheduleInterval.builder()
                 .id(entity.getId())
                 .periodName(entity.getPeriodName())
+                .periodCode(entity.getPeriodCode())
                 .weekNumber(entity.getWeekNumber())
                 .totalWeeks(entity.getTotalWeeks())
                 .startDate(entity.getStartDate())
@@ -324,6 +326,7 @@ public class ScheduleMapper {
                 .environmentType(truncateSafely(session.getEnvironmentType(), 128))
                 .classLink(session.getClassLink())
                 .sectionId(truncateSafely(session.getSectionId(), 128))
+                .sessionType(truncateSafely(session.getSessionType(), 16))
                 .build();
         row.setSchedule(root);
         return row;
@@ -361,6 +364,7 @@ public class ScheduleMapper {
                 .environmentType(row.getEnvironmentType())
                 .classLink(row.getClassLink())
                 .sectionId(row.getSectionId())
+                .sessionType(row.getSessionType())
                 .build();
     }
 

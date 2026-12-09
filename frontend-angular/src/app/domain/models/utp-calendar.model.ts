@@ -15,6 +15,8 @@ export interface UTPEventMetadata {
   courseName?: string;
   latestZoomRecordingId?: string | null;
   isLive?: boolean;
+  /** REGULAR o EXAM según el origen institucional de la sesión. */
+  sessionType?: string;
 }
 
 export interface UTPEvent {

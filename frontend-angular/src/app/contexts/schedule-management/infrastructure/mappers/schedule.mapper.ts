@@ -56,6 +56,7 @@ export function intervalFromScheduleData(
         zoomLink: c.zoomLink,
         classLink: c.classLink,
         syllabusUrl: c.syllabusUrl,
+        sessionType: c.sessionType,
       },
     })),
   };

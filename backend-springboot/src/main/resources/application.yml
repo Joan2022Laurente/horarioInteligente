@@ -24,6 +24,12 @@ spring:
   mvc:
     async:
       request-timeout: 120000
+  servlet:
+    multipart:
+      # Explícitos: sin esto rigen los defaults de Spring Boot (~1MB/archivo), por debajo
+      # del cap de 5MB que valida Marketplace. El request de media lleva original+thumbnail.
+      max-file-size: ${MEDIA_MAX_FILE_SIZE:6MB}
+      max-request-size: ${MEDIA_MAX_REQUEST_SIZE:10MB}
 
 springdoc:
   api-docs:
@@ -47,6 +53,18 @@ app:
     code: UTOPIK_AGENT
     display-name: Utopik Agent
     avatar-color: lime
+  networking:
+    media:
+      # Bucket Supabase Storage de Publicaciones (binarios fuera de la BD).
+      bucket: ${NETWORKING_MEDIA_BUCKET:networking}
+      # Video DESACTIVADO: modelado en BD pero rechazado en servidor hasta tener capacidad.
+      video-enabled: ${NETWORKING_VIDEO_ENABLED:false}
+      max-images-per-post: ${NETWORKING_MAX_IMAGES_PER_POST:4}
+      max-optimized-bytes: ${NETWORKING_MAX_OPTIMIZED_BYTES:3145728}
+      max-thumbnail-bytes: ${NETWORKING_MAX_THUMB_BYTES:524288}
+      max-pending-per-owner: ${NETWORKING_MAX_PENDING_PER_OWNER:20}
+      max-daily-uploads-per-owner: ${NETWORKING_MAX_DAILY_UPLOADS_PER_OWNER:100}
+      pending-ttl-hours: ${NETWORKING_PENDING_TTL_HOURS:24}
   jwt:
     # Sin valor por defecto: el secreto HMAC (tokens propios OAuth/MCP) es obligatorio por entorno.
     secret: ${JWT_SECRET:}

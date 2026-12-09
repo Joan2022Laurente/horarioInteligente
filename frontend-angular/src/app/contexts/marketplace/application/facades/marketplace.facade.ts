@@ -61,6 +61,11 @@ export class MarketplaceFacade {
   /** El catálogo ya está cargado en memoria: filtrar no vuelve a golpear la base de datos. */
   setFilter(patch: Partial<ListingFilter>): void {
     this.store.filter.update((current) => ({ ...current, ...patch }));
+    // “Todo el Marketplace” significa todo: también apaga el modo solo-mías, que
+    // si no deja el catálogo reducido a lo propio sin que el rubro lo explique.
+    if (patch.category === 'ALL') {
+      this.store.onlyMine.set(false);
+    }
   }
 
   resetFilters(): void {

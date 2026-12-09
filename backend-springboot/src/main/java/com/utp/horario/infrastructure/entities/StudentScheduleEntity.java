@@ -28,7 +28,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "student_schedules", uniqueConstraints = {
-    @UniqueConstraint(name = "uq_student_schedule_period", columnNames = {"student_code", "period_name"})
+    @UniqueConstraint(name = "uq_student_schedule_dates", columnNames = {"student_code", "start_date", "end_date"})
 })
 @Getter
 @Setter
@@ -45,6 +45,10 @@ public class StudentScheduleEntity {
 
     @Column(name = "period_name", nullable = false, length = 64)
     private String periodName;
+
+    /** Código canónico del periodo en PAO (ej. "2263"); null en filas legacy previas a su captura. */
+    @Column(name = "period_code", length = 16)
+    private String periodCode;
 
     @Column(name = "week_number")
     private Integer weekNumber;

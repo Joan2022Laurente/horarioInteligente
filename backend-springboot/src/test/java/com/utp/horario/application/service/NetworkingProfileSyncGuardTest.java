@@ -74,6 +74,38 @@ class NetworkingProfileSyncGuardTest {
     }
 
     @Test
+    void authoritativeStudentFieldsOverrideStaleClientCycleAndCampus() {
+        // Caso real E2E 2026-12-09: cliente envía ciclo 1 y sede con formato viejo;
+        // el registro persistido (fuente institucional) dice ciclo 8 / Lima Centro.
+        StudentProfile student = StudentProfile.builder()
+                .studentCode("U23238787")
+                .fullName("Jhade Aquino")
+                .career("Ing. de Sistemas e Informática")
+                .campus("Lima Centro")
+                .currentCycle(8)
+                .build();
+        StudentNetworkingProfile incoming = StudentNetworkingProfile.builder()
+                .studentCode("U23238787")
+                .fullName("Jhade Aquino")
+                .career("Ing. de Sistemas e Informática")
+                .campus("Lima Centro - Sede Arequipa")
+                .cycle(1)
+                .skillsJson("[]")
+                .matchIntent("STUDY_BUDDY")
+                .build();
+
+        when(studentRepository.findByStudentCode("U23238787")).thenReturn(Optional.of(student));
+        when(networkingRepository.findById("U23238787")).thenReturn(Optional.empty());
+        when(networkingRepository.save(any(StudentNetworkingProfile.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        StudentNetworkingProfile saved = service.syncProfile("U23238787", incoming);
+
+        assertEquals(8, saved.getCycle());
+        assertEquals("Lima Centro", saved.getCampus());
+    }
+
+    @Test
     void explicitFreeWindowsAreValidatedAndNormalized() throws Exception {
         StudentProfile student = StudentProfile.builder()
                 .studentCode("U23307609")

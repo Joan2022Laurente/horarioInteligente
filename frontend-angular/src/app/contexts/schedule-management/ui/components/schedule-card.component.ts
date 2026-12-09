@@ -25,6 +25,9 @@ import { formatScheduleTimeRange } from '../../infrastructure/acl/graphql-time-p
  } @else {
  <span class="inline-flex items-center px-2.5 py-0.5 rounded-[var(--r-badge)] border-none text-[10.5px] font-semibold whitespace-nowrap bg-[var(--badge-solid-virtual-bg)] text-[var(--badge-solid-virtual-text)]">24/7</span>
  }
+ @if (event().metadata?.sessionType === 'EXAM') {
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-[var(--r-badge)] border border-[var(--border-subtle)] text-[10.5px] font-semibold whitespace-nowrap bg-[var(--surface-subtle)] text-[var(--foreground)]">Examen final</span>
+ }
  @if (event().modality === 'R' && event().metadata?.zoomLink) {
  <button (click)="zoomClick.emit(event().metadata!.zoomLink!); $event.stopPropagation()"
  aria-label="Unirse a Zoom"

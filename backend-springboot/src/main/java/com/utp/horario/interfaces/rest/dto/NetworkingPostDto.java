@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** Publicación social del feed de Study Match con datos reales de su autor. */
 @Data
@@ -52,6 +53,9 @@ public class NetworkingPostDto {
     private String category;
 
     private String content;
+
+    /** Adjuntos multimedia (imágenes en V1). Lista vacía en posts de solo texto. */
+    private List<NetworkingPostMediaDto> media;
 
     @JsonProperty("course_name")
     private String courseName;

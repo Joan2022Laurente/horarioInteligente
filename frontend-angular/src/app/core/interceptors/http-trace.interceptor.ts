@@ -96,7 +96,7 @@ export const httpTraceInterceptor: HttpInterceptorFn = (req, next) => {
         const status = err?.status ?? 0;
         const msg = err?.error?.message || err?.message || '';
         console.error(`[HTTP-TRACE] ❌ ${req.method} ${url} falló en ${ms}ms [Status: ${status}] ${msg}`);
-        const isExpiredAuth = status === 401 || (status === 403 && !url.includes('/admin/'));
+        const isExpiredAuth = status === 401 && url.includes('/auth/');
         if (isExpiredAuth) {
           return;
         }

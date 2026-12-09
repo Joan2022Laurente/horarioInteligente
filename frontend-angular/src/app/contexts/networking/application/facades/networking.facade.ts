@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { catchError, concatMap, forkJoin, from, of, tap, toArray } from 'rxjs';
 import { AuthService } from '@data/services/auth.service';
 import {
   BeaconCategory,
@@ -47,6 +48,7 @@ export class NetworkingFacade {
   readonly postsError = this.store.postsError.asReadonly();
   readonly postActionError = this.store.postActionError.asReadonly();
   readonly creatingPost = this.store.creatingPost.asReadonly();
+  readonly uploadingPostMedia = this.store.uploadingPostMedia.asReadonly();
   readonly likingPostId = this.store.likingPostId.asReadonly();
   readonly deletingPostId = this.store.deletingPostId.asReadonly();
   readonly connectingPostId = this.store.connectingPostId.asReadonly();
@@ -508,6 +510,64 @@ export class NetworkingFacade {
         );
       },
     });
+  }
+
+  /**
+   * Publica con imágenes: sube cada pareja optimizada (queda PENDING), luego crea el
+   * post con los media_ids. Solo el 200 del post inserta en el feed y resetea el
+   * composer. Si algo falla, se muestra el error real, el borrador se conserva y se
+   * limpian las PENDING ya subidas (best-effort); nunca se simula éxito.
+   */
+  createPostWithMedia(
+    draft: CreateNetworkingPostDraft,
+    attachments: readonly { originalBlob: Blob; thumbnailBlob: Blob; fileName: string }[],
+  ): void {
+    if (this.store.creatingPost() || this.store.uploadingPostMedia() || attachments.length === 0) return;
+    const asAgent = this.store.actAsAgent() && this.isAdmin();
+    this.store.creatingPost.set(true);
+    this.store.uploadingPostMedia.set(true);
+    this.store.postActionError.set(null);
+
+    const uploadedIds: string[] = [];
+    const fail = (err: unknown) => {
+      this.store.creatingPost.set(false);
+      this.store.uploadingPostMedia.set(false);
+      this.store.postActionError.set(
+        err instanceof Error ? err.message : 'No fue posible publicar con las imágenes.'
+      );
+      this.cleanupPendingMedia(uploadedIds);
+    };
+
+    from(attachments).pipe(
+      concatMap((att) => this.repository.uploadPostMedia(att.originalBlob, att.thumbnailBlob, att.fileName)
+        .pipe(tap((uploaded) => uploadedIds.push(uploaded.id)))),
+      toArray(),
+      catchError((err) => { fail(err); return of(null); }),
+    ).subscribe({
+      next: (uploaded) => {
+        if (!uploaded) return; // ya tratado en fail()
+        this.store.uploadingPostMedia.set(false);
+        const finalDraft: CreateNetworkingPostDraft = {
+          ...draft,
+          media_ids: uploaded.map((item) => item.id),
+        };
+        this.repository.createPost(finalDraft, asAgent).subscribe({
+          next: (post) => {
+            this.store.creatingPost.set(false);
+            this.store.posts.update((list) => [post, ...list.filter((item) => item.id !== post.id)]);
+            this.store.postComposerReset.update((value) => value + 1);
+          },
+          error: fail,
+        });
+      },
+      error: fail,
+    });
+  }
+
+  private cleanupPendingMedia(mediaIds: readonly string[]): void {
+    if (mediaIds.length === 0) return;
+    forkJoin(mediaIds.map((id) => this.repository.deletePendingMedia(id)
+      .pipe(catchError(() => of(false))))).subscribe();
   }
 
   togglePostLike(postId: string): void {

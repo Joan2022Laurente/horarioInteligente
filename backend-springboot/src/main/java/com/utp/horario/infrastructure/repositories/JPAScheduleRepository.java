@@ -32,11 +32,27 @@ public interface JPAScheduleRepository extends JpaRepository<StudentScheduleEnti
             + "WHERE s.id = :id")
     Optional<StudentScheduleEntity> findWithCoursesById(@Param("id") String id);
 
-    /** Último horario registrado del alumno ordenado por fecha de sincronización descendente. */
+    /** Horario de un alumno por su rango de fechas (identidad estable del periodo, a diferencia del nombre). */
+    @Query("SELECT DISTINCT s FROM StudentScheduleEntity s "
+            + "LEFT JOIN FETCH s.courses "
+            + "WHERE s.studentCode = :code AND s.startDate = :start AND s.endDate = :end")
+    Optional<StudentScheduleEntity> findByStudentCodeAndStartDateAndEndDateWithCourses(
+            @Param("code") String code, @Param("start") java.time.LocalDate start, @Param("end") java.time.LocalDate end);
+
+    /** Todas las filas de horario del alumno (para limpieza de hermanas solapadas tras guardar). */
+    List<StudentScheduleEntity> findAllByStudentCode(String code);
+
+    /**
+     * Horarios del alumno ordenados para lectura por defecto: primero el rango que contiene hoy,
+     * luego los ya vencidos por sincronización reciente, y al final los futuros (nunca sombrean al vigente).
+     */
     @Query("SELECT DISTINCT s FROM StudentScheduleEntity s "
             + "LEFT JOIN FETCH s.courses "
             + "WHERE s.studentCode = :code "
-            + "ORDER BY s.lastSyncedDate DESC")
+            + "ORDER BY CASE "
+            + "WHEN s.startDate <= CURRENT_DATE AND s.endDate >= CURRENT_DATE THEN 0 "
+            + "WHEN s.endDate < CURRENT_DATE THEN 1 ELSE 2 END, "
+            + "s.lastSyncedDate DESC")
     List<StudentScheduleEntity> findLatestByStudentCodeWithCourses(@Param("code") String code);
 
     /** Todos los horarios con su catálogo (para listados sin problema N+1 de catálogo). */

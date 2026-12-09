@@ -6,6 +6,7 @@ import {
   CreateNetworkingPostDraft,
   MatchIntent,
   NetworkingPostFilters,
+  NetworkingPostMediaRow,
   NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBeaconRow,
@@ -87,6 +88,14 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
 
   createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow> {
     return this.service.createPost(draft, asAgent);
+  }
+
+  uploadPostMedia(original: Blob, thumbnail: Blob, fileName: string): Observable<NetworkingPostMediaRow> {
+    return this.service.uploadPostMedia(original, thumbnail, fileName);
+  }
+
+  deletePendingMedia(mediaId: string): Observable<boolean> {
+    return this.service.deletePendingMedia(mediaId);
   }
 
   togglePostLike(id: string, asAgent: boolean): Observable<NetworkingPostRow> {

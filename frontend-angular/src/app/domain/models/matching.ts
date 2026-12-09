@@ -9,6 +9,17 @@ export type NetworkingPostCategory = 'PROYECTO' | 'IDEA' | 'AVISO' | 'EQUIPO' | 
 
 export type NetworkingPostActorType = 'STUDENT' | 'AGENT';
 
+export type NetworkingMediaKind = 'IMAGE' | 'VIDEO';
+
+export interface NetworkingPostMediaRow {
+  id: string;
+  kind: NetworkingMediaKind;
+  original_url: string;
+  thumbnail_url?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
 export interface NetworkingPostRow {
   id: string;
   author_code: string;
@@ -23,6 +34,7 @@ export interface NetworkingPostRow {
   is_verified: boolean;
   category: NetworkingPostCategory;
   content: string;
+  media: NetworkingPostMediaRow[];
   course_name?: string | null;
   beacon_id?: string | null;
   beacon_title?: string | null;
@@ -43,6 +55,8 @@ export interface CreateNetworkingPostDraft {
   course_name?: string | null;
   beacon_id?: string | null;
   parent_post_id?: string | null;
+  /** Ids de media PENDING emitidos por el endpoint de subida (nunca URLs externas). */
+  media_ids?: string[];
 }
 
 export interface NetworkingPostFilters {

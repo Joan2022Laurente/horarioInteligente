@@ -5,6 +5,7 @@ import { ApiResponse } from '@domain/models/utp.model';
 import {
   CreateNetworkingPostDraft,
   NetworkingPostFilters,
+  NetworkingPostMediaRow,
   NetworkingPostRow,
   StudentNetworkingProfile,
   StudyBuddyMatch,
@@ -404,6 +405,42 @@ export class NetworkingService {
       catchError(err => {
         const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo crear la publicación.';
         this.uiFeedback.error('No se pudo crear la publicación.', msg);
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  /** Sube la pareja WebP ya optimizada; la media queda PENDING hasta crear el post con su id. */
+  uploadPostMedia(original: Blob, thumbnail: Blob, fileName: string): Observable<NetworkingPostMediaRow> {
+    const formData = new FormData();
+    const safeName = (fileName || 'imagen').replace(/\.[^.]+$/, '') || 'imagen';
+    formData.append('original', original, `${safeName}.webp`);
+    formData.append('thumbnail', thumbnail, `${safeName}_thumb.webp`);
+    return this.http.post<ApiResponse<NetworkingPostMediaRow>>(`${this.apiUrl}/media`, formData).pipe(
+      map(res => {
+        if (!res.success || !res.data?.id || !res.data?.original_url) {
+          throw new Error(res.error || 'El servidor no confirmó la subida de la imagen.');
+        }
+        return res.data;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo subir la imagen.';
+        return throwError(() => new Error(msg));
+      })
+    );
+  }
+
+  /** Limpieza de una media PENDING propia (adjunto aún no publicado). */
+  deletePendingMedia(mediaId: string): Observable<boolean> {
+    return this.http.delete<ApiResponse<void>>(`${this.apiUrl}/media/${encodeURIComponent(mediaId)}`).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error || 'No se pudo eliminar la imagen subida.');
+        }
+        return true;
+      }),
+      catchError(err => {
+        const msg = err?.error?.error || err?.error?.message || err?.message || 'No se pudo eliminar la imagen subida.';
         return throwError(() => new Error(msg));
       })
     );

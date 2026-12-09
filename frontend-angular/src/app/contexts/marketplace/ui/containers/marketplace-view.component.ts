@@ -36,7 +36,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <span
  class="px-2.5 py-1 text-[11px] font-sans tabular-nums font-semibold text-[var(--text-muted)] bg-[var(--surface-card)] shadow-none rounded-[var(--r-badge)]"
  >
- {{ facade.listings().length }} {{ facade.listings().length === 1 ? 'publicación' : 'publicaciones' }}
+ {{ facade.listings().length }} {{ facade.listings().length === 1 ? 'publicación' : 'publicaciones' }}@if (facade.onlyMine()) {<span> · solo tuyas</span>}
  </span>
  }
  </div>

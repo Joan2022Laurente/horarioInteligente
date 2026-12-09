@@ -47,6 +47,8 @@ export class NetworkingStore {
   readonly postsError = signal<string | null>(null);
   readonly postActionError = signal<string | null>(null);
   readonly creatingPost = signal(false);
+  /** Subida de adjuntos del composer en curso (fase previa a crear el post). */
+  readonly uploadingPostMedia = signal(false);
   readonly likingPostId = signal<string | null>(null);
   readonly deletingPostId = signal<string | null>(null);
   readonly connectingPostId = signal<string | null>(null);

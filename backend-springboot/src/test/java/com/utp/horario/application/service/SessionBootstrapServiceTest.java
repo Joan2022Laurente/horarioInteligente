@@ -171,6 +171,27 @@ class SessionBootstrapServiceTest {
     }
 
     @Test
+    @DisplayName("El UUID de sección PAO de las sesiones manda sobre la sección numérica del catálogo")
+    void sessionUuidSectionWinsOverCatalogNumericSection() throws Exception {
+        ScheduleInterval schedule = scheduleWith(
+                List.of(Course.builder().code("100000SI58").section("34376").build()),
+                List.of(ClassSession.builder()
+                        .courseCode("100000SI58")
+                        .section("34376")
+                        .sectionId("8240b41f-34da-55d2-b4e1-95b2b19cd2f7")
+                        .build()));
+        when(scheduleSyncHandler.ensureFreshSchedule(eq(STUDENT), eq(TOKEN), eq(PERIOD), any(LocalDate.class)))
+                .thenReturn(schedule);
+        when(syllabusService.getSyllabus(anyString(), anyString(), nullable(String.class), eq(TOKEN)))
+                .thenReturn(mock(Syllabus.class));
+
+        bootstrapService.bootstrapStudentData(STUDENT, TOKEN, PERIOD);
+
+        verify(syllabusService).getSyllabus("100000SI58", "8240b41f-34da-55d2-b4e1-95b2b19cd2f7", null, TOKEN);
+        verify(syllabusService, never()).getSyllabus("100000SI58", "34376", null, TOKEN);
+    }
+
+    @Test
     @DisplayName("Identidad ausente es rechazada antes de invocar al handler de horario")
     void blankIdentityIsRejected() {
         assertThrows(IllegalArgumentException.class,

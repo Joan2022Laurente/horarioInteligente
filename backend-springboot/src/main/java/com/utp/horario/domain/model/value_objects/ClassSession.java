@@ -35,6 +35,8 @@ public class ClassSession {
     private String environmentType;
     private String classLink;
     private String sectionId;
+    /** Origen institucional: REGULAR (clase) o EXAM (evaluación final del periodo). Null en sesiones legacy sin resincronizar. */
+    private String sessionType;
 
     @JsonProperty("classLink")
     public void setClassLinkRaw(String link) {

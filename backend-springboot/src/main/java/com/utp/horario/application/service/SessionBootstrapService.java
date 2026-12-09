@@ -249,21 +249,29 @@ public class SessionBootstrapService {
      */
     private List<CourseTarget> enrolledCourseTargets(ScheduleInterval schedule) {
         Map<String, String> sectionByCode = new LinkedHashMap<>();
-        if (schedule.getCourses() != null) {
-            for (Course c : schedule.getCourses()) {
-                if (c.getCode() != null && !c.getCode().isBlank()) {
-                    String sec = normalize(c.getSection());
-                    sectionByCode.putIfAbsent(c.getCode().trim(), sec != null ? sec : "");
-                }
-            }
-        }
+        // Primero el UUID de sección PAO desde las sesiones (clave canónica que la
+        // pasarela y la SPA oficial usan); la sección numérica del catálogo es solo
+        // respaldo cuando ninguna sesión trae UUID.
         if (schedule.getClasses() != null) {
             for (ClassSession cs : schedule.getClasses()) {
                 if (cs.getCourseCode() != null && !cs.getCourseCode().isBlank()) {
                     String code = cs.getCourseCode().trim();
                     String sec = normalize(cs.getSectionId());
+                    if (sec != null && !sec.isBlank()) {
+                        sectionByCode.putIfAbsent(code, sec);
+                    } else {
+                        sectionByCode.putIfAbsent(code, "");
+                    }
+                }
+            }
+        }
+        if (schedule.getCourses() != null) {
+            for (Course c : schedule.getCourses()) {
+                if (c.getCode() != null && !c.getCode().isBlank()) {
+                    String code = c.getCode().trim();
                     String current = sectionByCode.get(code);
                     if (current == null || current.isBlank()) {
+                        String sec = normalize(c.getSection());
                         sectionByCode.put(code, sec != null ? sec : "");
                     }
                 }

@@ -160,8 +160,11 @@ public class NetworkingController {
     public ResponseEntity<ApiResponse<Void>> deletePost(
             @CurrentStudent String studentId,
             @PathVariable String id) {
-        networkingPostService.deletePost(id, studentId, adminAccessService.isAdmin(studentId));
-        return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada", null));
+        boolean mediaCleaned = networkingPostService.deletePost(id, studentId, adminAccessService.isAdmin(studentId));
+        String message = mediaCleaned
+                ? "Publicación eliminada"
+                : "Publicación eliminada; no se pudieron limpiar todas las imágenes almacenadas";
+        return ResponseEntity.ok(ApiResponse.ok(message, null));
     }
 
     /** Perfiles candidatos REALES para el Matching Dual (canales ocultos hasta match mutuo ACCEPTED). */

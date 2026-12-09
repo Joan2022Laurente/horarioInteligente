@@ -18,6 +18,7 @@ export interface TodayClass {
   readonly zoomLink: string | null;
   readonly classLink?: string;
   readonly syllabusUrl?: string;
+  readonly sessionType?: string;
   readonly isLongLasting: boolean;
 }
 

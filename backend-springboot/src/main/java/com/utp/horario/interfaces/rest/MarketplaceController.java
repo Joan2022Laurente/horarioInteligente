@@ -6,25 +6,20 @@ import com.utp.horario.application.handle.PublishMarketplaceCommandHandler;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.domain.model.repositories.IStudentRepository;
 import com.utp.horario.infrastructure.security.CurrentStudent;
+import com.utp.horario.infrastructure.storage.SupabaseStorageService;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.MarketplacePublishRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,16 +35,7 @@ public class MarketplaceController {
 
     private final PublishMarketplaceCommandHandler marketplaceCommandHandler;
     private final IStudentRepository studentRepository;
-
-    @Value("${SUPABASE_URL:}")
-    private String supabaseUrl;
-
-    @Value("${SUPABASE_SERVICE_ROLE_KEY:}")
-    private String supabaseServiceRoleKey;
-
-    private final HttpClient storageHttpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
+    private final SupabaseStorageService storageService;
 
     @Operation(summary = "Catálogo unificado con filtros por tipo, categoría, estado y búsqueda")
     @GetMapping
@@ -163,8 +149,7 @@ public class MarketplaceController {
         if (!"image/webp".equalsIgnoreCase(originalType) || !"image/webp".equalsIgnoreCase(thumbnailType)) {
             return ResponseEntity.badRequest().body(ApiResponse.fail("Las imágenes deben estar comprimidas en WebP."));
         }
-        if (supabaseUrl == null || supabaseUrl.isBlank()
-                || supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()) {
+        if (!storageService.isConfigured()) {
             return ResponseEntity.status(503).body(ApiResponse.fail("Almacenamiento de imágenes no configurado en el servidor."));
         }
 
@@ -174,13 +159,13 @@ public class MarketplaceController {
 
         boolean originalUploaded = false;
         try {
-            uploadObjectToSupabase(originalPath, original.getBytes());
+            storageService.upload("marketplace", originalPath, original.getBytes(), "image/webp");
             originalUploaded = true;
-            uploadObjectToSupabase(thumbnailPath, thumbnail.getBytes());
+            storageService.upload("marketplace", thumbnailPath, thumbnail.getBytes(), "image/webp");
         } catch (Exception e) {
             if (originalUploaded) {
                 try {
-                    deleteObjectFromSupabase(originalPath);
+                    storageService.delete("marketplace", originalPath);
                 } catch (Exception cleanupError) {
                     log.warn("[MarketplaceController] No se pudo limpiar la imagen original tras fallo de subida: {}", cleanupError.getMessage());
                 }
@@ -189,29 +174,10 @@ public class MarketplaceController {
             return ResponseEntity.status(502).body(ApiResponse.fail("No se pudo subir la imagen al almacenamiento: " + e.getMessage()));
         }
 
-        String cleanBase = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
         Map<String, String> urls = new LinkedHashMap<>();
-        urls.put("originalUrl", cleanBase + "/storage/v1/object/public/marketplace/" + originalPath);
-        urls.put("thumbnailUrl", cleanBase + "/storage/v1/object/public/marketplace/" + thumbnailPath);
+        urls.put("originalUrl", storageService.publicUrl("marketplace", originalPath));
+        urls.put("thumbnailUrl", storageService.publicUrl("marketplace", thumbnailPath));
         return ResponseEntity.ok(ApiResponse.ok("Imagen subida correctamente", urls));
-    }
-
-    private void uploadObjectToSupabase(String objectPath, byte[] bytes) throws Exception {
-        String cleanBase = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
-        String endpoint = cleanBase + "/storage/v1/object/marketplace/" + objectPath;
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(15))
-                .header("apikey", supabaseServiceRoleKey)
-                .header("Authorization", "Bearer " + supabaseServiceRoleKey)
-                .header("Content-Type", "image/webp")
-                .header("x-upsert", "true")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(bytes))
-                .build();
-        HttpResponse<String> res = storageHttpClient.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new IllegalStateException("Supabase Storage HTTP " + res.statusCode() + ": " + res.body());
-        }
     }
 
     @Operation(summary = "Eliminar publicación propia")
@@ -237,12 +203,12 @@ public class MarketplaceController {
         addStoragePath(item.getImageUrl(), objectPaths);
         addStoragePath(item.getThumbnailUrl(), objectPaths);
         if (objectPaths.isEmpty()) return true;
-        if (supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()) return false;
+        if (!storageService.isConfigured()) return false;
 
         boolean allCleaned = true;
         for (String objectPath : objectPaths) {
             try {
-                deleteObjectFromSupabase(objectPath);
+                storageService.delete("marketplace", objectPath);
             } catch (Exception e) {
                 allCleaned = false;
                 log.warn("[MarketplaceController] No se pudo eliminar la imagen [{}]: {}", objectPath, e.getMessage());
@@ -258,22 +224,6 @@ public class MarketplaceController {
         if (index < 0) return;
         String path = publicUrl.substring(index + marker.length());
         if (!path.isBlank()) target.add(path);
-    }
-
-    private void deleteObjectFromSupabase(String objectPath) throws Exception {
-        String cleanBase = supabaseUrl.endsWith("/") ? supabaseUrl.substring(0, supabaseUrl.length() - 1) : supabaseUrl;
-        String endpoint = cleanBase + "/storage/v1/object/marketplace/" + objectPath;
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(15))
-                .header("apikey", supabaseServiceRoleKey)
-                .header("Authorization", "Bearer " + supabaseServiceRoleKey)
-                .DELETE()
-                .build();
-        HttpResponse<String> res = storageHttpClient.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 404 && (res.statusCode() < 200 || res.statusCode() >= 300)) {
-            throw new IllegalStateException("Supabase Storage HTTP " + res.statusCode() + ": " + res.body());
-        }
     }
 
     @Operation(summary = "Publicar un nuevo producto o servicio en el marketplace")

@@ -8,6 +8,7 @@ import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
 import com.utp.horario.infrastructure.entities.NetworkingPostEntity;
 import com.utp.horario.interfaces.rest.dto.NetworkingPostDto;
+import com.utp.horario.interfaces.rest.dto.NetworkingPostMediaDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -61,7 +62,8 @@ public class NetworkingPostMapper {
             StudentProfile author,
             StudyBeacon beacon,
             String viewerCode,
-            boolean adminViewer) {
+            boolean adminViewer,
+            List<NetworkingPostMediaDto> media) {
         if (post == null) return null;
         Set<String> likes = post.getLikedByCodes() == null ? Set.of() : post.getLikedByCodes();
         String viewer = viewerCode == null ? null : viewerCode.trim().toUpperCase();
@@ -85,6 +87,7 @@ public class NetworkingPostMapper {
                 .verified(!isAgent)
                 .category(post.getCategory())
                 .content(post.getContent())
+                .media(media != null ? media : List.of())
                 .courseName(post.getCourseName())
                 .beaconId(post.getBeaconId())
                 .beaconTitle(beacon != null ? beacon.getCourseName() : null)

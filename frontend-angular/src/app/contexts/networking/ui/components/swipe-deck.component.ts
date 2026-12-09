@@ -137,8 +137,8 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  @if (nextCard(); as behind) {
  <div class="swipe-card-behind p-5 flex flex-col justify-between">
  <div class="flex items-center justify-between">
- <span class="px-2.5 py-1 text-[11px] font-semibold tabular-nums bg-[var(--accent-lime)]/10 text-[var(--accent-lime)] border-none" style="border-radius: var(--r-badge)">
- {{ behind.compatibility !== null ? behind.compatibility + '% compatible' : 'Compatibilidad no calculada' }}
+ <span class="text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+ {{ behind.compatibility !== null ? behind.compatibility + '% de coincidencia' : 'Coincidencia no calculada' }}
  </span>
  <span class="text-[11px] text-[var(--text-muted)]">{{ behind.campus || 'Sede no registrada' }}</span>
  </div>
@@ -176,14 +176,11 @@ const SWIPE_VELOCITY_THRESHOLD = 0.55;
  <!-- Cabecera limpia -->
  <div class="flex items-center justify-between gap-2">
  @if (card.compatibility !== null) {
- <span
- class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold tabular-nums bg-[var(--utopik-carbon-black)] text-[var(--accent-lime)]"
- >
- <lucide-icon name="zap" class="h-3.5 w-3.5"></lucide-icon>
- <span>{{ card.compatibility }}% Match</span>
+ <span class="text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+ {{ card.compatibility }}% de coincidencia
  </span>
  } @else {
- <span class="text-xs font-bold text-[var(--accent-lime)]">Compatibilidad no calculada</span>
+ <span class="text-[11px] font-medium text-[var(--text-muted)]">Coincidencia no calculada</span>
  }
 
  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)] bg-[var(--surface-subtle)]">

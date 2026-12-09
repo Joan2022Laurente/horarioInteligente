@@ -24,8 +24,9 @@ function triggerAutoLogout(injector: Injector): void {
 /**
  * Interceptor funcional HTTP que inyecta automáticamente el token JWT Bearer
  * y el encabezado de identidad x-user-id en todas las solicitudes salientes al backend Spring Boot.
- * Si el token expiró o el servidor rechaza la sesión (401/403), cierra la sesión automáticamente
- * para devolver al usuario al formulario de login.
+ * Solo cierra la sesión si el JWT expiró localmente o si un endpoint de autenticación
+ * lo rechaza (401 en /auth/): un 401/403 de un recurso (p. ej. un sílabo no autorizado
+ * en PAO) se propaga como error visible y jamás expulsa al usuario.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const injector = inject(Injector);
@@ -55,9 +56,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && !isLoginRequest) {
         const status = err.status;
-        const isExpiredSession =
-          status === 401 ||
-          (status === 403 && !req.url.includes('/admin/') && (isJwtExpired(profile?.token) || !!profile?.token));
+        const isAuthEndpoint = req.url.includes('/auth/');
+        const tokenExpired = isJwtExpired(profile?.token);
+        const isExpiredSession = tokenExpired || (status === 401 && isAuthEndpoint);
         if (isExpiredSession) {
           triggerAutoLogout(injector);
         }

@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { ApiResponse } from '@domain/models/utp.model';
 import { environment } from '@env/environment';
+import { ImageProcessingService } from './image-processing.service';
 
 export interface ProcessedMedia {
   originalBlob: Blob;
@@ -29,6 +30,7 @@ export interface UploadMediaResult {
 })
 export class MarketplaceMediaService {
   private readonly http = inject(HttpClient);
+  private readonly imageProcessing = inject(ImageProcessingService);
 
   private get mediaUploadUrl(): string {
     return `${environment.businessApiUrl}/marketplace/media`;
@@ -40,26 +42,13 @@ export class MarketplaceMediaService {
    * 2. Thumbnail ligero: Máx 300px preservando aspect ratio, WebP Q=0.72
    */
   async processImage(file: File): Promise<ProcessedMedia> {
-    const img = await this.loadImage(file);
-    const previewUrl = URL.createObjectURL(file);
-
-    // 1. Optimizar imagen original
-    const { blob: originalBlob, width: origW, height: origH } = await this.resizeAndCompress(img, 1200, 1200, 0.82);
-
-    // 2. Optimizar miniatura (thumbnail)
-    const { blob: thumbnailBlob, width: thumbW, height: thumbH } = await this.resizeAndCompress(img, 320, 320, 0.72);
-
-    return {
-      originalBlob,
-      thumbnailBlob,
-      previewUrl,
-      originalWidth: origW,
-      originalHeight: origH,
-      thumbnailWidth: thumbW,
-      thumbnailHeight: thumbH,
-      originalSizeBytes: originalBlob.size,
-      thumbnailSizeBytes: thumbnailBlob.size
-    };
+    // Mismos parámetros históricos de Marketplace, ahora sobre el pipeline compartido.
+    return this.imageProcessing.processImage(file, {
+      maxOriginalPx: 1200,
+      originalQuality: 0.82,
+      maxThumbnailPx: 320,
+      thumbnailQuality: 0.72,
+    });
   }
 
   /**
@@ -88,67 +77,5 @@ export class MarketplaceMediaService {
         return throwError(() => new Error(msg));
       })
     );
-  }
-
-  private loadImage(file: File): Promise<HTMLImageElement> {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const objectUrl = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(objectUrl);
-        resolve(img);
-      };
-      img.onerror = (e) => {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('No se pudo cargar la imagen para procesamiento'));
-      };
-      img.src = objectUrl;
-    });
-  }
-
-  private resizeAndCompress(
-    img: HTMLImageElement,
-    maxWidth: number,
-    maxHeight: number,
-    quality: number
-  ): Promise<{ blob: Blob; width: number; height: number }> {
-    return new Promise((resolve, reject) => {
-      let width = img.naturalWidth || img.width;
-      let height = img.naturalHeight || img.height;
-
-      // Escalar proporcionalmente manteniendo el aspecto
-      if (width > maxWidth || height > maxHeight) {
-        const ratio = Math.min(maxWidth / width, maxHeight / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-
-      if (!ctx) {
-        return reject(new Error('No se pudo obtener el contexto 2D del Canvas'));
-      }
-
-      // Suavizado bicúbico
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, width, height);
-
-      // El backend almacena WebP: si el navegador no puede exportarlo, se falla de forma visible.
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve({ blob, width, height });
-          } else {
-            reject(new Error('El navegador no pudo exportar la imagen en WebP.'));
-          }
-        },
-        'image/webp',
-        quality
-      );
-    });
   }
 }
