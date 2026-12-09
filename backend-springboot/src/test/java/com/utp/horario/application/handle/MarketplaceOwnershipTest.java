@@ -56,6 +56,18 @@ class MarketplaceOwnershipTest {
     }
 
     @Test
+    void soldProductCanBeRevertedToAvailableByItsSeller() {
+        MarketplaceItem item = itemOwnedBy("U23307609", "PRODUCT");
+        item.setStatus("SOLD");
+        when(repository.findById("mkt-1")).thenReturn(Optional.of(item));
+        when(repository.save(any(MarketplaceItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var updated = handler.updateStatus("mkt-1", "AVAILABLE", "U23307609");
+
+        assertEquals("AVAILABLE", updated.orElseThrow().getStatus());
+    }
+
+    @Test
     void dtoSerializesIsMineForTheFrontendContract() throws Exception {
         MarketplaceDto dto = MarketplaceDto.builder().id("mkt-1").mine(true).build();
 

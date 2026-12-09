@@ -81,7 +81,8 @@ public class MarketplaceController {
         }
         try {
             return marketplaceCommandHandler.updateStatus(id, newStatus, studentId)
-                    .map(updated -> ResponseEntity.ok(ApiResponse.ok("Estado actualizado correctamente", updated)))
+                    .map(updated -> ResponseEntity.ok(ApiResponse.ok("Estado actualizado correctamente",
+                            enrichSellerData(List.of(updated), studentId).get(0))))
                     .orElseGet(() -> ResponseEntity.status(404).body(ApiResponse.fail("Publicación no encontrada")));
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(ApiResponse.fail(e.getMessage()));
@@ -99,9 +100,9 @@ public class MarketplaceController {
                     ? null
                     : studentRepository.findByStudentCode(sellerCode).orElse(null);
 
-            String sellerName = seller != null && seller.getFullName() != null
+            String sellerName = greetingFirstName(seller != null && seller.getFullName() != null
                     ? seller.getFullName()
-                    : (item.getTutorName() != null ? item.getTutorName() : sellerCode);
+                    : (item.getTutorName() != null ? item.getTutorName() : sellerCode));
             String title = item.getTitle() != null ? item.getTitle() : "publicación";
             String message = String.format(
                     "Hola %s, vi tu publicación de '%s' en el Marketplace de Horario UTP y me interesa coordinar.",
@@ -327,6 +328,30 @@ public class MarketplaceController {
             item.setMine(viewer != null && code != null && viewer.equalsIgnoreCase(code));
         }
         return items;
+    }
+
+    /**
+     * Primer nombre normalizado para el saludo al vendedor: el registro institucional
+     * trae el nombre legal en mayúsculas ("JOAN JOAQUIN …"); el mensaje a una persona
+     * suena natural con solo su primer nombre en caja editorial ("Joan").
+     */
+    static String greetingFirstName(String fullName) {
+        String clean = trimToNullStatic(fullName);
+        if (clean == null) {
+            return null;
+        }
+        String first = clean.split("\\s+")[0];
+        if (first.isEmpty()) {
+            return null;
+        }
+        return first.substring(0, 1).toUpperCase(java.util.Locale.ROOT)
+                + first.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static String trimToNullStatic(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String trimToNull(String value) {

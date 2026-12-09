@@ -270,7 +270,7 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <div class="pt-4 mt-4">
  @if (item.isMine) {
  <div class="flex flex-wrap gap-2">
- @if (item.status === 'PAUSED' || item.status === 'RESERVED') {
+ @if (item.status === 'PAUSED' || item.status === 'RESERVED' || item.status === 'SOLD') {
  <button
  type="button"
  [disabled]="facade.mutating()"
