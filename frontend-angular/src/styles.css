@@ -826,6 +826,10 @@ video {
   margin-left: 0.375rem;
 }
 
+.ml-4{
+  margin-left: 1rem;
+}
+
 .ml-auto{
   margin-left: auto;
 }
@@ -5495,6 +5499,10 @@ button, [role="button"] {
 
   .sm\:col-span-6{
     grid-column: span 6 / span 6;
+  }
+
+  .sm\:ml-6{
+    margin-left: 1.5rem;
   }
 
   .sm\:mt-10{

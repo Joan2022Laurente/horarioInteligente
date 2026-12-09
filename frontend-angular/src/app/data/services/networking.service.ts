@@ -391,8 +391,10 @@ export class NetworkingService {
     );
   }
 
-  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow> {
-    return this.http.post<ApiResponse<NetworkingPostRow>>(`${this.apiUrl}/posts`, draft).pipe(
+  createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow> {
+    return this.http.post<ApiResponse<NetworkingPostRow>>(
+      `${this.apiUrl}/posts?asAgent=${asAgent ? 'true' : 'false'}`, draft
+    ).pipe(
       map(res => {
         if (!res.success || !res.data) {
           throw new Error(res.error || 'No se pudo crear la publicación.');
@@ -407,9 +409,9 @@ export class NetworkingService {
     );
   }
 
-  togglePostLike(id: string): Observable<NetworkingPostRow> {
+  togglePostLike(id: string, asAgent: boolean): Observable<NetworkingPostRow> {
     return this.http.post<ApiResponse<NetworkingPostRow>>(
-      `${this.apiUrl}/posts/${encodeURIComponent(id)}/like`,
+      `${this.apiUrl}/posts/${encodeURIComponent(id)}/like?asAgent=${asAgent ? 'true' : 'false'}`,
       {}
     ).pipe(
       map(res => {

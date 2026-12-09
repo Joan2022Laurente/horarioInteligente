@@ -71,7 +71,7 @@ const CATEGORY_LABELS: Record<string, string> = {
                 }
               </select>
 
-              @if (myBeacons().length > 0) {
+              @if (!facade.actAsAgent() && myBeacons().length > 0) {
                 <select
                   #beaconSelect
                   [value]="selectedBeaconId() ?? ''"
@@ -85,6 +85,22 @@ const CATEGORY_LABELS: Record<string, string> = {
                     <option [value]="beacon.id">{{ beacon.courseName }} · {{ beacon.locationName }}</option>
                   }
                 </select>
+              }
+
+              @if (facade.isAdmin()) {
+                <button
+                  type="button"
+                  (click)="toggleAgentMode()"
+                  [attr.aria-pressed]="facade.actAsAgent()"
+                  class="net-btn px-3 py-2 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+                  style="border-radius: var(--r-badge)"
+                  [ngClass]="facade.actAsAgent()
+                    ? 'bg-[var(--accent-lime)]/15 text-[var(--accent-lime)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-[var(--foreground)]'"
+                >
+                  <lucide-icon name="bot" class="h-3.5 w-3.5"></lucide-icon>
+                  <span>{{ facade.actAsAgent() ? 'Utopik Agent activo' : 'Publicar como Utopik Agent' }}</span>
+                </button>
               }
 
               <span class="ml-auto text-[10px] tabular-nums text-[var(--text-muted)]">{{ draft().length }}/500</span>
@@ -139,7 +155,7 @@ const CATEGORY_LABELS: Record<string, string> = {
         </div>
       } @else {
         <div class="space-y-4">
-          @for (post of facade.posts(); track post.id) {
+          @for (post of rootPosts(); track post.id) {
             <article class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
               <header class="flex items-start gap-3">
                 <div appInView #postAvatarView="appInView" class="h-10 w-10 circle bg-[var(--surface-subtle)] text-[var(--accent-lime)] font-bold flex items-center justify-center shrink-0 overflow-hidden">
@@ -157,15 +173,21 @@ const CATEGORY_LABELS: Record<string, string> = {
                 <div class="min-w-0 flex-1">
                   <p class="flex items-center gap-1.5 text-sm font-bold text-[var(--foreground)] min-w-0">
                     <span class="truncate">{{ post.author_name || post.author_code }}</span>
-                    @if (post.is_verified) {
+                    @if (post.is_official_agent) {
+                      <app-verified-badge size="xs" label="Agente oficial" tooltip="Utopik Agent, asistente oficial de la aplicación" />
+                    } @else if (post.is_verified) {
                       <app-verified-badge size="xs" />
                     }
                   </p>
-                  <p class="text-[11px] text-[var(--text-muted)] truncate">
-                    {{ post.author_career || 'Carrera no registrada' }}
-                    @if (post.author_cycle) { · Ciclo {{ post.author_cycle }} }
-                    @if (post.author_campus) { · {{ post.author_campus }} }
-                  </p>
+                  @if (post.is_official_agent) {
+                    <p class="text-[11px] text-[var(--text-muted)] truncate">Actualizaciones oficiales de la aplicación</p>
+                  } @else {
+                    <p class="text-[11px] text-[var(--text-muted)] truncate">
+                      {{ post.author_career || 'Carrera no registrada' }}
+                      @if (post.author_cycle) { · Ciclo {{ post.author_cycle }} }
+                      @if (post.author_campus) { · {{ post.author_campus }} }
+                    </p>
+                  }
                 </div>
                 <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide bg-[var(--surface-subtle)] text-[var(--text-muted)] shrink-0" style="border-radius: var(--r-badge)">
                   {{ categoryLabel(post.category) }}
@@ -220,16 +242,16 @@ const CATEGORY_LABELS: Record<string, string> = {
                   type="button"
                   [disabled]="facade.likingPostId() === post.id"
                   (click)="facade.togglePostLike(post.id)"
-                  [attr.aria-pressed]="post.liked_by_me"
+                  [attr.aria-pressed]="isLiked(post)"
                   class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97] disabled:opacity-40"
                   style="border-radius: var(--r-badge)"
-                  [class.text-[var(--accent-lime)]]="post.liked_by_me"
+                  [class.text-[var(--accent-lime)]]="isLiked(post)"
                 >
                   <lucide-icon name="heart" class="h-3.5 w-3.5"></lucide-icon>
                   <span class="tabular-nums">{{ post.like_count }}</span>
                 </button>
 
-                @if (post.author_code !== facade.myStudentCode()) {
+                @if (!post.is_official_agent && post.author_code !== facade.myStudentCode()) {
                   @switch (facade.postConnectionState(post.author_code)) {
                     @case ('PENDING') {
                       <span class="px-3 py-1.5 text-[11px] font-semibold bg-[var(--surface-subtle)] text-[var(--text-muted)]" style="border-radius: var(--r-badge)">Pendiente</span>
@@ -264,7 +286,19 @@ const CATEGORY_LABELS: Record<string, string> = {
                   }
                 }
 
-                @if (post.author_code === facade.myStudentCode()) {
+                @if (!post.parent_post_id) {
+                  <button
+                    type="button"
+                    (click)="startReply(post)"
+                    class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-[11px] font-semibold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-none active:scale-[0.97]"
+                    style="border-radius: var(--r-badge)"
+                  >
+                    <lucide-icon name="reply" class="h-3.5 w-3.5"></lucide-icon>
+                    Responder
+                  </button>
+                }
+
+                @if (post.can_delete) {
                   <button
                     type="button"
                     [disabled]="facade.deletingPostId() === post.id"
@@ -277,6 +311,96 @@ const CATEGORY_LABELS: Record<string, string> = {
                   </button>
                 }
               </footer>
+
+              @if (repliesFor(post.id).length) {
+                <div class="space-y-2 pt-2">
+                  @for (reply of repliesFor(post.id); track reply.id) {
+                    <div class="ml-4 sm:ml-6 bg-[var(--surface-subtle)] p-3 space-y-2" style="border-radius: var(--r-control-md)">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <div class="h-6 w-6 circle bg-[var(--surface-card)] text-[var(--accent-lime)] text-[9px] font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                          @if (reply.avatar_url) {
+                            <img [src]="reply.avatar_url" [alt]="reply.author_name || reply.author_code" class="w-full h-full object-cover" />
+                          } @else {
+                            <app-default-avatar
+                              [name]="reply.author_name || reply.author_code"
+                              [color]="reply.avatar_color ?? null"
+                              [interactive]="false" />
+                          }
+                        </div>
+                        <p class="flex items-center gap-1 text-[11px] font-bold text-[var(--foreground)] min-w-0">
+                          <span class="truncate">{{ reply.author_name || reply.author_code }}</span>
+                          @if (reply.is_official_agent) {
+                            <app-verified-badge size="xs" label="Agente oficial" tooltip="Utopik Agent, asistente oficial de la aplicación" />
+                          } @else if (reply.is_verified) {
+                            <app-verified-badge size="xs" />
+                          }
+                        </p>
+                      </div>
+                      <p class="text-[12px] leading-relaxed text-[var(--foreground)] whitespace-pre-line break-words">{{ reply.content }}</p>
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          [disabled]="facade.likingPostId() === reply.id"
+                          (click)="facade.togglePostLike(reply.id)"
+                          [attr.aria-pressed]="isLiked(reply)"
+                          class="net-btn px-2.5 py-1 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97] disabled:opacity-40"
+                          style="border-radius: var(--r-badge)"
+                          [class.text-[var(--accent-lime)]]="isLiked(reply)"
+                        >
+                          <lucide-icon name="heart" class="h-3 w-3"></lucide-icon>
+                          <span class="tabular-nums">{{ reply.like_count }}</span>
+                        </button>
+                        @if (reply.can_delete) {
+                          <button
+                            type="button"
+                            [disabled]="facade.deletingPostId() === reply.id"
+                            (click)="facade.deletePost(reply.id)"
+                            class="net-btn px-2.5 py-1 bg-[var(--surface-card)] hover:bg-[var(--surface-card-hover)] text-[var(--accent-rose)] text-[10px] font-semibold border-none cursor-pointer inline-flex items-center gap-1 shadow-none active:scale-[0.97] disabled:opacity-40"
+                            style="border-radius: var(--r-badge)"
+                          >
+                            <lucide-icon name="trash-2" class="h-3 w-3"></lucide-icon>
+                            Eliminar
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (replyingTo() === post.id) {
+                <div class="pt-2 space-y-2">
+                  <textarea
+                    #replyInput
+                    rows="2"
+                    maxlength="500"
+                    [value]="replyDraft()"
+                    (input)="replyDraft.set(replyInput.value)"
+                    [placeholder]="'Responder a ' + (post.author_name || post.author_code)"
+                    class="net-input w-full resize-none bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
+                    style="border-radius: var(--r-control-md)"
+                  ></textarea>
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      (click)="cancelReply()"
+                      class="net-btn px-3 py-1.5 bg-[var(--surface-subtle)] text-[var(--text-muted)] text-[11px] font-semibold cursor-pointer"
+                      style="border-radius: var(--r-badge)"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="facade.creatingPost() || !replyDraft().trim()"
+                      (click)="submitReply()"
+                      class="net-btn px-3 py-1.5 bg-[var(--accent-lime)] hover:bg-[var(--accent-lime-hover)] text-[var(--bg-main)] text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                      style="border-radius: var(--r-badge)"
+                    >
+                      {{ facade.creatingPost() ? 'Respondiendo…' : 'Responder' }}
+                    </button>
+                  </div>
+                </div>
+              }
             </article>
           }
         </div>
@@ -291,11 +415,31 @@ export class NetworkingFeedComponent {
   readonly draft = signal('');
   readonly category = signal<NetworkingPostCategory>('PROYECTO');
   readonly selectedBeaconId = signal<string | null>(null);
+  readonly replyingTo = signal<string | null>(null);
+  readonly replyDraft = signal('');
   readonly myBeacons = computed(() =>
     this.facade.beacons().filter((beacon) =>
       beacon.isHost && beacon.status !== 'CANCELLED' && beacon.status !== 'EXPIRED'
     )
   );
+  readonly rootPosts = computed(() => {
+    const posts = this.facade.posts();
+    const ids = new Set(posts.map((post) => post.id));
+    return posts.filter((post) => !post.parent_post_id || !ids.has(post.parent_post_id));
+  });
+  private readonly repliesByParent = computed(() => {
+    const map = new Map<string, NetworkingPostRow[]>();
+    for (const post of this.facade.posts()) {
+      if (!post.parent_post_id) continue;
+      const list = map.get(post.parent_post_id) ?? [];
+      list.push(post);
+      map.set(post.parent_post_id, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+    }
+    return map;
+  });
 
   constructor() {
     effect(() => {
@@ -303,6 +447,8 @@ export class NetworkingFeedComponent {
       if (tick > 0) {
         this.draft.set('');
         this.selectedBeaconId.set(null);
+        this.replyDraft.set('');
+        this.replyingTo.set(null);
       }
     }, { allowSignalWrites: true });
   }
@@ -331,6 +477,36 @@ export class NetworkingFeedComponent {
   private beaconFor(id: string | null | undefined): BeaconVm | undefined {
     if (!id) return undefined;
     return this.facade.beacons().find((beacon) => beacon.id === id);
+  }
+
+  repliesFor(postId: string): readonly NetworkingPostRow[] {
+    return this.repliesByParent().get(postId) ?? [];
+  }
+
+  isLiked(post: NetworkingPostRow): boolean {
+    return post.liked_by_me || (this.facade.actAsAgent() && post.liked_by_agent);
+  }
+
+  toggleAgentMode(): void {
+    this.facade.toggleActAsAgent();
+    this.selectedBeaconId.set(null);
+  }
+
+  startReply(post: NetworkingPostRow): void {
+    this.replyingTo.set(post.id);
+    this.replyDraft.set('');
+  }
+
+  cancelReply(): void {
+    this.replyingTo.set(null);
+    this.replyDraft.set('');
+  }
+
+  submitReply(): void {
+    const parentId = this.replyingTo();
+    const content = this.replyDraft().trim();
+    if (!parentId || !content || this.facade.creatingPost()) return;
+    this.facade.createPost({ content, parent_post_id: parentId });
   }
 
   canJoinBeacon(post: NetworkingPostRow): boolean {

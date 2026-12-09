@@ -16,6 +16,17 @@ export function intervalFromScheduleData(
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 7);
 
+  const effectiveWeek = week && week > 0 ? week : 1;
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+  const parsedStart = data.startDate ? new Date(data.startDate) : null;
+  const periodStart = parsedStart && !Number.isNaN(parsedStart.getTime())
+    ? parsedStart
+    : new Date(monday.getTime() - (effectiveWeek - 1) * weekMs);
+  const parsedEnd = data.endDate ? new Date(data.endDate) : null;
+  const periodEnd = parsedEnd && !Number.isNaN(parsedEnd.getTime())
+    ? parsedEnd
+    : new Date(periodStart.getTime() + Math.max(totalWeeks, effectiveWeek) * weekMs);
+
   return {
     period_name: periodName,
     week_number: week,
@@ -23,11 +34,11 @@ export function intervalFromScheduleData(
     current_date: now.toISOString(),
     start_of_interval: monday.toISOString(),
     end_of_interval: sunday.toISOString(),
-    start_of_period: data.startDate ? String(data.startDate) : now.toISOString(),
-    end_of_period: data.endDate ? String(data.endDate) : now.toISOString(),
+    start_of_period: periodStart.toISOString(),
+    end_of_period: periodEnd.toISOString(),
     events: (data.classes || []).map((c: ClassSession) => ({
       id: c.id,
-      title: `${c.courseName.toUpperCase()}${c.section && c.section !== 'Sección Única' ? ' (' + c.section + ')' : ''} (Semana ${week}) - Sesión`,
+      title: `${c.courseName.toUpperCase()}${c.section && c.section !== 'Sección Única' ? ' (' + c.section + ')' : ''} - Sesión`,
       modality: c.modality ?? '',
       type: 'SESSION',
       startAt: typeof c.startAt === 'string' ? c.startAt : c.startAt ? String(c.startAt) : '',

@@ -7,6 +7,7 @@ import com.utp.horario.domain.model.aggregate.StudentNetworkingProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
 import com.utp.horario.infrastructure.mappers.NetworkingProfileMapper;
 import com.utp.horario.infrastructure.mappers.StudyBeaconMapper;
+import com.utp.horario.infrastructure.security.AdminAccessService;
 import com.utp.horario.infrastructure.security.CurrentStudent;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.CreateBeaconRequest;
@@ -55,6 +56,7 @@ public class NetworkingController {
     private final NetworkingPostService networkingPostService;
     private final StudyBeaconMapper beaconMapper;
     private final NetworkingProfileMapper profileMapper;
+    private final AdminAccessService adminAccessService;
 
     /** Mesas de estudio activas; {@code campus} opcional filtra la sede. */
     @GetMapping("/beacons")
@@ -127,33 +129,38 @@ public class NetworkingController {
             @RequestParam(required = false) String authorCode,
             @RequestParam(required = false) String course) {
         return ResponseEntity.ok(ApiResponse.ok(
-                networkingPostService.listPosts(studentId, category, campus, authorCode, course)));
+                networkingPostService.listPosts(studentId, category, campus, authorCode, course,
+                        adminAccessService.isAdmin(studentId))));
     }
 
-    /** Crea una publicación asociada al estudiante autenticado. */
+    /** Crea una publicación del estudiante o, si es admin y lo pide, de Utopik Agent. */
     @PostMapping("/posts")
     public ResponseEntity<ApiResponse<NetworkingPostDto>> createPost(
             @CurrentStudent String studentId,
-            @RequestBody CreateNetworkingPostRequest request) {
-        NetworkingPostDto created = networkingPostService.createPost(studentId, request);
+            @RequestBody CreateNetworkingPostRequest request,
+            @RequestParam(defaultValue = "false") boolean asAgent) {
+        if (asAgent) adminAccessService.requireAdmin(studentId);
+        NetworkingPostDto created = networkingPostService.createPost(studentId, request, asAgent);
         return ResponseEntity.ok(ApiResponse.ok("Publicación creada", created));
     }
 
-    /** Alterna el like del estudiante autenticado; el conjunto persistido evita duplicados. */
+    /** Alterna el like del actor autenticado; el conjunto persistido evita duplicados. */
     @PostMapping("/posts/{id}/like")
     public ResponseEntity<ApiResponse<NetworkingPostDto>> togglePostLike(
             @CurrentStudent String studentId,
-            @PathVariable String id) {
+            @PathVariable String id,
+            @RequestParam(defaultValue = "false") boolean asAgent) {
+        if (asAgent) adminAccessService.requireAdmin(studentId);
         return ResponseEntity.ok(ApiResponse.ok(
-                "Like actualizado", networkingPostService.toggleLike(id, studentId)));
+                "Like actualizado", networkingPostService.toggleLike(id, studentId, asAgent)));
     }
 
-    /** Elimina una publicación; solo su autor real puede hacerlo. */
+    /** Elimina una publicación; su autor real o un admin de Utopik Agent. */
     @DeleteMapping("/posts/{id}")
     public ResponseEntity<ApiResponse<Void>> deletePost(
             @CurrentStudent String studentId,
             @PathVariable String id) {
-        networkingPostService.deletePost(id, studentId);
+        networkingPostService.deletePost(id, studentId, adminAccessService.isAdmin(studentId));
         return ResponseEntity.ok(ApiResponse.ok("Publicación eliminada", null));
     }
 

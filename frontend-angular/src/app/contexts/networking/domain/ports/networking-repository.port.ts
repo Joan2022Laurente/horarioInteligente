@@ -40,7 +40,7 @@ export interface NetworkingRepositoryPort {
   deleteBeacon(id: string): Observable<boolean>;
 
   posts(filters: NetworkingPostFilters): Observable<readonly NetworkingPostRow[]>;
-  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow>;
-  togglePostLike(id: string): Observable<NetworkingPostRow>;
+  createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow>;
+  togglePostLike(id: string, asAgent: boolean): Observable<NetworkingPostRow>;
   deletePost(id: string): Observable<boolean>;
 }

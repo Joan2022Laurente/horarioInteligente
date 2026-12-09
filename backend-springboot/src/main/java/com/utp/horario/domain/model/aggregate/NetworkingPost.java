@@ -18,10 +18,12 @@ public class NetworkingPost {
 
     private String id;
     private String authorCode;
+    private String actorType;
     private String category;
     private String content;
     private String courseName;
     private String beaconId;
+    private String parentPostId;
     private LocalDateTime createdAt;
 
     @Builder.Default

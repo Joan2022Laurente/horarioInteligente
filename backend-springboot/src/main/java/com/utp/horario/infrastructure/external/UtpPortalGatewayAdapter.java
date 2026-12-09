@@ -136,7 +136,9 @@ public class UtpPortalGatewayAdapter implements IUtpPortalGateway {
         }
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(15))
+                // La pasarela recorre todas las semanas del ciclo (Portal GraphQL) + exámenes:
+                // con 15s la sync moría por timeout antes de persistir (502 "request timed out").
+                .timeout(Duration.ofSeconds(60))
                 .header("Accept", "application/json")
                 .header("Authorization", bearer(token))
                 .GET()

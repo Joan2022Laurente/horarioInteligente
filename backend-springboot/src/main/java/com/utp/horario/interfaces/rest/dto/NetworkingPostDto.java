@@ -22,6 +22,12 @@ public class NetworkingPostDto {
     @JsonProperty("author_code")
     private String authorCode;
 
+    @JsonProperty("actor_type")
+    private String actorType;
+
+    @JsonProperty("is_official_agent")
+    private boolean officialAgent;
+
     @JsonProperty("author_name")
     private String authorName;
 
@@ -65,11 +71,20 @@ public class NetworkingPostDto {
     @JsonProperty("beacon_status")
     private String beaconStatus;
 
+    @JsonProperty("parent_post_id")
+    private String parentPostId;
+
     @JsonProperty("liked_by_me")
     private boolean likedByMe;
 
+    @JsonProperty("liked_by_agent")
+    private boolean likedByAgent;
+
     @JsonProperty("like_count")
     private int likeCount;
+
+    @JsonProperty("can_delete")
+    private boolean canDelete;
 
     @JsonProperty("created_at")
     private LocalDateTime createdAt;

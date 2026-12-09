@@ -1,10 +1,18 @@
 import { Course, ProcessedCourse, UTPEvent, UTPCurrentInterval } from '@domain/models/utp.model';
 import {
-  DAYS_OF_WEEK, getEventsByDateRange, getEventsByWeek, normalizeKey, parseEventTitle,
+  DAYS_OF_WEEK, getEventsByDateRange, normalizeKey, parseEventTitle,
 } from '../../infrastructure/acl/pao-event-parser';
 import { parseDate } from '../../infrastructure/acl/graphql-time-parser';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function startOfWeekMonday(now: Date): Date {
+  const monday = new Date(now);
+  const day = monday.getDay();
+  monday.setDate(monday.getDate() + (day === 0 ? -6 : 1 - day));
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
 
 export interface WeekContext {
   readonly events: readonly UTPEvent[];
@@ -22,33 +30,23 @@ export function isToday(context: WeekContext, dayNumber: number): boolean {
 
 /** Resuelve las sesiones de un día sin recurrir a números de semana inventados. */
 export function getEventsForDayNumber(context: WeekContext, dayNumber: number): UTPEvent[] {
-  let weekEvents: UTPEvent[] = [];
   const periodStart = context.interval?.start_of_period;
-  const base = periodStart ? parseDate(periodStart)?.getTime() : undefined;
-  if (base !== undefined) {
-    const start = base + (context.selectedWeek - 1) * WEEK_MS;
-    weekEvents = getEventsByDateRange(context.events, start, start + WEEK_MS, parseDate);
-  }
-  if (weekEvents.length === 0) {
-    weekEvents = getEventsByWeek(context.events, context.selectedWeek, parseDate);
-  }
-  if (weekEvents.length === 0 && context.events.length > 0) {
-    const seen = new Set<string>();
-    weekEvents = context.events.filter((event) => {
-      if (event.isLongLasting || event.modality === 'VT' || !event.startAt || !event.finishAt) return false;
-      const date = parseDate(event.startAt);
-      if (!date) return false;
-      const time = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
-      const key = `${date.getDay()}_${event.title}_${time}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }
+  const parsedPeriodStart = periodStart ? parseDate(periodStart) : null;
+  const currentWeekMonday = startOfWeekMonday(context.now);
+  const weekStartMs = parsedPeriodStart
+    ? parsedPeriodStart.getTime() + (context.selectedWeek - 1) * WEEK_MS
+    : currentWeekMonday.getTime() + (context.selectedWeek - context.currentWeek) * WEEK_MS;
+  const weekEvents: UTPEvent[] = getEventsByDateRange(
+    context.events,
+    weekStartMs,
+    weekStartMs + WEEK_MS,
+    parseDate,
+  );
   const byModality = context.selectedModality === 'ALL'
     ? weekEvents
     : weekEvents.filter((event) => event.modality === context.selectedModality);
 
+  const seen = new Set<string>();
   return byModality.filter((event) => {
     if (event.modality === 'VT' || !event.startAt || !event.finishAt) return false;
     const date = parseDate(event.startAt);
@@ -58,7 +56,11 @@ export function getEventsForDayNumber(context: WeekContext, dayNumber: number): 
       const canonical = normalizeKey(name.replace(/-\s*\d{4,6}$/g, ''));
       return canonical === clean || clean.includes(canonical) || canonical.includes(clean);
     });
-    return !isVirtual;
+    if (isVirtual) return false;
+    const key = `${dayNumber}_${clean}_${event.startAt}_${event.finishAt}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
 }
 

@@ -54,4 +54,5 @@ export class NetworkingStore {
   readonly postCampusMine = signal(false);
   readonly postAuthorFilter = signal<string | null>(null);
   readonly postComposerReset = signal(0);
+  readonly actAsAgent = signal(false);
 }

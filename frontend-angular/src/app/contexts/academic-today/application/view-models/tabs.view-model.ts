@@ -136,6 +136,13 @@ export interface TaskVm {
   readonly askPrompt: string;
 }
 
+function cleanDisplayTitle(raw: string): string {
+  return (raw || '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function buildTaskVms(
   tasks: readonly TodayTask[],
   filter: TaskFilter,
@@ -144,6 +151,7 @@ export function buildTaskVms(
 ): TaskVm[] {
   return filterTasks(tasks, filter).map((task) => {
     const urgency = evaluateTaskUrgency(task, now);
+    const displayTitle = cleanDisplayTitle(task.title);
     const weightSuffix = task.formulaWeight !== undefined ? ` (${task.formulaWeight}%)` : '';
     const evaluationChip = task.evaluationSystem
       ? `${task.evaluationSystem}${weightSuffix}`
@@ -157,7 +165,7 @@ export function buildTaskVms(
       urgencyLabel: urgency?.shortLabel ?? '—',
       delivered: task.delivered,
       activityLabel: task.activityType === 'FORUM' ? 'Foro' : 'Tarea',
-      title: task.title,
+      title: displayTitle,
       courseLabel: formatCourseName(task.courseName),
       week: task.week,
       evaluationChip,
@@ -166,7 +174,7 @@ export function buildTaskVms(
       expanded: Boolean(expandedIds[task.id]),
       unitTitle: task.unitTitle,
       topic: task.sessionTopics[0] ?? null,
-      askPrompt: `¿Cómo resuelvo la actividad "${task.title}" del curso "${task.courseName}" según el sílabo y rúbrica oficial?`,
+      askPrompt: `¿Cómo resuelvo la actividad "${displayTitle}" del curso "${task.courseName}" según el sílabo y rúbrica oficial?`,
     };
   });
 }

@@ -2,6 +2,7 @@ package com.utp.horario.infrastructure.mappers;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.utp.horario.application.service.UtopikAgentIdentity;
 import com.utp.horario.domain.model.aggregate.NetworkingPost;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
 import com.utp.horario.domain.model.aggregate.StudyBeacon;
@@ -19,16 +20,21 @@ import java.util.Set;
 public class NetworkingPostMapper {
 
     private final ObjectMapper objectMapper;
+    private final UtopikAgentIdentity agentIdentity;
 
     public NetworkingPost toDomain(NetworkingPostEntity entity) {
         if (entity == null) return null;
         return NetworkingPost.builder()
                 .id(entity.getId())
                 .authorCode(entity.getAuthorCode())
+                .actorType(entity.getActorType() != null && !entity.getActorType().isBlank()
+                        ? entity.getActorType().trim().toUpperCase()
+                        : "STUDENT")
                 .category(entity.getCategory())
                 .content(entity.getContent())
                 .courseName(entity.getCourseName())
                 .beaconId(entity.getBeaconId())
+                .parentPostId(entity.getParentPostId())
                 .likedByCodes(parseLikes(entity.getLikedByCodes()))
                 .createdAt(entity.getCreatedAt())
                 .build();
@@ -39,10 +45,12 @@ public class NetworkingPostMapper {
         return NetworkingPostEntity.builder()
                 .id(domain.getId())
                 .authorCode(domain.getAuthorCode())
+                .actorType(domain.getActorType())
                 .category(domain.getCategory())
                 .content(domain.getContent())
                 .courseName(domain.getCourseName())
                 .beaconId(domain.getBeaconId())
+                .parentPostId(domain.getParentPostId())
                 .likedByCodes(writeLikes(domain.getLikedByCodes()))
                 .createdAt(domain.getCreatedAt())
                 .build();
@@ -52,20 +60,29 @@ public class NetworkingPostMapper {
             NetworkingPost post,
             StudentProfile author,
             StudyBeacon beacon,
-            String viewerCode) {
+            String viewerCode,
+            boolean adminViewer) {
         if (post == null) return null;
         Set<String> likes = post.getLikedByCodes() == null ? Set.of() : post.getLikedByCodes();
         String viewer = viewerCode == null ? null : viewerCode.trim().toUpperCase();
+        String actorType = post.getActorType() == null ? "STUDENT" : post.getActorType().toUpperCase();
+        boolean isAgent = "AGENT".equals(actorType);
         return NetworkingPostDto.builder()
                 .id(post.getId())
                 .authorCode(post.getAuthorCode())
-                .authorName(author != null ? author.getFullName() : null)
-                .authorCareer(author != null ? author.getCareer() : null)
-                .authorCycle(author != null ? author.getCurrentCycle() : null)
-                .authorCampus(author != null ? author.getCampus() : null)
-                .avatarUrl(author != null ? author.getAvatarUrl() : null)
-                .avatarColor(author != null ? author.getAvatarColor() : null)
-                .verified(true)
+                .actorType(actorType)
+                .officialAgent(isAgent)
+                .authorName(isAgent
+                        ? agentIdentity.displayName()
+                        : (author != null ? author.getFullName() : null))
+                .authorCareer(isAgent ? null : (author != null ? author.getCareer() : null))
+                .authorCycle(isAgent ? null : (author != null ? author.getCurrentCycle() : null))
+                .authorCampus(isAgent ? null : (author != null ? author.getCampus() : null))
+                .avatarUrl(isAgent ? null : (author != null ? author.getAvatarUrl() : null))
+                .avatarColor(isAgent
+                        ? agentIdentity.avatarColor()
+                        : (author != null ? author.getAvatarColor() : null))
+                .verified(!isAgent)
                 .category(post.getCategory())
                 .content(post.getContent())
                 .courseName(post.getCourseName())
@@ -74,8 +91,14 @@ public class NetworkingPostMapper {
                 .beaconLocation(beacon != null ? beacon.getLocationName() : null)
                 .beaconCategory(beacon != null ? beacon.getCategory() : null)
                 .beaconStatus(beacon != null ? beacon.getStatus() : null)
+                .parentPostId(post.getParentPostId())
                 .likedByMe(viewer != null && likes.contains(viewer))
+                .likedByAgent(likes.contains(agentIdentity.code()))
                 .likeCount(likes.size())
+                .canDelete(isAgent
+                        ? adminViewer
+                        : viewer != null && post.getAuthorCode() != null
+                            && viewer.equalsIgnoreCase(post.getAuthorCode()))
                 .createdAt(post.getCreatedAt())
                 .build();
     }

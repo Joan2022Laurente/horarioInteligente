@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { AuthService } from '@data/services/auth.service';
 import {
   BeaconCategory,
   CreateNetworkingPostDraft,
@@ -19,6 +20,7 @@ export class NetworkingFacade {
   private readonly store = inject(NetworkingStore);
   private readonly repository = inject(NETWORKING_REPOSITORY) as NetworkingRepositoryPort;
   private readonly feedback = inject(UI_FEEDBACK);
+  private readonly auth = inject(AuthService);
 
   readonly activeTab = this.store.activeTab.asReadonly();
   readonly deckFilter = this.store.deckFilter.asReadonly();
@@ -53,6 +55,8 @@ export class NetworkingFacade {
   readonly postAuthorFilter = this.store.postAuthorFilter.asReadonly();
   readonly postComposerReset = this.store.postComposerReset.asReadonly();
   readonly myStudentCode = computed(() => this.profile()?.studentCode ?? '');
+  readonly isAdmin = computed(() => (this.auth.currentStudent()?.role || '').toUpperCase() === 'ADMIN');
+  readonly actAsAgent = this.store.actAsAgent.asReadonly();
 
   readonly profile = computed(() => {
     this.store.profileVersion();
@@ -482,11 +486,16 @@ export class NetworkingFacade {
     this.loadPosts();
   }
 
+  toggleActAsAgent(): void {
+    if (!this.isAdmin()) return;
+    this.store.actAsAgent.update((value) => !value);
+  }
+
   createPost(draft: CreateNetworkingPostDraft): void {
     if (this.store.creatingPost()) return;
     this.store.creatingPost.set(true);
     this.store.postActionError.set(null);
-    this.repository.createPost(draft).subscribe({
+    this.repository.createPost(draft, this.store.actAsAgent() && this.isAdmin()).subscribe({
       next: (post) => {
         this.store.creatingPost.set(false);
         this.store.posts.update((list) => [post, ...list.filter((item) => item.id !== post.id)]);
@@ -505,7 +514,7 @@ export class NetworkingFacade {
     if (this.store.likingPostId()) return;
     this.store.likingPostId.set(postId);
     this.store.postActionError.set(null);
-    this.repository.togglePostLike(postId).subscribe({
+    this.repository.togglePostLike(postId, this.store.actAsAgent() && this.isAdmin()).subscribe({
       next: (updated) => {
         this.store.likingPostId.set(null);
         this.store.posts.update((list) => list.map((post) => (post.id === updated.id ? updated : post)));

@@ -7,7 +7,9 @@ import com.utp.horario.domain.model.repositories.IStudyBeaconRepository;
 import com.utp.horario.infrastructure.entities.NetworkingPostEntity;
 import com.utp.horario.infrastructure.mappers.NetworkingPostMapper;
 import com.utp.horario.infrastructure.repositories.JPANetworkingPostRepository;
+import com.utp.horario.interfaces.rest.dto.CreateNetworkingPostRequest;
 import com.utp.horario.interfaces.rest.dto.NetworkingPostDto;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -30,12 +32,21 @@ class NetworkingPostServiceTest {
     private final JPANetworkingPostRepository postRepository = mock(JPANetworkingPostRepository.class);
     private final IStudentRepository studentRepository = mock(IStudentRepository.class);
     private final IStudyBeaconRepository beaconRepository = mock(IStudyBeaconRepository.class);
+    private final UtopikAgentIdentity agentIdentity = mock(UtopikAgentIdentity.class);
     private final NetworkingPostService service = new NetworkingPostService(
             postRepository,
-            new NetworkingPostMapper(new ObjectMapper()),
+            new NetworkingPostMapper(new ObjectMapper(), agentIdentity),
             studentRepository,
-            beaconRepository
+            beaconRepository,
+            agentIdentity
     );
+
+    @BeforeEach
+    void setUp() {
+        when(agentIdentity.code()).thenReturn("UTOPIK_AGENT");
+        when(agentIdentity.displayName()).thenReturn("Utopik Agent");
+        when(agentIdentity.avatarColor()).thenReturn("lime");
+    }
 
     @Test
     void toggleLikeKeepsOneCodePerStudentAndCanUndo() {
@@ -60,13 +71,70 @@ class NetworkingPostServiceTest {
             return saved;
         });
 
-        NetworkingPostDto liked = service.toggleLike("post-1", "U23307609");
+        NetworkingPostDto liked = service.toggleLike("post-1", "U23307609", false);
         assertTrue(liked.isLikedByMe());
         assertEquals(1, liked.getLikeCount());
 
-        NetworkingPostDto unliked = service.toggleLike("post-1", "U23307609");
+        NetworkingPostDto unliked = service.toggleLike("post-1", "U23307609", false);
         assertFalse(unliked.isLikedByMe());
         assertEquals(0, unliked.getLikeCount());
+    }
+
+    @Test
+    void agentPostUsesOfficialIdentityWithoutAStudentRow() {
+        when(postRepository.save(any(NetworkingPostEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        CreateNetworkingPostRequest request = new CreateNetworkingPostRequest();
+        request.setCategory("AVISO");
+        request.setContent("Actualización oficial de la aplicación");
+
+        NetworkingPostDto dto = service.createPost("U23307609", request, true);
+
+        assertEquals("UTOPIK_AGENT", dto.getAuthorCode());
+        assertEquals("AGENT", dto.getActorType());
+        assertTrue(dto.isOfficialAgent());
+        assertEquals("Utopik Agent", dto.getAuthorName());
+        assertEquals("lime", dto.getAvatarColor());
+    }
+
+    @Test
+    void agentLikeIsStoredUnderTheAgentCode() {
+        AtomicReference<NetworkingPostEntity> current = new AtomicReference<>(NetworkingPostEntity.builder()
+                .id("post-1")
+                .authorCode("U23307609")
+                .actorType("STUDENT")
+                .category("AVISO")
+                .content("Aviso")
+                .likedByCodes("[]")
+                .createdAt(LocalDateTime.now())
+                .build());
+        when(postRepository.findById("post-1")).thenAnswer(invocation -> Optional.of(current.get()));
+        when(postRepository.save(any(NetworkingPostEntity.class))).thenAnswer(invocation -> {
+            NetworkingPostEntity saved = invocation.getArgument(0);
+            current.set(saved);
+            return saved;
+        });
+
+        NetworkingPostDto dto = service.toggleLike("post-1", "U23307609", true);
+
+        assertTrue(dto.isLikedByAgent());
+        assertEquals(1, dto.getLikeCount());
+    }
+
+    @Test
+    void deletingAnAgentPostRequiresAdmin() {
+        when(postRepository.findById("post-agent")).thenReturn(Optional.of(NetworkingPostEntity.builder()
+                .id("post-agent")
+                .authorCode("UTOPIK_AGENT")
+                .actorType("AGENT")
+                .category("AVISO")
+                .content("Aviso oficial")
+                .likedByCodes("[]")
+                .createdAt(LocalDateTime.now())
+                .build()));
+
+        assertThrows(AccessDeniedException.class, () -> service.deletePost("post-agent", "U23307609", false));
+        service.deletePost("post-agent", "U23307609", true);
+        verify(postRepository).deleteById("post-agent");
     }
 
     @Test
@@ -97,7 +165,7 @@ class NetworkingPostServiceTest {
                 .createdAt(LocalDateTime.now())
                 .build()));
 
-        assertThrows(AccessDeniedException.class, () -> service.deletePost("post-1", "U23238787"));
+        assertThrows(AccessDeniedException.class, () -> service.deletePost("post-1", "U23238787", false));
         verify(postRepository, never()).deleteById("post-1");
     }
 }

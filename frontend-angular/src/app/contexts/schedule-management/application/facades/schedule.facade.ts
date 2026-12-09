@@ -58,6 +58,13 @@ export class ScheduleFacade {
     if (result.status === 'error' && this.store.events().length === 0) {
       return { kind: 'error' as const, message: result.error || 'La pasarela institucional no devolvió el horario.' };
     }
+    const hasWeekSessions = this.days().some((day) => day.sessions.length > 0);
+    if (this.store.events().length > 0 && !hasWeekSessions) {
+      return {
+        kind: 'notice' as const,
+        message: `No hay sesiones sincronizadas para la Semana ${this.store.selectedWeek()}. Actualiza el horario institucional.`,
+      };
+    }
     if (result.status === 'success' && result.freshness === 'STALE' && this.store.events().length > 0) {
       return { kind: 'stale' as const, message: result.snapshotDate || 'sincronización previa' };
     }

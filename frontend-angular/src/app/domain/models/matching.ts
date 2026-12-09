@@ -7,9 +7,13 @@ export type MutualMatchStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 export type BeaconCategory = 'ESTUDIO' | 'PROYECTO' | 'SOCIAL' | 'CAFE';
 export type NetworkingPostCategory = 'PROYECTO' | 'IDEA' | 'AVISO' | 'EQUIPO' | 'REUNION';
 
+export type NetworkingPostActorType = 'STUDENT' | 'AGENT';
+
 export interface NetworkingPostRow {
   id: string;
   author_code: string;
+  actor_type: NetworkingPostActorType;
+  is_official_agent: boolean;
   author_name?: string | null;
   author_career?: string | null;
   author_cycle?: number | null;
@@ -25,16 +29,20 @@ export interface NetworkingPostRow {
   beacon_location?: string | null;
   beacon_category?: BeaconCategory | null;
   beacon_status?: BeaconStatus | null;
+  parent_post_id?: string | null;
   liked_by_me: boolean;
+  liked_by_agent: boolean;
   like_count: number;
+  can_delete: boolean;
   created_at: string;
 }
 
 export interface CreateNetworkingPostDraft {
-  category: NetworkingPostCategory;
+  category?: NetworkingPostCategory;
   content: string;
   course_name?: string | null;
   beacon_id?: string | null;
+  parent_post_id?: string | null;
 }
 
 export interface NetworkingPostFilters {

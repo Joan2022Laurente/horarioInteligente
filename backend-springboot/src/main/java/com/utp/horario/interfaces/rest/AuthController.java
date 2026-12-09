@@ -6,6 +6,7 @@ import com.utp.horario.application.handle.AuthenticateStudentCommandHandler;
 import com.utp.horario.application.service.SessionBootstrapService;
 import com.utp.horario.application.service.TelemetryService;
 import com.utp.horario.domain.model.aggregate.StudentProfile;
+import com.utp.horario.infrastructure.security.AdminAccessService;
 import com.utp.horario.infrastructure.security.SecurityIdentityResolver;
 import com.utp.horario.interfaces.rest.dto.ApiResponse;
 import com.utp.horario.interfaces.rest.dto.AuthRequest;
@@ -24,6 +25,7 @@ public class AuthController {
     private final AuthenticateStudentCommandHandler authCommandHandler;
     private final SecurityIdentityResolver identityResolver;
     private final SessionBootstrapService sessionBootstrapService;
+    private final AdminAccessService adminAccessService;
 
     @Autowired(required = false)
     private TelemetryService telemetryService;
@@ -38,6 +40,7 @@ public class AuthController {
             } else {
                 profile = authCommandHandler.handle(new AuthenticateStudentCommand(request.getUsername(), request.getPassword()));
             }
+            profile.setRole(adminAccessService.resolveEffectiveRole(profile));
             if (telemetryService != null) {
                 telemetryService.recordAsync(
                         profile.getStudentCode(),
@@ -76,6 +79,7 @@ public class AuthController {
         String token = authHeader != null && authHeader.toLowerCase().startsWith("bearer ")
                 ? authHeader.substring(7).trim() : authHeader;
         StudentProfile profile = authCommandHandler.authenticateWithToken(token);
+        profile.setRole(adminAccessService.resolveEffectiveRole(profile));
         return ResponseEntity.ok(ApiResponse.ok("Perfil de estudiante obtenido exitosamente", profile));
     }
 
@@ -89,6 +93,7 @@ public class AuthController {
         if (profile == null) {
             return ResponseEntity.notFound().build();
         }
+        profile.setRole(adminAccessService.resolveEffectiveRole(profile));
         return ResponseEntity.ok(ApiResponse.ok("Perfil de estudiante obtenido exitosamente", profile));
     }
 

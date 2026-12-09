@@ -85,12 +85,12 @@ export class HttpNetworkingRepository implements NetworkingRepositoryPort {
     return this.service.getPosts(filters);
   }
 
-  createPost(draft: CreateNetworkingPostDraft): Observable<NetworkingPostRow> {
-    return this.service.createPost(draft);
+  createPost(draft: CreateNetworkingPostDraft, asAgent: boolean): Observable<NetworkingPostRow> {
+    return this.service.createPost(draft, asAgent);
   }
 
-  togglePostLike(id: string): Observable<NetworkingPostRow> {
-    return this.service.togglePostLike(id);
+  togglePostLike(id: string, asAgent: boolean): Observable<NetworkingPostRow> {
+    return this.service.togglePostLike(id, asAgent);
   }
 
   deletePost(id: string): Observable<boolean> {

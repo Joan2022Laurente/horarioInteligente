@@ -16,4 +16,7 @@ public class CreateNetworkingPostRequest {
 
     @JsonProperty("beacon_id")
     private String beaconId;
+
+    @JsonProperty("parent_post_id")
+    private String parentPostId;
 }

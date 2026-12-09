@@ -109,7 +109,7 @@ export function buildHeroVm(args: {
   const emptyTitle = hasError ? 'Horario no disponible' : 'Sin más clases hoy';
   const emptyMessage = hasError
     ? 'Ocurrió un error al consultar las clases institucionales. Reintenta la sincronización con el botón superior.'
-    : 'Completaste las sesiones del día. Aprovecha para repasar tus tareas y proyectos!';
+    : 'No hay más clases programadas para hoy. Revisa tu horario semanal o tus tareas pendientes.';
 
   if (!banner) {
     return {
