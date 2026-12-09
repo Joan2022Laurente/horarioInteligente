@@ -254,44 +254,10 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
         <!-- Ojo izquierdo -->
         <g #leftEyePos transform="translate(135 190)">
           <g #leftBlink [class.vol-features]="volume()">
-            <g [attr.transform]="volume() ? 'translate(-126 -190)' : 'translate(-135 -190)'">
+            <g [attr.transform]="volume() ? 'translate(-126 -186)' : 'translate(-135 -190)'">
               <g #leftPupil>
                 @if (volume()) {
-                  <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3)" [attr.fill]="vt().ext" />
-                  <use [attr.href]="'#' + gradId + '-pPup'" [attr.fill]="'url(#' + gradId + '-feat)'" />
-                  <g [attr.clip-path]="'url(#' + gradId + '-cPup)'">
-                    <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
-                    <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
-                  </g>
-                } @else {
-                  <path class="ink" d="M118 180L117.14 196C118.11 198.8 120 208.32 122.95 212.78C125.9 217.24 130.78 222.67 134.86 222.76C138.94 222.86 144.5 217.83 147.41 213.37C150.32 208.91 151.53 198.9 152.35 196L152.5 180Z" />
-                }
-              </g>
-              @if (volume()) {
-                <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" [attr.fill]="vt().ext" />
-                <use [attr.href]="'#' + gradId + '-pLid'" [attr.fill]="'url(#' + gradId + '-feat)'" />
-                <g [attr.clip-path]="'url(#' + gradId + '-cLid)'">
-                  <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
-                  <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
-                </g>
-              } @else {
-                <path class="ink" d="M90.43 184.33C105.59 180.54 119.55 178.96 133.68 178.77C148.89 178.68 162.77 179.27 177.43 183.18C186.54 182.4 186.46 198.2 177.34 198.2C162.9 194.09 148.75 191.95 133.65 192.07C119.76 193.5 105.68 196.73 90.77 200.11C79.05 200.11 78.71 185.29 90.43 184.33Z" />
-              }
-              @if (variant() === 'female') {
-                <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
-                <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
-              }
-            </g>
-          </g>
-        </g>
-
-        <!-- Ojo derecho -->
-        <g #rightEyePos transform="translate(265 190)">
-          <g #rightBlink [class.vol-features]="volume()">
-            <g [attr.transform]="volume() ? 'translate(-274 -190)' : 'translate(-265 -190)'">
-              <g #rightPupil>
-                @if (volume()) {
-                  <g transform="matrix(-1 0 0 1 400 0)">
+                  <g transform="translate(135 201) scale(1.11 1) translate(-135 -201)">
                     <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3)" [attr.fill]="vt().ext" />
                     <use [attr.href]="'#' + gradId + '-pPup'" [attr.fill]="'url(#' + gradId + '-feat)'" />
                     <g [attr.clip-path]="'url(#' + gradId + '-cPup)'">
@@ -300,20 +266,66 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
                     </g>
                   </g>
                 } @else {
-                  <path class="ink" d="M248 180L246.49 196C247.42 198.88 249.1 208.91 252.04 213.25C254.99 217.59 260.02 221.96 264.16 222.04C268.31 222.13 274.06 218.13 276.91 213.79C279.76 209.44 280.53 198.96 281.25 196L282.5 180Z" />
+                  <path class="ink" d="M118 180L117.14 196C118.11 198.8 120 208.32 122.95 212.78C125.9 217.24 130.78 222.67 134.86 222.76C138.94 222.86 144.5 217.83 147.41 213.37C150.32 208.91 151.53 198.9 152.35 196L152.5 180Z" />
                 }
               </g>
               @if (volume()) {
-                <g transform="matrix(-1 0 0 1 400 0)">
+                <g transform="translate(133 189) scale(0.78 0.85) translate(-133 -189)">
                   <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" [attr.fill]="vt().ext" />
                   <use [attr.href]="'#' + gradId + '-pLid'" [attr.fill]="'url(#' + gradId + '-feat)'" />
                   <g [attr.clip-path]="'url(#' + gradId + '-cLid)'">
                     <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
                     <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
                   </g>
+                </g>
+              } @else {
+                <path class="ink" d="M90.43 184.33C105.59 180.54 119.55 178.96 133.68 178.77C148.89 178.68 162.77 179.27 177.43 183.18C186.54 182.4 186.46 198.2 177.34 198.2C162.9 194.09 148.75 191.95 133.65 192.07C119.76 193.5 105.68 196.73 90.77 200.11C79.05 200.11 78.71 185.29 90.43 184.33Z" />
+              }
+              @if (variant() === 'female') {
+                <g [attr.transform]="volume() ? 'translate(133 189) scale(0.78 0.85) translate(-133 -189)' : null">
+                  <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
+                  <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
+                </g>
+              }
+            </g>
+          </g>
+        </g>
+
+        <!-- Ojo derecho -->
+        <g #rightEyePos transform="translate(265 190)">
+          <g #rightBlink [class.vol-features]="volume()">
+            <g [attr.transform]="volume() ? 'translate(-274 -186)' : 'translate(-265 -190)'">
+              <g #rightPupil>
+                @if (volume()) {
+                  <g transform="matrix(-1 0 0 1 400 0)">
+                    <g transform="translate(135 201) scale(1.11 1) translate(-135 -201)">
+                      <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3)" [attr.fill]="vt().ext" />
+                      <use [attr.href]="'#' + gradId + '-pPup'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                      <g [attr.clip-path]="'url(#' + gradId + '-cPup)'">
+                        <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
+                        <use [attr.href]="'#' + gradId + '-pPup'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
+                      </g>
+                    </g>
+                  </g>
+                } @else {
+                  <path class="ink" d="M248 180L246.49 196C247.42 198.88 249.1 208.91 252.04 213.25C254.99 217.59 260.02 221.96 264.16 222.04C268.31 222.13 274.06 218.13 276.91 213.79C279.76 209.44 280.53 198.96 281.25 196L282.5 180Z" />
+                }
+              </g>
+              @if (volume()) {
+                <g transform="matrix(-1 0 0 1 400 0)">
+                  <g transform="translate(133 189) scale(0.78 0.85) translate(-133 -189)">
+                    <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" [attr.fill]="vt().ext" />
+                    <use [attr.href]="'#' + gradId + '-pLid'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                    <g [attr.clip-path]="'url(#' + gradId + '-cLid)'">
+                      <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
+                      <use [attr.href]="'#' + gradId + '-pLid'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
+                    </g>
+                  </g>
                   @if (variant() === 'female') {
-                    <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
-                    <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
+                    <g transform="translate(133 189) scale(0.78 0.85) translate(-133 -189)">
+                      <path class="st" stroke-width="5" d="M90.5 190.5Q85 182.4 79.5 181.5" />
+                      <path class="st" stroke-width="4.5" d="M89 196Q83.5 195.3 76.5 192.5" />
+                    </g>
                   }
                 </g>
               } @else {
@@ -331,11 +343,13 @@ function inferAvatarVariant(fullName: string, explicit: 'male' | 'female' | 'aut
         <g #mouthGroup [class.vol-features]="volume()">
           @if (volume()) {
             <g transform="translate(0 -22)">
-              <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 3)" [attr.fill]="vt().ext" />
-              <use [attr.href]="'#' + gradId + '-pMouth'" [attr.fill]="'url(#' + gradId + '-feat)'" />
-              <g [attr.clip-path]="'url(#' + gradId + '-cMouth)'">
-                <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
-                <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
+              <g transform="translate(200 277) scale(0.77 0.85) translate(-200 -277)">
+                <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 3)" [attr.fill]="vt().ext" />
+                <use [attr.href]="'#' + gradId + '-pMouth'" [attr.fill]="'url(#' + gradId + '-feat)'" />
+                <g [attr.clip-path]="'url(#' + gradId + '-cMouth)'">
+                  <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 3)" fill="none" [attr.stroke]="'url(#' + gradId + '-gloss)'" stroke-width="3.4" />
+                  <use [attr.href]="'#' + gradId + '-pMouth'" transform="translate(0 -3)" fill="none" [attr.stroke]="'url(#' + gradId + '-glossB)'" stroke-width="3.4" />
+                </g>
               </g>
             </g>
           } @else {
