@@ -96,15 +96,6 @@ export const NAVBAR_STYLES = `
       background: var(--utopik-platinum);
       font-weight: 700;
     }
-    .tab-ping-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: var(--r-circle);
-      background: var(--accent-lime);
-    }
-    .tab-link.active .tab-ping-dot {
-      background: var(--utopik-onyx);
-    }
     .copilot-btn {
       background: var(--utopik-carbon-black);
       border: none;

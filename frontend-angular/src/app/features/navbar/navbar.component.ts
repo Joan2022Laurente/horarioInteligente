@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, computed } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '@data/services/auth.service';
@@ -41,9 +41,6 @@ export type { NavigationTab } from './navbar.types';
                 (click)="selectTab(tab.id)"
               >
                 <span>{{ tab.label }}</span>
-                @if (tab.dot) {
-                  <span class="tab-ping-dot" aria-hidden="true"></span>
-                }
               </button>
             }
           </nav>
@@ -64,9 +61,7 @@ export type { NavigationTab } from './navbar.types';
             title="Mi Perfil y Canales de Contacto"
           >
             <span class="account-dot" aria-hidden="true"></span>
-            @if (firstNameLabel()) {
-              <span class="account-code">{{ firstNameLabel() }}</span>
-            }
+            <span class="account-code">Mi perfil</span>
           </button>
         </div>
       </div>
@@ -88,15 +83,6 @@ export class NavbarComponent {
   @Output() openSettings = new EventEmitter<void>();
 
   readonly navTabs = DESKTOP_NAV_TABS;
-
-  /** Único consumo reactivo de identidad: primer nombre desde el signal de AuthService. */
-  readonly firstNameLabel = computed(() => {
-    const student = this.authService.currentStudent();
-    const raw = (student?.fullName || student?.name || '').trim();
-    if (!raw) return '';
-    const first = raw.split(/\s+/)[0];
-    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
-  });
 
   constructor(public authService: AuthService) {}
 

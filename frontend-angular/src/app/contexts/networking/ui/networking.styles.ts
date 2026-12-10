@@ -124,6 +124,8 @@ export const NETWORKING_STYLES = `
   .net-sidebar-swap {
     position: relative;
     display: grid;
+    overflow: hidden;
+    max-width: 100%;
   }
 
   .net-sidebar-layer {

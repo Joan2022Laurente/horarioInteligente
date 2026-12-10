@@ -165,9 +165,10 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
     position: fixed;
     left: 0;
     right: 0;
+    width: min(100%, 520px);
+    box-sizing: border-box;
     bottom: calc(66px + max(8px, env(safe-area-inset-bottom, 8px)));
     z-index: 46;
-    max-width: 520px;
     margin: 0 auto;
     background: #0f1014;
     border-top: 1px solid var(--border-medium);
@@ -270,10 +271,16 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
 
   .campus-row-copy {
     min-width: 0;
-    flex: 1;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+
+  .campus-row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .campus-row-title {
