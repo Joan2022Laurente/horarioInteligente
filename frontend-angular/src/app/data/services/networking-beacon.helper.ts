@@ -20,6 +20,16 @@ export interface CreateBeaconDraft {
   max_collaborators: number;
   category: 'ESTUDIO' | 'PROYECTO' | 'SOCIAL' | 'CAFE';
   section_code?: string | null;
+  evaluation_code?: string | null;
+  evaluation_name?: string | null;
+  evaluation_date?: string | null;
+}
+
+export interface BeaconEvaluationOption {
+  readonly code: string;
+  readonly name: string;
+  readonly date: string | null;
+  readonly courseName: string;
 }
 
 /** Operaciones HTTP de beacons; el servicio delega conservando su contrato. */
@@ -62,7 +72,10 @@ export function createBeacon(ctx: NetworkingBeaconContext, beacon: CreateBeaconD
       objective: beacon.objective,
       campus: myProf.campus || null,
       category: beacon.category,
-      max_collaborators: beacon.max_collaborators
+      max_collaborators: beacon.max_collaborators,
+      evaluation_code: beacon.evaluation_code ?? null,
+      evaluation_name: beacon.evaluation_name ?? null,
+      evaluation_date: beacon.evaluation_date ?? null
     };
 
     return ctx.http.post<ApiResponse<StudyBeaconRow>>(`${ctx.apiUrl}/beacons`, payload).pipe(

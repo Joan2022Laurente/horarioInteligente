@@ -1,6 +1,8 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, concatMap, forkJoin, from, of, tap, toArray } from 'rxjs';
 import { AuthService } from '@data/services/auth.service';
+import { TaskService } from '@data/services/task.service';
+import type { BeaconEvaluationOption } from '@data/services/networking-beacon.helper';
 import {
   BeaconCategory,
   CreateNetworkingPostDraft,
@@ -22,6 +24,10 @@ export class NetworkingFacade {
   private readonly repository = inject(NETWORKING_REPOSITORY) as NetworkingRepositoryPort;
   private readonly feedback = inject(UI_FEEDBACK);
   private readonly auth = inject(AuthService);
+  private readonly taskService = inject(TaskService);
+
+  /** Próximas evaluaciones oficiales para ligar una mesa de repaso (vacío si la consulta falla). */
+  readonly beaconEvaluations = signal<readonly BeaconEvaluationOption[]>([]);
 
   readonly activeTab = this.store.activeTab.asReadonly();
   readonly deckFilter = this.store.deckFilter.asReadonly();
@@ -347,13 +353,31 @@ export class NetworkingFacade {
   openCreateBeacon(): void {
     this.store.beaconActionError.set(null);
     this.store.isCreateBeaconOpen.set(true);
+    this.taskService.getUpcomingTasks(15).subscribe({
+      next: (res) => {
+        if (!res.success || !res.data) {
+          this.beaconEvaluations.set([]);
+          return;
+        }
+        const options: BeaconEvaluationOption[] = res.data
+          .filter((item: { title?: string; courseName?: string }) => Boolean(item.title && item.courseName))
+          .map((item: { id?: string; title: string; courseName: string; startAt?: string; activityType?: string }) => ({
+            code: item.id || item.title,
+            name: item.title,
+            date: item.startAt ?? null,
+            courseName: item.courseName,
+          }));
+        this.beaconEvaluations.set(options);
+      },
+      error: () => this.beaconEvaluations.set([]),
+    });
   }
 
   closeCreateBeacon(): void {
     this.store.isCreateBeaconOpen.set(false);
   }
 
-  createBeacon(draft: { course_name: string; location_name: string; objective: string; max_collaborators: number; category: BeaconCategory }): void {
+  createBeacon(draft: { course_name: string; location_name: string; objective: string; max_collaborators: number; category: BeaconCategory; evaluation_code?: string | null; evaluation_name?: string | null; evaluation_date?: string | null }): void {
     if (this.store.creatingBeacon()) return;
     this.store.creatingBeacon.set(true);
     this.store.beaconActionError.set(null);

@@ -58,6 +58,19 @@ export class AiFacade {
     if (prompt) this.send(prompt);
   }
 
+  /** Registra la valoración útil/no útil de una respuesta del asistente. */
+  rateMessage(event: { readonly id: string; readonly useful: boolean }): void {
+    const messages = this.store.messages();
+    const index = messages.findIndex((m) => m.id === event.id);
+    const previousUser = index > 0
+      ? [...messages.slice(0, index)].reverse().find((m) => m.role === 'user')
+      : undefined;
+    const context = previousUser ? previousUser.content.slice(0, 300) : undefined;
+    this.gateway.rateFeedback(event.useful ? 'UP' : 'DOWN', event.id, context).subscribe({
+      error: (err: unknown) => console.warn('[AiFacade] No se pudo registrar la valoración:', err),
+    });
+  }
+
   reset(): void {
     this.cancelActiveStream();
     this.store.messages.set([]);

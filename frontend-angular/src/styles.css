@@ -667,6 +667,10 @@ video {
   left: 1rem;
 }
 
+.left-5{
+  left: 1.25rem;
+}
+
 .right-0{
   right: 0px;
 }
@@ -1447,6 +1451,10 @@ video {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.grid-cols-5{
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .flex-row{
   flex-direction: row;
 }
@@ -1821,6 +1829,10 @@ video {
   border-color: var(--utopik-green-yellow);
 }
 
+.border-amber-500\/20{
+  border-color: rgb(245 158 11 / 0.2);
+}
+
 .border-amber-500\/30{
   border-color: rgb(245 158 11 / 0.3);
 }
@@ -1852,6 +1864,10 @@ video {
 
 .border-rose-500\/40{
   border-color: rgb(244 63 94 / 0.4);
+}
+
+.border-transparent{
+  border-color: transparent;
 }
 
 .border-white{
@@ -1952,6 +1968,10 @@ video {
   background-color: var(--text-dim);
 }
 
+.bg-\[var\(--text-muted\)\]{
+  background-color: var(--text-muted);
+}
+
 .bg-\[var\(--utopik-carbon-black\)\]{
   background-color: var(--utopik-carbon-black);
 }
@@ -1970,6 +1990,15 @@ video {
 
 .bg-\[var\(--utopik-sandy-brown\)\]{
   background-color: var(--utopik-sandy-brown);
+}
+
+.bg-amber-400{
+  --tw-bg-opacity: 1;
+  background-color: rgb(251 191 36 / var(--tw-bg-opacity, 1));
+}
+
+.bg-amber-500\/10{
+  background-color: rgb(245 158 11 / 0.1);
 }
 
 .bg-amber-500\/20{
@@ -2004,6 +2033,11 @@ video {
   background-color: rgb(59 130 246 / 0.03);
 }
 
+.bg-emerald-400{
+  --tw-bg-opacity: 1;
+  background-color: rgb(52 211 153 / var(--tw-bg-opacity, 1));
+}
+
 .bg-emerald-500\/10{
   background-color: rgb(16 185 129 / 0.1);
 }
@@ -2018,12 +2052,25 @@ video {
   background-color: rgb(239 68 68 / var(--tw-bg-opacity, 1));
 }
 
+.bg-rose-400{
+  --tw-bg-opacity: 1;
+  background-color: rgb(251 113 133 / var(--tw-bg-opacity, 1));
+}
+
 .bg-rose-500\/10{
   background-color: rgb(244 63 94 / 0.1);
 }
 
+.bg-rose-500\/15{
+  background-color: rgb(244 63 94 / 0.15);
+}
+
 .bg-rose-900\/40{
   background-color: rgb(136 19 55 / 0.4);
+}
+
+.bg-rose-950\/30{
+  background-color: rgb(76 5 25 / 0.3);
 }
 
 .bg-rose-950\/40{
@@ -2318,6 +2365,14 @@ video {
 
 .pb-4{
   padding-bottom: 1rem;
+}
+
+.pb-5{
+  padding-bottom: 1.25rem;
+}
+
+.pb-6{
+  padding-bottom: 1.5rem;
 }
 
 .pb-8{
@@ -2804,6 +2859,11 @@ video {
   color: rgb(253 230 138 / 0.9);
 }
 
+.text-amber-300{
+  --tw-text-opacity: 1;
+  color: rgb(252 211 77 / var(--tw-text-opacity, 1));
+}
+
 .text-amber-400{
   --tw-text-opacity: 1;
   color: rgb(251 191 36 / var(--tw-text-opacity, 1));
@@ -2872,6 +2932,10 @@ video {
   color: rgb(254 205 211 / 0.8);
 }
 
+.text-rose-200\/90{
+  color: rgb(254 205 211 / 0.9);
+}
+
 .text-rose-300{
   --tw-text-opacity: 1;
   color: rgb(253 164 175 / var(--tw-text-opacity, 1));
@@ -2901,6 +2965,10 @@ video {
 
 .text-white\/50{
   color: rgb(255 255 255 / 0.5);
+}
+
+.text-white\/60{
+  color: rgb(255 255 255 / 0.6);
 }
 
 .text-white\/70{
@@ -5680,6 +5748,10 @@ button, [role="button"] {
 
   .sm\:grid-cols-4{
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sm\:grid-cols-\[1fr_auto\]{
+    grid-template-columns: 1fr auto;
   }
 
   .sm\:flex-row{

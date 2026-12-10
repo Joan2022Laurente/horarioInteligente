@@ -12,6 +12,7 @@ import { intervalFromScheduleData } from '../../infrastructure/mappers/schedule.
 import {
   computeVirtualCourses, dayLabel, getEventsForDayNumber, isSessionActive, isToday, WEEK_DAYS, WeekContext,
 } from '../../domain/services/week-schedule-policy';
+import { downloadScheduleIcs } from '../../domain/services/schedule-ics-export';
 
 /** Única API de la vista Semanal. Oculta repositorio, ACL y store. */
 @Injectable()
@@ -44,6 +45,14 @@ export class ScheduleFacade {
       };
     });
   });
+
+  readonly hasWeekSessions = computed(() => this.days().some((day) => day.sessions.length > 0));
+
+  /** Exporta las sesiones de la semana visible a un archivo .ics (Google Calendar/Apple). */
+  exportWeekIcs(): number {
+    const events = this.days().flatMap((day) => day.sessions);
+    return downloadScheduleIcs(events, `utopik-semana-${this.store.selectedWeek()}.ics`);
+  }
 
   readonly virtualCourses = computed(() => this.store.virtualCourses().map((course) => ({
     id: course.courseId || course.sectionCode || course.name,

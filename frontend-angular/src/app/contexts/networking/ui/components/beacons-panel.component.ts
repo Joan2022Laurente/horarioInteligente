@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, effect, input, output
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { BeaconCategory } from '@domain/models/matching';
+import type { BeaconEvaluationOption } from '@data/services/networking-beacon.helper';
 import { BeaconVm } from '../../application/view-models/match.view-model';
 import { NETWORKING_STYLES } from '../networking.styles';
 
@@ -130,6 +131,16 @@ const BEACON_CATEGORY_LABELS: Record<string, string> = {
                   </div>
                   @if (beacon.objective) {
                     <p class="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{{ beacon.objective }}</p>
+                  }
+                  @if (beacon.evaluationName) {
+                    <p class="text-[11px] mt-1.5 inline-flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 font-bold bg-[var(--accent-lime)]/10 text-[var(--accent-lime)]" style="border-radius: var(--r-badge)">
+                        Repaso · {{ beacon.evaluationName }}
+                      </span>
+                      @if (beacon.evaluationDate) {
+                        <span class="text-[var(--text-muted)] tabular-nums">{{ beacon.evaluationDate | date: 'd MMM, h:mm a' }}</span>
+                      }
+                    </p>
                   }
                 </div>
 
@@ -280,6 +291,29 @@ const BEACON_CATEGORY_LABELS: Record<string, string> = {
             </label>
 
             <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
+              <span>Preparación para una evaluación <span class="font-normal text-[var(--text-muted)]">(opcional)</span></span>
+              <select
+                #evaluationSelect
+                [value]="evaluationCode()"
+                (change)="evaluationCode.set(evaluationSelect.value)"
+                class="net-input w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none"
+                style="border-radius: var(--r-control-md)"
+              >
+                <option value="">Sin evaluación ligada</option>
+                @for (option of evaluationOptions(); track option.code) {
+                  <option [value]="option.code">{{ option.name }} · {{ option.courseName }}@if (option.date) { · {{ option.date | date: 'd MMM' }}}</option>
+                }
+              </select>
+              <span class="block text-[10px] font-normal text-[var(--text-muted)]">
+                @if (evaluationOptions().length === 0) {
+                  Sin próximas evaluaciones cargadas ahora; puedes crear la mesa sin ligarla.
+                } @else {
+                  La mesa se mostrará como repaso de esa evaluación.
+                }
+              </span>
+            </label>
+
+            <label class="block space-y-1.5 text-xs font-semibold text-[var(--foreground)]">
               <span>Aforo máximo (2 a 10 personas)</span>
               <input
                 #maxInput
@@ -334,11 +368,12 @@ export class BeaconsPanelComponent {
   readonly actionError = input<string | null>(null);
   readonly actingId = input<string | null>(null);
   readonly enrolledCourses = input<readonly string[]>([]);
+  readonly evaluationOptions = input<readonly BeaconEvaluationOption[]>([]);
 
   readonly retry = output<void>();
   readonly openCreate = output<void>();
   readonly closeCreate = output<void>();
-  readonly create = output<{ course_name: string; location_name: string; objective: string; max_collaborators: number; category: BeaconCategory }>();
+  readonly create = output<{ course_name: string; location_name: string; objective: string; max_collaborators: number; category: BeaconCategory; evaluation_code: string | null; evaluation_name: string | null; evaluation_date: string | null }>();
   readonly join = output<string>();
   readonly leave = output<string>();
   readonly cancel = output<string>();
@@ -349,6 +384,7 @@ export class BeaconsPanelComponent {
   readonly objective = signal('');
   readonly category = signal<BeaconCategory>('ESTUDIO');
   readonly maxCollaborators = signal(4);
+  readonly evaluationCode = signal('');
   readonly validationError = signal<string | null>(null);
 
   constructor() {
@@ -359,6 +395,7 @@ export class BeaconsPanelComponent {
       this.objective.set('');
       this.category.set('ESTUDIO');
       this.maxCollaborators.set(4);
+      this.evaluationCode.set('');
       this.validationError.set(null);
     }, { allowSignalWrites: true });
   }
@@ -385,12 +422,16 @@ export class BeaconsPanelComponent {
       return;
     }
     this.validationError.set(null);
+    const evaluation = this.evaluationOptions().find((option) => option.code === this.evaluationCode()) ?? null;
     this.create.emit({
       course_name: course,
       location_name: loc,
       objective: this.objective().trim(),
       max_collaborators: max,
       category: this.category(),
+      evaluation_code: evaluation?.code ?? null,
+      evaluation_name: evaluation?.name ?? null,
+      evaluation_date: evaluation?.date ?? null,
     });
   }
 

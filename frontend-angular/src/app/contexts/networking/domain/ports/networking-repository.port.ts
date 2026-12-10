@@ -36,6 +36,9 @@ export interface NetworkingRepositoryPort {
     max_collaborators: number;
     category: BeaconCategory;
     section_code?: string | null;
+    evaluation_code?: string | null;
+    evaluation_name?: string | null;
+    evaluation_date?: string | null;
   }): Observable<StudyBeaconRow | null>;
   joinBeacon(id: string): Observable<StudyBeaconRow | null>;
   leaveBeacon(id: string): Observable<StudyBeaconRow | null>;

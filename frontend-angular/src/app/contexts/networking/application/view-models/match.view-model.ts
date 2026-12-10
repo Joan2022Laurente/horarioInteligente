@@ -52,6 +52,8 @@ export interface BeaconVm {
   readonly locationName: string;
   readonly courseName: string;
   readonly objective: string;
+  readonly evaluationName: string | null;
+  readonly evaluationDate: string | null;
   readonly currentCollaborators: number;
   readonly maxCollaborators: number;
   readonly isFull: boolean;
@@ -154,6 +156,8 @@ export function toBeaconVm(beacon: StudyBeaconRow): BeaconVm {
     locationName: beacon.location_name || '',
     courseName: beacon.course_name || '',
     objective: beacon.objective || '',
+    evaluationName: beacon.evaluation_name?.trim() ? beacon.evaluation_name.trim() : null,
+    evaluationDate: beacon.evaluation_date?.trim() ? beacon.evaluation_date.trim() : null,
     currentCollaborators: current,
     maxCollaborators: max,
     isFull: max <= 0 || beacon.status === 'FULL' || current >= max,

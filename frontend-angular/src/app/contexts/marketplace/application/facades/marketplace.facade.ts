@@ -99,6 +99,8 @@ export class MarketplaceFacade {
 
   closeDetail(): void {
     this.store.detailError.set(null);
+    this.store.reportDone.set(false);
+    this.store.reporting.set(false);
     this.store.contactChannel.set(null);
     this.store.contactUrl.set(null);
     this.store.selected.set(null);
@@ -191,6 +193,27 @@ export class MarketplaceFacade {
       error: (error: unknown) => {
         this.store.mutating.set(false);
         this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible cambiar el estado de la publicación.');
+      },
+    });
+  }
+
+  readonly reporting = this.store.reporting.asReadonly();
+  readonly reportDone = this.store.reportDone.asReadonly();
+
+  /** Registra un reporte de moderación sobre la publicación abierta. */
+  reportSelected(reason: string, detail?: string): void {
+    const selected = this.store.selected();
+    if (!selected || this.store.reporting() || this.store.reportDone()) return;
+    this.store.reporting.set(true);
+    this.store.detailError.set(null);
+    this.repository.report(selected.id, reason, detail?.trim() ? detail.trim() : undefined).subscribe({
+      next: () => {
+        this.store.reporting.set(false);
+        this.store.reportDone.set(true);
+      },
+      error: (error: unknown) => {
+        this.store.reporting.set(false);
+        this.store.detailError.set(error instanceof Error ? error.message : 'No fue posible registrar el reporte.');
       },
     });
   }

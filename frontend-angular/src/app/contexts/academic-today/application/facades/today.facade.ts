@@ -7,6 +7,7 @@ import { TaskFilter, TodayPreferences, TodayTab } from '../../domain/ports/today
 import { extractEnrollmentKeys } from '../../domain/services/enrollment-key-extractor';
 import { toLegacyEvent, toLegacyInterval } from '../../infrastructure/mappers/today.mapper';
 import { getCurrentAndNextClass } from '../../domain/services/class-progress-policy';
+import { buildWeekLoadAlerts } from '../../domain/services/week-load-policy';
 import { TodayStore } from '../stores/today.store';
 import { buildHeaderVm, buildHeroVm } from '../view-models/hero.view-model';
 import {
@@ -69,6 +70,10 @@ export class TodayFacade {
   );
   readonly evaluations = computed(() =>
     buildEvaluationVms(this.store.evaluations(), this.store.snapshot().interval.week),
+  );
+
+  readonly weekLoadAlerts = computed(() =>
+    buildWeekLoadAlerts(this.store.tasks(), this.store.evaluations(), this.store.snapshot().interval.week),
   );
 
   readonly statusBanner = computed(() => {

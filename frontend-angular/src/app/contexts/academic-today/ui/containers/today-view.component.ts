@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, output } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { ContextClassDetailModalComponent as ClassDetailModalComponent } from '@contexts/schedule-management';
 import { ACADEMIC_TODAY_PROVIDERS } from '../../academic-today.providers';
@@ -14,7 +15,7 @@ import { TODAY_STYLES } from '../today.styles';
   selector: 'app-today-view',
   standalone: true,
   imports: [
-    LucideAngularModule, ClassDetailModalComponent, HeroClockComponent,
+    CommonModule, LucideAngularModule, ClassDetailModalComponent, HeroClockComponent,
     ClassTimelineComponent, TasksTabComponent, EvaluationsTabComponent, TaskModalsComponent,
   ],
   providers: [...ACADEMIC_TODAY_PROVIDERS, TodayStore, TodayFacade],
@@ -48,6 +49,24 @@ import { TODAY_STYLES } from '../today.styles';
             Actualizar ahora
           </button>
         </div>
+      }
+      @if (facade.weekLoadAlerts().length > 0) {
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 w-full lg:col-span-2" aria-label="Semanas con alta carga académica">
+          @for (alert of facade.weekLoadAlerts(); track alert.week) {
+            <div class="r-card p-3.5 sm:p-4 flex items-start gap-3 border"
+                 [ngClass]="alert.level === 'red' ? 'bg-rose-950/30 border-rose-500/30' : 'bg-amber-950/30 border-amber-500/30'">
+              <lucide-icon name="alert-triangle" class="h-5 w-5 shrink-0 mt-0.5"
+                           [ngClass]="alert.level === 'red' ? 'text-rose-400' : 'text-amber-400'"></lucide-icon>
+              <div class="space-y-0.5 min-w-0">
+                <h3 class="text-sm font-bold text-white">Semana {{ alert.week }} con mucha carga</h3>
+                <p class="text-xs" [ngClass]="alert.level === 'red' ? 'text-rose-200/90' : 'text-amber-200/90'">
+                  {{ alert.pendingTasks }} entregas pendientes · {{ alert.evaluations }} evaluaciones
+                </p>
+                <p class="text-[11px] text-white/60">Prepáralas con anticipación esta semana.</p>
+              </div>
+            </div>
+          }
+        </section>
       }
       <aside class="today-sidebar">
         <app-today-hero-clock [header]="facade.header()" [hero]="facade.hero()"

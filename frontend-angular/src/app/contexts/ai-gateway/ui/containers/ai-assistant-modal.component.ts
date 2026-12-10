@@ -143,6 +143,7 @@ import { CHAT_HOST_CONTENTS } from '../ai-chat.styles';
               [loading]="facade.loading()"
               [error]="facade.error()"
               (retry)="facade.retry()"
+              (rate)="facade.rateMessage($event)"
               (suggestionClick)="facade.send($event)" />
           </div>
 

@@ -7,12 +7,13 @@ import { ClassDetailFacade } from '../../application/facades/class-detail.facade
 import { ClassChatComposerComponent } from '../components/class-chat-composer.component';
 import { ClassChatMessagesComponent } from '../components/class-chat-messages.component';
 import { ClassInfoPanelComponent } from '../components/class-info-panel.component';
+import { ClassFeedbackComponent } from '../components/class-feedback.component';
 
 /** Smart container: layout del modal, ciclo del chat y enrutado de intenciones. */
 @Component({
   selector: 'app-context-class-detail-modal',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, ClassInfoPanelComponent, ClassChatMessagesComponent, ClassChatComposerComponent],
+  imports: [CommonModule, LucideAngularModule, ClassInfoPanelComponent, ClassChatMessagesComponent, ClassChatComposerComponent, ClassFeedbackComponent],
   providers: SCHEDULE_MANAGEMENT_PROVIDERS,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -72,6 +73,9 @@ import { ClassInfoPanelComponent } from '../components/class-info-panel.componen
  [ngClass]="facade.isExpanded() ? 'px-4 sm:px-8 py-4 sm:py-6' : 'px-4 sm:px-6 py-4'">
  <div class="max-w-4xl mx-auto w-full space-y-4">
  <app-class-info-panel [detail]="facade.detail()" [hidden]="facade.isExpanded()" />
+ @if (facade.detail().courseCode && facade.detail().week > 0) {
+   <app-class-feedback [courseCode]="facade.detail().courseCode!.value" [weekNumber]="facade.detail().week" />
+ }
  <app-class-chat-messages [messages]="facade.messages()" [isLoading]="facade.isLoading()"
  [expanded]="facade.isExpanded()" [week]="facade.detail().week"
  (sendAction)="facade.send($event)" (retry)="facade.retry()" />

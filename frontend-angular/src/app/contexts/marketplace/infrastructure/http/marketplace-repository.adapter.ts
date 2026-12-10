@@ -59,6 +59,10 @@ export class HttpMarketplaceRepository implements MarketplaceRepositoryPort {
     );
   }
 
+  report(id: string, reason: string, detail?: string): Observable<void> {
+    return this.service.reportItem(id, reason, detail);
+  }
+
   private toListing(item: ServiceItem): Listing {
     const priceResult = item.numericPrice != null ? Price.tryCreate(item.numericPrice) : null;
     const sellerResult = item.sellerCode ? StudentCode.tryCreate(item.sellerCode) : null;

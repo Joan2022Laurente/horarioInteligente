@@ -62,6 +62,18 @@ export class AiAssistantService {
     );
   }
 
+  /** Registra valoración útil/no útil de una respuesta (telemetría CHAT_FEEDBACK). */
+  rateChatFeedback(rating: 'UP' | 'DOWN', messageId?: string, context?: string): Observable<ApiResponse<unknown>> {
+    const root = this.baseUrl.endsWith('/ai') ? this.baseUrl.slice(0, -3) : this.baseUrl;
+    const profile = getCachedStudentProfile();
+    const token = profile?.token;
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+    }
+    return this.http.post<ApiResponse<unknown>>(`${root}/chat/feedback`, { rating, messageId, context }, { headers });
+  }
+
   fetchQuota(userId: string): Observable<ApiResponse<DailyQuotaStatus>> {
     return this.http.get<ApiResponse<DailyQuotaStatus>>(`${this.baseUrl}/quota?userId=${userId}`).pipe(
       tap((res) => {

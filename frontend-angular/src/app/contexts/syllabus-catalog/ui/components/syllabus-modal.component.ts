@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
 import { SyllabusModalVm } from '../../application/view-models/syllabus.view-model';
 import { EvaluationListComponent } from './evaluation-list.component';
@@ -8,7 +9,7 @@ import { WeeklyTimelineComponent } from './weekly-timeline.component';
 @Component({
   selector: 'app-catalog-syllabus-modal',
   standalone: true,
-  imports: [LucideAngularModule, EvaluationListComponent, WeeklyTimelineComponent],
+  imports: [CommonModule, LucideAngularModule, EvaluationListComponent, WeeklyTimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="fixed inset-0 z-50 w-screen h-screen bg-[var(--bg-main)] text-[var(--foreground)] overflow-y-auto animate-fade-in font-sans custom-scrollbar select-text">
@@ -60,9 +61,28 @@ import { WeeklyTimelineComponent } from './weekly-timeline.component';
             @if (vm().learningGoal) {
               <p class="text-sm sm:text-base text-[var(--text-muted)] max-w-4xl leading-relaxed">{{ vm().learningGoal }}</p>
             }
-            @if (vm().projectionLabel) {
-              <p class="text-xs font-semibold text-[var(--accent-lime)]">{{ vm().projectionLabel }}</p>
-            }
+            <div class="flex flex-wrap items-center gap-2">
+              @if (vm().projectionLabel) {
+                <p class="text-xs font-semibold text-[var(--accent-lime)]">{{ vm().projectionLabel }}</p>
+              }
+              @if (vm().riskLabel) {
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border rounded-[var(--r-badge)]"
+                      [ngClass]="{
+                        'bg-emerald-500/10 text-emerald-300 border-emerald-500/20': vm().riskLevel === 'GREEN',
+                        'bg-amber-500/10 text-amber-300 border-amber-500/20': vm().riskLevel === 'AMBER',
+                        'bg-rose-500/10 text-rose-300 border-rose-500/20': vm().riskLevel === 'RED',
+                        'bg-[var(--surface-subtle)] text-[var(--text-muted)] border-[var(--border-subtle)]': vm().riskLevel === 'NONE'
+                      }">
+                  <span class="h-2 w-2 rounded-full shrink-0" [ngClass]="{
+                    'bg-emerald-400': vm().riskLevel === 'GREEN',
+                    'bg-amber-400': vm().riskLevel === 'AMBER',
+                    'bg-rose-400': vm().riskLevel === 'RED',
+                    'bg-[var(--text-muted)]': vm().riskLevel === 'NONE'
+                  }"></span>
+                  {{ vm().riskLabel }}
+                </span>
+              }
+            </div>
           </section>
 
           <app-catalog-evaluation-list [evaluations]="vm().evaluations" />

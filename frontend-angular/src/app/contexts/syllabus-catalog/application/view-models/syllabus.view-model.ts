@@ -1,6 +1,6 @@
 import { ProcessedCourse } from '@domain/models/utp.model';
 import { Syllabus } from '../../domain/entities/syllabus.entity';
-import { evaluationLabelFor, projectGrade } from '../../domain/services/grade-projection.service';
+import { evaluationLabelFor, gradeRisk, projectGrade, GradeRiskLevel } from '../../domain/services/grade-projection.service';
 
 export interface CourseCardVm {
   readonly id: string;
@@ -41,6 +41,8 @@ export interface SyllabusModalVm {
   readonly evaluations: readonly EvaluationVm[];
   readonly units: readonly WeeklyUnitVm[];
   readonly projectionLabel: string | null;
+  readonly riskLevel: GradeRiskLevel;
+  readonly riskLabel: string | null;
   readonly syncing: boolean;
   readonly syncStep: string;
   readonly error: string | null;
@@ -83,6 +85,8 @@ export function buildSyllabusModalVm(args: {
     evaluations: [],
     units: [],
     projectionLabel: null,
+    riskLevel: 'NONE',
+    riskLabel: null,
     syncing,
     syncStep,
     error,
@@ -121,5 +125,7 @@ export function buildSyllabusModalVm(args: {
     projectionLabel: projection.average === null
       ? null
       : `Promedio ponderado: ${projection.average.toFixed(2)} sobre ${projection.evaluatedWeight}% evaluado`,
+    riskLevel: gradeRisk(projection).level,
+    riskLabel: gradeRisk(projection).label,
   };
 }

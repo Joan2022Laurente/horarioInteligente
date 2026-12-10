@@ -111,6 +111,19 @@ export class MarketplaceService {
     );
   }
 
+  /** Registra un reporte de moderación; exige confirmación del servidor. */
+  reportItem(id: string, reason: string, detail?: string): Observable<void> {
+    return this.http.post<ApiResponse<unknown>>(`${this.baseUrl}/${encodeURIComponent(id)}/report`, { reason, detail }).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error || 'El servidor no confirmó el reporte.');
+        }
+        return undefined;
+      }),
+      catchError(err => throwError(() => this.httpError('No fue posible registrar el reporte.', err)))
+    );
+  }
+
   /** Publica un ítem o servicio y devuelve la entidad real confirmada por el backend. */
   publishItem(payload: PublishItemPayload): Observable<ServiceItem> {
     return this.http.post<ApiResponse<MarketplaceApiRow>>(`${this.baseUrl}/publish`, payload).pipe(

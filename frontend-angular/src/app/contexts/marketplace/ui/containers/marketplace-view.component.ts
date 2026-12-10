@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '@data/services/auth.service';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -325,6 +325,49 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
  <span>{{ item.itemType === 'PRODUCT' ? 'Pedir / Contactar' : item.itemType === 'SERVICE' ? 'Coordinar Asesoría' : 'Contactar vendedor' }}</span>
  }
  </button>
+
+  <div class="mt-3">
+    @if (facade.reportDone()) {
+      <p class="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+        <lucide-icon name="check" class="h-3.5 w-3.5 text-[var(--accent-lime)] shrink-0"></lucide-icon>
+        Reporte registrado. El equipo lo revisará.
+      </p>
+    } @else if (reportOpen()) {
+      <div class="space-y-2">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          @for (reason of reportReasons; track reason.id) {
+            <button type="button" (click)="selectedReason.set(reason.id)"
+                    class="px-2.5 py-2 text-[11px] font-semibold border cursor-pointer transition active:scale-[0.97]"
+                    style="border-radius: var(--r-button)"
+                    [ngClass]="selectedReason() === reason.id
+                      ? 'bg-[var(--accent-lime)] text-[var(--bg-main)] border-transparent'
+                      : 'bg-[var(--surface-subtle)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+              {{ reason.label }}
+            </button>
+          }
+        </div>
+        <input #reportDetailInput type="text" placeholder="Detalle adicional (opcional)" maxlength="500"
+               class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none border border-[var(--border-subtle)]"
+               style="border-radius: var(--r-control-md)" />
+        <div class="flex flex-wrap gap-2 justify-end">
+          <button type="button" (click)="reportOpen.set(false)"
+                  class="mkt-btn px-3 py-2 bg-[var(--surface-subtle)] hover:bg-[var(--surface-card-hover)] text-[var(--foreground)] text-xs font-semibold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)]">
+            Cancelar
+          </button>
+          <button type="button" [disabled]="facade.reporting() || !selectedReason()" (click)="submitReport(reportDetailInput.value)"
+                  class="mkt-btn px-4 py-2 bg-[var(--accent-rose)]/15 hover:bg-[var(--accent-rose)]/25 text-[var(--accent-rose)] text-xs font-bold border-none shadow-none cursor-pointer active:scale-[0.97] rounded-[var(--r-button)] disabled:opacity-40">
+            {{ facade.reporting() ? 'Enviando…' : 'Enviar reporte' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <button type="button" (click)="reportOpen.set(true)"
+              class="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--accent-rose)] inline-flex items-center gap-1.5 cursor-pointer transition">
+        <lucide-icon name="flag" class="h-3.5 w-3.5 shrink-0"></lucide-icon>
+        <span>Reportar publicación</span>
+      </button>
+    }
+  </div>
  }
  </div>
  </div>
@@ -353,6 +396,19 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
 })
 export class MarketplaceViewComponent implements OnInit {
   readonly facade = inject(MarketplaceFacade);
+  readonly reportOpen = signal(false);
+  readonly selectedReason = signal<string | null>(null);
+  readonly reportReasons: readonly { id: string; label: string }[] = [
+    { id: 'SPAM', label: 'Spam' },
+    { id: 'FAKE_PRODUCT', label: 'Producto falso' },
+    { id: 'MISLEADING_PRICE', label: 'Precio engañoso' },
+    { id: 'INAPPROPRIATE', label: 'Contenido inapropiado' },
+    { id: 'OTHER', label: 'Otro' },
+  ];
+
+  submitReport(detail: string): void {
+    this.facade.reportSelected(this.selectedReason() ?? 'OTHER', detail);
+  }
   private readonly auth = inject(AuthService);
 
   /** WhatsApp del vendedor desde su perfil de sesión; null si el dato no vino (no advertir en falso). */

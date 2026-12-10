@@ -147,6 +147,9 @@ export interface StudyBeaconRow {
   course_name: string;
   section_code?: string;
   objective: string;
+  evaluation_code?: string;
+  evaluation_name?: string;
+  evaluation_date?: string;
   max_collaborators: number;
   current_collaborators: number;
   is_host?: boolean;

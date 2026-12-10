@@ -20,6 +20,8 @@ export class MarketplaceStore {
   readonly previewUrl = signal<string | null>(null);
   readonly uploading = signal(false);
   readonly onlyMine = signal(false);
+  readonly reporting = signal(false);
+  readonly reportDone = signal(false);
 
   readonly filtered = computed(() => {
     const filter = this.filter();

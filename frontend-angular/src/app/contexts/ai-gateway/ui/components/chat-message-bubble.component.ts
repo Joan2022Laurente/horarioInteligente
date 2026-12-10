@@ -170,6 +170,17 @@ const TOOL_MAP: Record<string, ToolBadge> = {
               </button>
             }
 
+            @if (assistantContent) {
+              <button type="button" class="msg-action" [class.is-active]="ratedUseful === true" (click)="handleRate(true)" title="Útil">
+                <lucide-icon name="thumbs-up" class="h-3 w-3" aria-hidden="true"></lucide-icon>
+                <span>Útil</span>
+              </button>
+              <button type="button" class="msg-action" [class.is-active]="ratedUseful === false" (click)="handleRate(false)" title="No útil">
+                <lucide-icon name="thumbs-down" class="h-3 w-3" aria-hidden="true"></lucide-icon>
+                <span>No útil</span>
+              </button>
+            }
+
             <button type="button" class="msg-action" (click)="retry.emit()" title="Reintentar respuesta">
               <lucide-icon name="rotate-cw" class="h-3 w-3" aria-hidden="true"></lucide-icon>
               <span>Reintentar</span>
@@ -186,8 +197,15 @@ export class ChatMessageBubbleComponent {
   @Input({ required: true }) msg!: ChatMessage;
   @Output() sendAction = new EventEmitter<string>();
   @Output() retry = new EventEmitter<void>();
+  @Output() rateMessage = new EventEmitter<{ id: string; useful: boolean }>();
 
   copied = false;
+  ratedUseful: boolean | null = null;
+
+  handleRate(useful: boolean): void {
+    this.ratedUseful = useful;
+    this.rateMessage.emit({ id: this.msg.id, useful });
+  }
   activitiesOpen = false;
 
   toggleActivities(): void {

@@ -25,4 +25,5 @@ export interface AiGatewayPort {
   stream(prompt: string, history: readonly AiHistoryTurn[], model?: string): Observable<AiStreamEvent>;
   abortStream(): void;
   quota(code: StudentCode): Observable<number | null>;
+  rateFeedback(rating: 'UP' | 'DOWN', messageId?: string, context?: string): Observable<void>;
 }

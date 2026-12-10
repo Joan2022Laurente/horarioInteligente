@@ -292,6 +292,7 @@ import { NETWORKING_STYLES } from '../networking.styles';
  [actionError]="facade.beaconActionError()"
  [actingId]="facade.actingBeaconId()"
  [enrolledCourses]="facade.profile()?.enrolledCourses || []"
+ [evaluationOptions]="facade.beaconEvaluations()"
  (retry)="facade.loadBeacons()"
  (openCreate)="facade.openCreateBeacon()"
  (closeCreate)="facade.closeCreateBeacon()"

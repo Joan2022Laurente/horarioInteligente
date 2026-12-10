@@ -1,4 +1,4 @@
-import { Component, HostListener, effect } from '@angular/core';
+import { Component, HostListener, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AvatarLabComponent } from './core/components/avatar-lab.component';
 import { AuthService } from '@data/services/auth.service';
@@ -23,6 +23,7 @@ import { MarketplaceViewComponent } from './contexts/marketplace';
 import { ProfileViewComponent } from './contexts/profile';
 
 import { UiFeedbackService } from './core/services/ui-feedback.service';
+import { SurveyModalComponent } from './features/feedback/survey-modal.component';
 
 @Component({
   selector: 'app-root',
@@ -40,7 +41,8 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
     NetworkingViewComponent,
     MarketplaceViewComponent,
     ProfileViewComponent,
-    AvatarLabComponent
+    AvatarLabComponent,
+    SurveyModalComponent
   ],
   template: `
  @if (showAvatarLab) {
@@ -89,6 +91,13 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
  (close)="isSettingsModalOpen = false">
  </app-settings-modal>
 
+ <button type="button" (click)="isSurveyOpen.set(true)"
+         class="fixed bottom-5 left-5 z-40 inline-flex items-center gap-1.5 px-3 py-2 r-card border-0 bg-[var(--utopik-carbon-black)] text-[var(--utopik-green-yellow)] text-[11px] font-bold shadow-none cursor-pointer active:scale-[0.97] transition hover:opacity-90"
+         aria-label="Abrir encuesta de opinión">
+   Danos tu opinión
+ </button>
+ <app-survey-modal [isOpen]="isSurveyOpen()" (close)="isSurveyOpen.set(false)"></app-survey-modal>
+
  <!-- Contenedor flotante de notificaciones Toasts desacoplado -->
  <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
  @for (toast of feedbackService.toasts(); track toast.id) {
@@ -111,6 +120,7 @@ import { UiFeedbackService } from './core/services/ui-feedback.service';
  `
 })
 export class AppComponent {
+  readonly isSurveyOpen = signal(false);
   showPrivacy = false;
   showAvatarLab = typeof window !== 'undefined' && window.location.hash === '#avatar-lab';
   activeTab: NavigationTab = 'today';

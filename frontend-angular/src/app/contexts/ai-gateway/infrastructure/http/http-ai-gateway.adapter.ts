@@ -69,6 +69,10 @@ export class HttpAiGateway implements AiGatewayPort {
     this.ai.abortStream();
   }
 
+  rateFeedback(rating: 'UP' | 'DOWN', messageId?: string, context?: string): Observable<void> {
+    return this.ai.rateChatFeedback(rating, messageId, context).pipe(map(() => undefined));
+  }
+
   quota(code: StudentCode): Observable<number | null> {
     return this.ai.fetchQuota(code.value).pipe(
       map((response) => response.success && response.data ? response.data.remaining : null),

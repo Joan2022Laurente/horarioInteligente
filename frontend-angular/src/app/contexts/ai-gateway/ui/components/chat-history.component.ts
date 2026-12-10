@@ -55,7 +55,8 @@ interface WelcomeSuggestion {
         <app-chat-message-bubble
           [msg]="message"
           (sendAction)="suggestionClick.emit($event)"
-          (retry)="retry.emit()"></app-chat-message-bubble>
+          (retry)="retry.emit()"
+          (rateMessage)="rate.emit($event)"></app-chat-message-bubble>
       }
 
       @if (loading()) {
@@ -93,6 +94,7 @@ export class ChatHistoryComponent {
   readonly error = input<string | null>(null);
   readonly retry = output<void>();
   readonly suggestionClick = output<string>();
+  readonly rate = output<{ id: string; useful: boolean }>();
 
   readonly initialSuggestions: readonly WelcomeSuggestion[] = [
     { prompt: '¿Qué clases me quedan hoy y en qué aula?', icon: 'clock' },
