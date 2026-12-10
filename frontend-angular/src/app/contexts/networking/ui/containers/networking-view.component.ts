@@ -308,11 +308,11 @@ import { NETWORKING_STYLES } from '../networking.styles';
  <aside class="space-y-4 lg:sticky lg:top-6 min-w-0">
  <div class="net-sidebar-swap">
  <div
- class="net-sidebar-layer space-y-4"
+ class="net-sidebar-layer space-y-4 w-full max-w-full box-border overflow-hidden"
  [class.net-sidebar-layer-hidden]="facade.activeTab() === 'posts'"
  [inert]="facade.activeTab() === 'posts'">
  <!-- Conexiones realizadas -->
- <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3" style="border-radius: var(--r-card)">
+ <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 w-full max-w-full box-border" style="border-radius: var(--r-card)">
  <div class="studio-panel-head pb-2.5">
  <h3 class="studio-section-label">
  <span class="studio-dot"></span>

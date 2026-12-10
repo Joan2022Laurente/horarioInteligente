@@ -19,9 +19,9 @@ const INTENT_LABELS: Record<string, string> = {
   styles: [NETWORKING_STYLES],
   template: `
     @if (profile(); as value) {
-      <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 text-left rounded-none">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
+      <div class="bg-[var(--surface-card)] p-4 sm:p-5 space-y-3 text-left rounded-none w-full max-w-full box-border overflow-hidden">
+        <div class="flex items-start justify-between gap-2 min-w-0">
+          <div class="min-w-0 flex-1">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-lime)]">Tu tarjeta Match</span>
             <h2 class="text-sm font-bold tracking-tight text-[var(--foreground)] truncate mt-0.5">{{ value.name || '—' }}</h2>
           </div>
