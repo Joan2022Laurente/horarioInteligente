@@ -167,7 +167,7 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
     right: 0;
     width: min(100%, 520px);
     box-sizing: border-box;
-    bottom: calc(66px + max(8px, env(safe-area-inset-bottom, 8px)));
+    bottom: calc(55px + env(safe-area-inset-bottom, 0px));
     z-index: 46;
     margin: 0 auto;
     background: #0f1014;
