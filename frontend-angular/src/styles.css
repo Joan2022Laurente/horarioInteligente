@@ -906,6 +906,10 @@ video {
   margin-top: auto;
 }
 
+.box-border{
+  box-sizing: border-box;
+}
+
 .line-clamp-2{
   overflow: hidden;
   display: -webkit-box;
