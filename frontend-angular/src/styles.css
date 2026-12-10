@@ -1829,10 +1829,6 @@ video {
   border-color: var(--utopik-green-yellow);
 }
 
-.border-amber-500\/20{
-  border-color: rgb(245 158 11 / 0.2);
-}
-
 .border-amber-500\/30{
   border-color: rgb(245 158 11 / 0.3);
 }
@@ -5499,6 +5495,10 @@ button, [role="button"] {
 
 .hover\:text-\[var\(--accent-lime-hover\)\]:hover{
   color: var(--accent-lime-hover);
+}
+
+.hover\:text-\[var\(--accent-rose\)\]:hover{
+  color: var(--accent-rose);
 }
 
 .hover\:text-\[var\(--foreground\)\]:hover{

@@ -56,7 +56,7 @@ const SURVEY_CATEGORIES: readonly { id: string; label: string }[] = [
                             style="border-radius: var(--r-button)"
                             [ngClass]="rating() === value
                               ? 'bg-[var(--accent-lime)] text-[var(--bg-main)] border-transparent'
-                              : 'bg-[var(--surface-subtle)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+                              : 'bg-[var(--surface-subtle)] text-[var(--foreground)]  hover:bg-[var(--surface-card-hover)]'">
                       {{ value }}
                     </button>
                   }
@@ -73,7 +73,7 @@ const SURVEY_CATEGORIES: readonly { id: string; label: string }[] = [
                             style="border-radius: var(--r-button)"
                             [ngClass]="selectedCategory() === category.id
                               ? 'bg-[var(--accent-lime)] text-[var(--bg-main)] border-transparent'
-                              : 'bg-[var(--surface-subtle)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+                              : 'bg-[var(--surface-subtle)] text-[var(--foreground)]  hover:bg-[var(--surface-card-hover)]'">
                       {{ category.label }}
                     </button>
                   }
@@ -84,7 +84,7 @@ const SURVEY_CATEGORIES: readonly { id: string; label: string }[] = [
                 <span class="text-xs font-semibold text-[var(--foreground)]">Cuéntanos más <span class="font-normal text-[var(--text-muted)]">(opcional)</span></span>
                 <textarea #commentArea rows="3" maxlength="1000"
                           placeholder="¿Qué funcionó bien y qué mejorarías?"
-                          class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none border border-[var(--border-subtle)] resize-none"
+                          class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none border  resize-none"
                           style="border-radius: var(--r-control-md)"></textarea>
               </label>
 

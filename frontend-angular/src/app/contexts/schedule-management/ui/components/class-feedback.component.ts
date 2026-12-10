@@ -19,7 +19,7 @@ interface ClassFeedbackBody {
   imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 sm:p-4 text-left"
+    <section class="border-none bg-[var(--surface-subtle)] p-3 sm:p-4 text-left"
              style="border-radius: var(--r-card)" aria-label="Feedback de la clase">
       <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] items-center gap-3">
         <div class="space-y-0.5 min-w-0">
@@ -43,15 +43,15 @@ interface ClassFeedbackBody {
                   style="border-radius: var(--r-button)"
                   [ngClass]="current() === true
                     ? 'bg-[var(--accent-lime)] text-[var(--bg-main)] border-transparent'
-                    : 'bg-[var(--surface-card)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+                    : 'bg-[var(--surface-card)] text-[var(--foreground)] hover:bg-[var(--surface-card-hover)]'">
             Sí, entendí
           </button>
           <button type="button" (click)="rate(false)" [disabled]="saving() || loading()"
                   class="px-4 py-2 text-xs font-bold border cursor-pointer transition active:scale-[0.97] disabled:opacity-40"
                   style="border-radius: var(--r-button)"
                   [ngClass]="current() === false
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    : 'bg-[var(--surface-card)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+                    ? 'bg-rose-500/15 text-rose-300 '
+                    : 'bg-[var(--surface-card)] text-[var(--foreground)] hover:bg-[var(--surface-card-hover)]'">
             Me costó
           </button>
         </div>

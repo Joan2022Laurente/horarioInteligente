@@ -341,13 +341,13 @@ import { MARKETPLACE_STYLES } from '../marketplace.styles';
                     style="border-radius: var(--r-button)"
                     [ngClass]="selectedReason() === reason.id
                       ? 'bg-[var(--accent-lime)] text-[var(--bg-main)] border-transparent'
-                      : 'bg-[var(--surface-subtle)] text-[var(--foreground)] border-[var(--border-subtle)] hover:bg-[var(--surface-card-hover)]'">
+                      : 'bg-[var(--surface-subtle)] text-[var(--foreground)] hover:bg-[var(--surface-card-hover)]'">
               {{ reason.label }}
             </button>
           }
         </div>
         <input #reportDetailInput type="text" placeholder="Detalle adicional (opcional)" maxlength="500"
-               class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none border border-[var(--border-subtle)]"
+               class="w-full bg-[var(--surface-input)] px-3 py-2 text-xs text-[var(--foreground)] outline-none border-none"
                style="border-radius: var(--r-control-md)" />
         <div class="flex flex-wrap gap-2 justify-end">
           <button type="button" (click)="reportOpen.set(false)"

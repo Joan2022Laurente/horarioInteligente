@@ -66,12 +66,12 @@ import { WeeklyTimelineComponent } from './weekly-timeline.component';
                 <p class="text-xs font-semibold text-[var(--accent-lime)]">{{ vm().projectionLabel }}</p>
               }
               @if (vm().riskLabel) {
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border rounded-[var(--r-badge)]"
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border-none rounded-[var(--r-badge)]"
                       [ngClass]="{
-                        'bg-emerald-500/10 text-emerald-300 border-emerald-500/20': vm().riskLevel === 'GREEN',
-                        'bg-amber-500/10 text-amber-300 border-amber-500/20': vm().riskLevel === 'AMBER',
-                        'bg-rose-500/10 text-rose-300 border-rose-500/20': vm().riskLevel === 'RED',
-                        'bg-[var(--surface-subtle)] text-[var(--text-muted)] border-[var(--border-subtle)]': vm().riskLevel === 'NONE'
+                        'bg-emerald-500/10 text-emerald-300': vm().riskLevel === 'GREEN',
+                        'bg-amber-500/10 text-amber-300': vm().riskLevel === 'AMBER',
+                        'bg-rose-500/10 text-rose-300': vm().riskLevel === 'RED',
+                        'bg-[var(--surface-subtle)] text-[var(--text-muted)]': vm().riskLevel === 'NONE'
                       }">
                   <span class="h-2 w-2 rounded-full shrink-0" [ngClass]="{
                     'bg-emerald-400': vm().riskLevel === 'GREEN',
