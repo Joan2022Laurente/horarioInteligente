@@ -77,15 +77,11 @@ import {
                   <span class="campus-row-sub">{{ item.subtitle }}</span>
                 }
               </span>
-              @if (activeTab() === item.id) {
-                <span class="campus-row-badge">Activo</span>
-              } @else {
-                <lucide-icon
-                  name="chevron-right"
-                  class="campus-row-chevron"
-                  aria-hidden="true"
-                ></lucide-icon>
-              }
+              <lucide-icon
+                name="chevron-right"
+                class="campus-row-chevron"
+                aria-hidden="true"
+              ></lucide-icon>
             </button>
           }
         </div>

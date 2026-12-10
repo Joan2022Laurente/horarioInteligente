@@ -232,6 +232,7 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
   .campus-row {
     width: 100%;
     max-width: 100%;
+    min-width: 0;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -273,7 +274,7 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
 
   .campus-row-copy {
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -308,17 +309,6 @@ export const MOBILE_BOTTOM_DOCK_STYLES = `
 
   .campus-row.active .campus-row-sub {
     color: rgba(10, 10, 12, 0.72);
-  }
-
-  .campus-row-badge {
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 3px 7px;
-    background: var(--utopik-onyx);
-    color: var(--accent-lime);
-    flex-shrink: 0;
   }
 
   .campus-row-chevron {
